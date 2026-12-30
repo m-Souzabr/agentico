@@ -1,0 +1,74 @@
+name: Publicar em produção
+
+# Só roda manualmente e só fica disponível depois da aprovação de Marcio no ambiente "producao".
+# Os segredos de produção existem apenas nesse ambiente: agentes de desenvolvimento não os veem.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag ou commit da main a publicar"
+        required: true
+
+concurrency: publicacao-producao
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment: producao
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - name: Conferir que o commit está na main e passou na integração contínua
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || { echo "O commit não está na main"; exit 1; }
+          sha="$(git rev-parse HEAD)"
+          api="repos/${{ github.repository }}/commits/$sha/check-runs?per_page=100"
+          falhas="$(gh api "$api" -q '[.check_runs[] | select(.status == "completed") | select(.conclusion | IN("success","skipped","neutral") | not)] | length')"
+          passaram="$(gh api "$api" -q '[.check_runs[] | select(.name | IN("web","calculo","banco","agente")) | select(.conclusion == "success")] | length')"
+          echo "verificações com problema: $falhas; jobs de CI aprovados: $passaram de 4"
+          [ "$falhas" = "0" ] || { echo "Há verificações sem sucesso neste commit"; exit 1; }
+          [ "$passaram" = "4" ] || { echo "A integração contínua não passou nos 4 jobs"; exit 1; }
+      - name: Conferir os segredos de produção
+        env:
+          AGENTICO_DATABASE_URL: ${{ secrets.AGENTICO_DATABASE_URL }}
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          [ -n "$AGENTICO_DATABASE_URL" ] || { echo "Segredo AGENTICO_DATABASE_URL ausente no ambiente producao"; exit 1; }
+          [ -n "$RAILWAY_TOKEN" ] || { echo "Segredo RAILWAY_TOKEN ausente no ambiente producao"; exit 1; }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar cliente do PostgreSQL 17
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Cópia de segurança antes de mexer em produção
+        env:
+          AGENTICO_DATABASE_URL: ${{ secrets.AGENTICO_DATABASE_URL }}
+          AGENTICO_BACKUP_S3: ${{ secrets.AGENTICO_BACKUP_S3 }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: scripts/backup.sh "$RUNNER_TEMP/backup"
+      - name: Aplicar migrações
+        env:
+          AGENTICO_AMBIENTE: producao
+          AGENTICO_DATABASE_URL: ${{ secrets.AGENTICO_DATABASE_URL }}
+        run: |
+          pip install -e services/banco
+          python - <<'PY'
+          from banco.ambiente import conectar
+          from banco import aplicar_migracoes
+          with conectar() as con:
+              print("migrações aplicadas:", aplicar_migracoes(con))
+          PY
+      - name: Publicar a versão
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          npm install --global @railway/cli
+          railway up --ci
