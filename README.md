@@ -40,6 +40,13 @@ Papéis: administrador, contador responsável e usuário. Só o contador respons
 exigido por gatilho no banco); só o administrador publica skills.
 A conexão da aplicação deve poder assumir os papéis `agentico_app` e `agentico_auth`.
 
+### Regras fiscais
+`banco.regras` guarda tributo, valor, início e fim de vigência, norma e quem revisou. O motor pede a
+regra pela data do fato gerador (`regra_vigente`); regra sem revisão do contador responsável nunca é
+usada, e a falta de regra interrompe o cálculo. Regra revisada não muda: encerra-se a vigência e
+cria-se outra. Nenhuma alíquota ou data fica no código ou no prompt, e este repositório não traz
+valores fiscais: eles entram como dados, depois da conferência de Marcio.
+
 ## Conferências (rodam em cada pull request)
 ```bash
 npm run lint && npm run tipos && npm test      # interface
