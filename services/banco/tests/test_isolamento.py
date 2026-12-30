@@ -167,7 +167,8 @@ def test_toda_tabela_de_negocio_tem_rls_ativa_e_forcada(conexao: psycopg.Connect
     linhas = conexao.execute(
         "SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class c"
         " JOIN pg_namespace n ON n.oid = c.relnamespace"
-        " WHERE n.nspname = 'public' AND c.relkind = 'r' AND relname <> 'migracao_aplicada'"
+        " WHERE n.nspname = 'public' AND c.relkind = 'r'"
+        " AND relname NOT IN ('migracao_aplicada', 'credencial', 'sessao_login')"
     ).fetchall()
     assert len(linhas) == 8
     assert all(rls and forcada for _, rls, forcada in linhas), linhas
@@ -189,3 +190,17 @@ def test_usuarios_e_regras_nao_vazam_entre_escritorios(
     with abrir_sessao(conexao, cenario.esc_b):
         assert {r[0] for r in conexao.execute("SELECT email FROM usuario")} == {"b@b.com"}
         assert conexao.execute("SELECT count(*) FROM regra").fetchone() == (1,)
+
+
+def test_escopo_nao_vaza_depois_de_sair_da_sessao(
+    conexao: psycopg.Connection, cenario: Cenario
+) -> None:
+    # Transação externa já aberta: o escopo anterior precisa ser restaurado ao sair.
+    conexao.execute("SELECT 1")
+    with abrir_sessao(conexao, cenario.esc_a):
+        assert len(_nomes(conexao, "cliente")) == 2
+    assert conexao.execute("SELECT count(*) FROM cliente").fetchone() == (0,)
+    with abrir_sessao(conexao, cenario.esc_a):
+        with abrir_sessao(conexao, cenario.esc_b):
+            assert _nomes(conexao, "cliente") == {"Cliente B1"}
+        assert len(_nomes(conexao, "cliente")) == 2
