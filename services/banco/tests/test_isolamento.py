@@ -182,6 +182,8 @@ def test_toda_tabela_de_negocio_tem_rls_ativa_e_forcada(conexao: psycopg.Connect
         "sessao_login",
         "norma",
         "dispositivo",
+        "noticia",  # conteúdo público da Receita
+        "leitura_noticias",
         "django_content_type",  # só os nomes dos modelos do painel
     }
     protegidas = {nome for nome, rls, forcada in linhas if rls and forcada}

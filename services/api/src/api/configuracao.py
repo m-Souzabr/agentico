@@ -13,11 +13,14 @@ import psycopg
 from banco.ambiente import conectar
 from banco.armazenamento import Armazenamento, ArmazenamentoLocal, ArmazenamentoS3
 
+from api.noticias import buscar_url
+
 
 @dataclass
 class Configuracao:
     conectar: Callable[[], psycopg.Connection]
     armazenamento: Armazenamento
+    buscar_noticias: Callable[[str], bytes] = buscar_url
     max_falhas_login: int = 5
     janela_login_s: int = 300
     relogio: Callable[[], float] = time.monotonic

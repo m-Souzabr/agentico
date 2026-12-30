@@ -4,9 +4,10 @@ import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { Menu } from "@/components/Menu";
 import { SessaoProvider, useSessao } from "@/lib/sessao";
 import { Carteira } from "@/paginas/Carteira";
-import { Clientes, Dominio, Noticias, Workflows } from "@/paginas/EmBreve";
+import { Clientes, Dominio, Workflows } from "@/paginas/EmBreve";
 import { Guia } from "@/paginas/Guia";
 import { Login } from "@/paginas/Login";
+import { Noticias } from "@/paginas/Noticias";
 import { Parecer } from "@/paginas/Parecer";
 import { Pareceres } from "@/paginas/Pareceres";
 

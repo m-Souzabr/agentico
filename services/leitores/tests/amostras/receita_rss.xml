@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:syn="http://purl.org/rss/1.0/modules/syndication/" xmlns="http://purl.org/rss/1.0/">
+
+
+
+<channel rdf:about="https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/ultimas-noticias/noticias/RSS">
+  <title>Últimas Notícias</title>
+  <link>https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/ultimas-noticias/noticias</link>
+  <description>Últimas Notícias sobre a Reforma Tributária do Consumo</description>
+  <image rdf:resource="https://www.gov.br/receitafederal/logo.png" />
+
+  <items>
+    <rdf:Seq>
+      <rdf:li rdf:resource="https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-orienta-empresas-exportadoras-sobre-habilitacao-para-suspensao-do-ibs-e-da-cbs" />
+      <rdf:li rdf:resource="https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-abre-canal-para-receber-manifestacoes-tecnicas-de-conformidade-no-ambito-do-pnct-2027" />
+      <rdf:li rdf:resource="https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs" />
+    </rdf:Seq>
+  </items>
+</channel>
+
+  <item rdf:about="https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-orienta-empresas-exportadoras-sobre-habilitacao-para-suspensao-do-ibs-e-da-cbs">
+    <title>Receita Federal orienta empresas exportadoras sobre habilitação para suspensão do IBS e da CBS</title>
+    <link>https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-orienta-empresas-exportadoras-sobre-habilitacao-para-suspensao-do-ibs-e-da-cbs</link>
+    <description>Empresas certificadas no programa OEA, com patrimônio líquido igual ou superior a R$ 1 milhão, serão consideradas habilitadas automaticamente até 31 de março de 2027.</description>
+    
+    <dc:publisher>No publisher</dc:publisher>
+    <dc:creator></dc:creator>
+    <dc:rights></dc:rights>
+    
+      <dc:subject>RTC</dc:subject>
+    
+    <dc:date>2026-12-29T17:45:40Z</dc:date>
+    <dc:type>collective.nitf.content</dc:type>
+  </item>
+
+  <item rdf:about="https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-abre-canal-para-receber-manifestacoes-tecnicas-de-conformidade-no-ambito-do-pnct-2027">
+    <title>Receita Federal abre canal para receber manifestações técnicas de conformidade no âmbito do PNCT 2027</title>
+    <link>https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-abre-canal-para-receber-manifestacoes-tecnicas-de-conformidade-no-ambito-do-pnct-2027</link>
+    <description>Iniciativa busca ampliar diálogo e segurança jurídica na implementação da Reforma Tributária.</description>
+    
+    <dc:publisher>No publisher</dc:publisher>
+    <dc:creator></dc:creator>
+    <dc:rights></dc:rights>
+    
+      <dc:subject>RTC</dc:subject>
+    
+    <dc:date>2026-12-24T14:40:37Z</dc:date>
+    <dc:type>collective.nitf.content</dc:type>
+  </item>
+
+  <item rdf:about="https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs">
+    <title>COMUNICADO Conjunto Receita Federal do Brasil – RFB e Comitê Gestor do IBS – CGIBS</title>
+    <link>https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs</link>
+    <description></description>
+    
+    <dc:publisher>No publisher</dc:publisher>
+    <dc:creator></dc:creator>
+    <dc:rights></dc:rights>
+    
+      <dc:subject>RTC</dc:subject>
+    
+    <dc:date>2026-12-24T10:30:20Z</dc:date>
+    <dc:type>collective.nitf.content</dc:type>
+  </item>
+
+</rdf:RDF>
