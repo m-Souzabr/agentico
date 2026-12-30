@@ -1,4 +1,4 @@
-/** Cores do protótipo aprovado. Fonte única: o CSS usa as mesmas em globals.css. */
+/** Cores do protótipo aprovado. Fonte única: o CSS usa as mesmas em estilo.css. */
 export const cores = {
   tinta: "#15181E",
   tintaSuave: "#565B68",

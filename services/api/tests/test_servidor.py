@@ -180,6 +180,7 @@ def test_comandos_criam_o_primeiro_acesso(amb: Ambiente, monkeypatch: pytest.Mon
         call_command("criar_acesso", **opcoes)
     monkeypatch.setenv("AGENTICO_SENHA", SENHA)
     call_command("criar_acesso", **opcoes)
+    call_command("criar_acesso", **{**opcoes, "email": "outro@x.com"}, se_vazio=True)  # já há um acesso
     assert amb.http.get("/eu", headers=amb.entrar("chefe@x.com")).json()["papel"] == "contador_responsavel"
     with amb.banco() as con:
         assert con.execute("SELECT count(*) FROM escritorio").fetchone() == (1,)

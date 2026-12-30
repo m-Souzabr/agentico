@@ -223,15 +223,15 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Node / Next.js
+# Node / Vite
 node_modules/
-.next/
 *.tsbuildinfo
-next-env.d.ts
 .vite/
 
-# Dados de clientes nunca entram no repositório
-clientes/
+# Dados de clientes nunca entram no repositório. A barra no início limita à raiz: sem ela, a regra
+# também escondia as páginas de clientes da interface (#101).
+/clientes/
+/dados-exemplo/
 .env*
 !.env.example
 .agentico-arquivos/

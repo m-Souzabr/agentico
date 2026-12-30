@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { BarraDivergente } from "@/components/BarraDivergente";
 import { Botao } from "@/components/Botao";
@@ -8,6 +6,7 @@ import { Filtro } from "@/components/Filtro";
 import { CabecalhoPagina, Destaque, Secao } from "@/components/Pagina";
 import { Tabela } from "@/components/Tabela";
 import { formatarVariacao } from "@/design/moeda";
+import { receberTexto } from "@/lib/fluxo";
 
 const exemplo = [
   { id: "a", nome: "Cliente de exemplo A", regime: "Simples", valor: 14200 },
@@ -15,11 +14,37 @@ const exemplo = [
   { id: "c", nome: "Cliente de exemplo C", regime: "Simples", valor: 0 },
 ];
 
+function RespostaAosPoucos() {
+  const [texto, setTexto] = useState("");
+  const [estado, setEstado] = useState<"parado" | "recebendo" | "erro">("parado");
+  async function testar() {
+    setTexto("");
+    setEstado("recebendo");
+    try {
+      await receberTexto("/resposta-de-teste", (t) => setTexto((antes) => antes + t));
+      setEstado("parado");
+    } catch {
+      setEstado("erro");
+    }
+  }
+  return (
+    <Secao titulo="Resposta aos poucos">
+      <p className="nota">O caminho que o chat vai usar: o servidor manda o texto em pedaços e a tela mostra cada um ao chegar.</p>
+      <div className="grupo">
+        <Botao variante="contorno" disabled={estado === "recebendo"} onClick={testar}>Testar resposta</Botao>
+      </div>
+      <p aria-live="polite" aria-busy={estado === "recebendo"}>{texto}</p>
+      {estado === "erro" ? <Erro titulo="A resposta foi interrompida" detalhe="Tente de novo." /> : null}
+    </Secao>
+  );
+}
+
 /** Guia vivo dos componentes: dados fictícios, só para ver o visual e os estados. */
-export default function Guia() {
+export function Guia() {
   const [filtro, setFiltro] = useState("Todos");
   return (
     <>
+      <title>Guia visual · Agentico</title>
       <CabecalhoPagina titulo="Guia visual" data="Dados fictícios">
         <Destaque chamada="Faixa de destaque" texto="Aparece uma vez por página, com a ação mais importante" acao={<Botao variante="escuro">Ação</Botao>} />
       </CabecalhoPagina>
@@ -60,6 +85,7 @@ export default function Guia() {
             <Botao variante="contorno">Tentar outro arquivo</Botao>
           </Erro>
         </Secao>
+        <RespostaAosPoucos />
       </div>
     </>
   );

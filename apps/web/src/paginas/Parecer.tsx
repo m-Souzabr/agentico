@@ -1,22 +1,29 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { Link, useParams, useSearchParams } from "react-router";
+import { BotaoLink } from "@/components/Botao";
 import { BarrasHorizontais } from "@/components/BarrasHorizontais";
-import { Erro } from "@/components/Estado";
+import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { Selo } from "@/components/Selo";
-import { chamar, mensagemDoErro } from "@/lib/api";
 import { barrasDoResultado, dataPorExtenso, lerParecer, percentualDaValidade, rotuloDaRegra, situacaoDoParecer, textoDaValidade, type ParecerCompleto } from "@/lib/pareceres";
+import { useDados } from "@/lib/useDados";
 
-export const metadata: Metadata = { title: "Parecer" };
+export function Parecer() {
+  const { id = "" } = useParams();
+  const [parametros] = useSearchParams();
+  const consulta = useDados<ParecerCompleto>(`/pareceres/${encodeURIComponent(id)}`);
+  if (consulta.estado === "carregando") return <Carregando texto="Abrindo o parecer" />;
+  if (consulta.estado === "erro") {
+    if (consulta.status !== 404) return <Erro titulo="Não foi possível abrir o parecer" detalhe={consulta.mensagem} />;
+    return (
+      <Vazio titulo="Parecer não encontrado">
+        <BotaoLink href="/pareceres" variante="contorno">Ver todos os pareceres</BotaoLink>
+      </Vazio>
+    );
+  }
+  return <ParecerAberto p={consulta.dados} md={parametros.get("ver") === "md"} />;
+}
 
-export default async function PaginaDoParecer({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ver?: string }> }) {
-  const { id } = await params;
-  const md = (await searchParams).ver === "md";
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const r = await chamar(`/pareceres/${id}`);
-  if (r.status === 404) notFound();
-  if (!r.ok) return <Erro titulo="Não foi possível abrir o parecer" detalhe={await mensagemDoErro(r)} />;
-  const p = (await r.json()) as ParecerCompleto;
+function ParecerAberto({ p, md }: { p: ParecerCompleto; md: boolean }) {
+  const id = p.id;
   const lido = lerParecer(p.conteudo_md);
   const barras = barrasDoResultado(lido.resultado);
   const s = situacaoDoParecer(p);
@@ -24,6 +31,7 @@ export default async function PaginaDoParecer({ params, searchParams }: { params
   const aba = (ativa: boolean) => ({ className: `botao ${ativa ? "botao-escuro" : "botao-contorno"}`, "aria-current": ativa ? ("page" as const) : undefined });
   return (
     <>
+      <title>{`${p.titulo} · Agentico`}</title>
       {p.estado === "revisar" ? (
         <p role="status" className="aviso-revisar">
           Uma regra usada nesta análise mudou. Revise antes de usar com o cliente.
@@ -31,13 +39,13 @@ export default async function PaginaDoParecer({ params, searchParams }: { params
       ) : null}
       <div className="parecer-topo">
         <p className="nota">
-          <Link href={`/clientes/${p.cliente_id}`}>{p.cliente_nome}</Link> / {p.titulo}
+          <Link to={`/clientes/${p.cliente_id}`}>{p.cliente_nome}</Link> / {p.titulo}
         </p>
         <nav aria-label="Formato do parecer" className="abas">
-          <Link href={`/pareceres/${id}`} {...aba(!md)}>
+          <Link to={`/pareceres/${id}`} {...aba(!md)}>
             Visual
           </Link>
-          <Link href={`/pareceres/${id}?ver=md`} {...aba(md)}>
+          <Link to={`/pareceres/${id}?ver=md`} {...aba(md)}>
             Arquivo .md
           </Link>
         </nav>
@@ -145,13 +153,13 @@ export default async function PaginaDoParecer({ params, searchParams }: { params
               <h2>Versões</h2>
               <ul className="lista-simples">
                 {p.versoes.map((v) => (
-                  <li key={v.id}>{v.id === p.id ? `Versão ${v.versao} (esta)` : <Link href={`/pareceres/${v.id}`}>Versão {v.versao}</Link>} · {v.estado === "substituido" ? "substituída" : v.estado}</li>
+                  <li key={v.id}>{v.id === p.id ? `Versão ${v.versao} (esta)` : <Link to={`/pareceres/${v.id}`}>Versão {v.versao}</Link>} · {v.estado === "substituido" ? "substituída" : v.estado}</li>
                 ))}
               </ul>
             </div>
           ) : null}
           <div className="grupo" style={{ flexDirection: "column", marginTop: 6 }}>
-            <a className="botao botao-principal" href={`/pareceres/${id}/arquivo`}>
+            <a className="botao botao-principal" href={`/api/pareceres/${id}/arquivo`}>
               Baixar .md
             </a>
             <span className="botao botao-contorno" role="link" aria-disabled="true" aria-describedby="ainda-nao">

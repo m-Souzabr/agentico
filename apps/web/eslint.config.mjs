@@ -1,5 +1,8 @@
-import { FlatCompat } from "@eslint/eslintrc";
+import js from "@eslint/js";
+import reactHooks from "eslint-plugin-react-hooks";
+import { defineConfig } from "eslint/config";
+import tseslint from "typescript-eslint";
 
-const compat = new FlatCompat({ baseDirectory: import.meta.dirname });
-
-export default [...compat.extends("next/core-web-vitals", "next/typescript")];
+export default defineConfig(js.configs.recommended, tseslint.configs.recommended, reactHooks.configs.flat.recommended, {
+  rules: { "no-undef": "off" }, // o TypeScript já confere
+});

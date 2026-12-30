@@ -1,31 +1,28 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { Erro, Vazio } from "@/components/Estado";
+import { Link, useSearchParams } from "react-router";
+import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina } from "@/components/Pagina";
 import { Selo } from "@/components/Selo";
-import { chamarJson, ErroDaApi } from "@/lib/api";
 import { nomeDoPeriodo } from "@/lib/clientes";
 import { dataPorExtenso, situacaoDoParecer, type ParecerResumo } from "@/lib/pareceres";
+import { useDados } from "@/lib/useDados";
 
-export const metadata: Metadata = { title: "Pareceres" };
-
-export default async function Pareceres({ searchParams }: { searchParams: Promise<{ busca?: string }> }) {
-  const busca = ((await searchParams).busca ?? "").trim().slice(0, 100);
-  let lista: ParecerResumo[] = [];
-  let falha: string | null = null;
-  try {
-    lista = await chamarJson<ParecerResumo[]>(`/pareceres${busca ? `?busca=${encodeURIComponent(busca)}` : ""}`);
-  } catch (e) {
-    if (!(e instanceof ErroDaApi)) throw e;
-    falha = e.message;
+export function Pareceres() {
+  const [parametros, setParametros] = useSearchParams();
+  const busca = (parametros.get("busca") ?? "").trim().slice(0, 100);
+  const consulta = useDados<ParecerResumo[]>(`/pareceres${busca ? `?busca=${encodeURIComponent(busca)}` : ""}`);
+  const lista = consulta.estado === "pronto" ? consulta.dados : [];
+  function buscar(dados: FormData) {
+    const termo = String(dados.get("busca") ?? "").trim();
+    setParametros(termo ? { busca: termo } : {});
   }
   const revisar = lista.filter((p) => p.estado === "revisar").length;
   const titulo = revisar > 0 ? `${revisar} ${revisar === 1 ? "parecer pede" : "pareceres pedem"} revisão` : "Pareceres";
   return (
     <>
+      <title>Pareceres · Agentico</title>
       <CabecalhoPagina titulo={titulo} />
       <div className="conteudo">
-        <form role="search" className="busca" action="/pareceres">
+        <form key={busca} role="search" className="busca" action={buscar}>
           <label>
             <span className="so-leitor">Buscar parecer por cliente ou assunto</span>
             <input name="busca" type="search" defaultValue={busca} placeholder="Buscar por cliente ou assunto" />
@@ -34,8 +31,10 @@ export default async function Pareceres({ searchParams }: { searchParams: Promis
             Buscar
           </button>
         </form>
-        {falha ? (
-          <Erro titulo="Não foi possível carregar os pareceres" detalhe={falha} />
+        {consulta.estado === "carregando" ? (
+          <Carregando texto="Carregando os pareceres" />
+        ) : consulta.estado === "erro" ? (
+          <Erro titulo="Não foi possível carregar os pareceres" detalhe={consulta.mensagem} />
         ) : lista.length === 0 ? (
           <Vazio titulo={busca ? "Nenhum parecer encontrado" : "Nenhum parecer aprovado ainda"}>
             <p className="nota">{busca ? "Tente outro cliente ou assunto." : "Quando o contador responsável aprovar uma análise, ela aparece aqui, com fontes e validade."}</p>
@@ -59,7 +58,7 @@ export default async function Pareceres({ searchParams }: { searchParams: Promis
                   return (
                     <tr key={p.id} className={p.estado === "revisar" ? "destaque-linha" : undefined}>
                       <th scope="row">
-                        <Link href={`/pareceres/${p.id}`}>{p.titulo}</Link>
+                        <Link to={`/pareceres/${p.id}`}>{p.titulo}</Link>
                       </th>
                       <td>{p.cliente_nome}</td>
                       <td>{p.competencia ? nomeDoPeriodo(p.competencia) : "—"}</td>

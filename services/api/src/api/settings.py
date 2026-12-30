@@ -27,6 +27,8 @@ ALLOWED_HOSTS = [
     h.strip()
     for h in _obrigatoria_em_producao("AGENTICO_ENDERECOS", "localhost,127.0.0.1,testserver").split(",")
 ]
+if PRODUCAO:
+    ALLOWED_HOSTS.append("healthcheck.railway.app")  # quem confere /api/saude ao publicar
 DEBUG = False  # a página de erro do Django mostraria dados internos
 
 INSTALLED_APPS = [

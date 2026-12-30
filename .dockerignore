@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!apps/web
+!services/banco
+!services/leitores
+!services/api
+**/node_modules
+**/dist
+**/tests
+**/.venv
+**/*.egg-info
+**/__pycache__
+**/.env*
+**/.agentico-arquivos

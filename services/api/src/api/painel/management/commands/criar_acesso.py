@@ -21,7 +21,13 @@ class Command(BaseCommand):
         papeis = [p.value for p in Papel]
         parser.add_argument("--papel", choices=papeis, default=Papel.CONTADOR_RESPONSAVEL.value)
 
+        parser.add_argument("--se-vazio", action="store_true", help="Não faz nada se já houver algum acesso")
+
     def handle(self, *args: Any, **opcoes: Any) -> None:
+        if opcoes["se_vazio"]:
+            with configuracao().conectar() as con:
+                if con.execute("SELECT 1 FROM credencial LIMIT 1").fetchone():
+                    return
         senha = os.environ.get("AGENTICO_SENHA") or getpass("Senha: ")
         escritorio = uuid.uuid4()
         with configuracao().conectar() as con:

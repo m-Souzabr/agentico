@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it } from "vitest";
 import { itensMenu } from "@/design/menu";
 import { BarraDivergente } from "./BarraDivergente";
 import { Carregando, Erro, Vazio } from "./Estado";
@@ -7,30 +8,24 @@ import { Filtro } from "./Filtro";
 import { MenuView } from "./Menu";
 import { Tabela } from "./Tabela";
 
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...resto }: { href: string; children: React.ReactNode }) => (
-    <a href={href} {...resto}>
-      {children}
-    </a>
-  ),
-}));
+const menu = (caminho: string) => renderToStaticMarkup(<MemoryRouter><MenuView caminho={caminho} /></MemoryRouter>);
 
 describe("Menu", () => {
   it("é uma navegação rotulada, com links reais para as seis páginas", () => {
-    const html = renderToStaticMarkup(<MenuView caminho="/" />);
+    const html = menu("/");
     expect(html).toContain('<nav aria-label="Principal"');
     for (const item of itensMenu) expect(html).toContain(`href="${item.href}"`);
     expect((html.match(/<a /g) ?? []).length).toBe(6);
   });
 
   it("marca só a página atual com aria-current", () => {
-    const html = renderToStaticMarkup(<MenuView caminho="/pareceres" />);
+    const html = menu("/pareceres");
     expect((html.match(/aria-current="page"/g) ?? []).length).toBe(1);
     expect(html).toMatch(/aria-current="page"[^>]*>(?:(?!<\/a>).)*Pareceres/s);
   });
 
   it("esconde os ícones dos leitores de tela", () => {
-    expect(renderToStaticMarkup(<MenuView caminho="/" />)).toContain('aria-hidden="true"');
+    expect(menu("/")).toContain('aria-hidden="true"');
   });
 });
 
