@@ -46,3 +46,9 @@ export function tamanhoLegivel(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 }
+
+export type GrupoDeDocumentos = { competencia: string; documentos: { id: string; nome: string; tipo: string; tamanho_bytes: number }[] };
+
+export const LIMITE_ENVIO = 25 * 1024 * 1024;
+export const LIMITE_IMPORTACAO = 100 * 1024 * 1024;
+export const MAX_ARQUIVOS_IMPORTACAO = 200;
