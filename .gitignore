@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node / Next.js
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+.vite/
+
+# Dados de clientes nunca entram no repositório
+clientes/
+.env*
+!.env.example

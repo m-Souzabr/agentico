@@ -1,0 +1,11 @@
+{
+  "name": "agentico",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "lint": "npm run lint -w apps/web",
+    "tipos": "npm run tipos -w apps/web",
+    "test": "npm run test -w apps/web"
+  }
+}
