@@ -6,6 +6,7 @@ App que responde: o que a reforma tributária muda para cada cliente do escritó
 - `apps/web`: interface em Next.js com TypeScript
 - `services/calculo`: motor de cálculo e leitores em Python, sem IA
 - `services/banco`: esquema PostgreSQL com segurança por linha (isolamento por escritório e cliente)
+- `services/agente`: agente com a Responses API da OpenAI; o servidor decide e executa as ferramentas
 - `docs/especificacoes`: uma especificação curta por entrega (use `MODELO.md`)
 
 ## Rodar localmente
@@ -60,6 +61,20 @@ O original nunca é sobrescrito (gravação única) e o registro não muda nem s
 com a sessão do próprio cliente, e o hash é conferido a cada leitura. Em produção o armazenamento é
 `ArmazenamentoS3` (bucket em São Paulo, `sa-east-1`, criptografia no servidor; instale com
 `pip install -e ".[s3]"`). Em desenvolvimento use `ArmazenamentoLocal`.
+
+### Agente
+`services/agente` roda o laço do agente. O modelo só pede ferramentas; o servidor valida os argumentos
+(`cliente_id` nunca vem do modelo) e executa. Cada execução fica ligada a um único cliente, tem modelo
+configurável e teto de gasto em dólares (preços por milhão de tokens vêm da configuração), pausa para
+aprovação do contador responsável nas ferramentas sensíveis e retoma a partir do histórico guardado
+no banco. As chamadas à OpenAI usam `store=False`: nada fica guardado do lado da OpenAI.
+
+```bash
+cd services/agente
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ../banco -e ".[dev]" && pytest
+```
+Para usar a OpenAI de verdade, defina `OPENAI_API_KEY` e passe `OpenAIResponses()` como modelo.
 
 ## Conferências (rodam em cada pull request)
 ```bash

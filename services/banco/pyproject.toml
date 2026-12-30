@@ -17,7 +17,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-banco = ["migracoes/*.sql"]
+banco = ["migracoes/*.sql", "py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
