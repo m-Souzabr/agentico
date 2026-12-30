@@ -4,12 +4,14 @@ import time
 from collections import defaultdict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import psycopg
 from banco.armazenamento import Armazenamento
+from banco.artefatos import ArtefatoInvalido, exportar_md, listar_pareceres, obter_parecer
 from banco.autenticacao import (
     CredenciaisInvalidas,
     PermissaoNegada,
@@ -40,6 +42,7 @@ class Configuracao:
     max_falhas_login: int = 5
     janela_login_s: int = 300
     relogio: Callable[[], float] = time.monotonic
+    hoje: Callable[[], date] = lambda: datetime.now(ZoneInfo("America/Sao_Paulo")).date()
 
 
 class Credenciais(BaseModel):
@@ -206,6 +209,65 @@ def criar_app(config: Configuracao) -> FastAPI:
             media_type="application/octet-stream",
             headers={
                 "Content-Disposition": f'attachment; filename="{documento_id}"',
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    @app.get("/pareceres")
+    def pareceres(con: Con, u: Eu, busca: str | None = None) -> list[dict[str, Any]]:
+        hoje = config.hoje()
+        return [
+            {
+                "id": str(p.id),
+                "cliente_id": str(p.cliente_id),
+                "cliente_nome": p.cliente_nome,
+                "titulo": p.titulo,
+                "competencia": p.competencia.isoformat() if p.competencia else None,
+                "validade": p.validade.isoformat() if p.validade else None,
+                "vencido": bool(p.validade and p.validade < hoje),
+                "estado": p.estado,
+                "aprovado_em": p.aprovado_em.isoformat() if p.aprovado_em else None,
+                "versao": p.versao,
+            }
+            for p in listar_pareceres(con, u, busca)
+        ]
+
+    def _parecer(con: psycopg.Connection, u: Usuario, parecer_id: UUID) -> Any:
+        try:
+            return obter_parecer(con, u, parecer_id)
+        except ArtefatoInvalido:
+            raise HTTPException(404, "Parecer não encontrado") from None
+
+    @app.get("/pareceres/{parecer_id}")
+    def parecer(parecer_id: UUID, con: Con, u: Eu) -> dict[str, Any]:
+        p = _parecer(con, u, parecer_id)
+        a = p.artefato
+        return {
+            "id": str(a.id),
+            "titulo": a.titulo,
+            "cliente_id": str(a.cliente_id),
+            "cliente_nome": p.cliente_nome,
+            "competencia": a.competencia.isoformat() if a.competencia else None,
+            "estado": a.estado,
+            "versao": a.versao,
+            "conteudo_md": a.conteudo_md,
+            "fontes": a.fontes,
+            "regras": [{"tributo": t, "chave": c, "versao": v} for t, c, v in p.regras],
+            "aprovador": p.aprovador_nome,
+            "aprovado_em": a.aprovado_em.isoformat() if a.aprovado_em else None,
+            "validade": a.validade.isoformat() if a.validade else None,
+            "vencido": bool(a.validade and a.validade < config.hoje()),
+            "versoes": [{"id": str(i), "versao": v, "estado": e} for i, v, e in p.versoes],
+        }
+
+    @app.get("/pareceres/{parecer_id}/arquivo")
+    def parecer_md(parecer_id: UUID, con: Con, u: Eu) -> Response:
+        p = _parecer(con, u, parecer_id)
+        return Response(
+            exportar_md(con, u, p.artefato),
+            media_type="text/markdown; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="parecer-{p.artefato.id}.md"',
                 "X-Content-Type-Options": "nosniff",
             },
         )

@@ -210,3 +210,94 @@ def test_artefato_de_outro_cliente_nao_e_visivel(
     assert outro_linha is not None
     aprovar_artefato(conexao, contador, _rascunho(conexao, contador, cliente, regra).id)
     assert artefatos_reutilizaveis(conexao, contador, outro_linha[0], date(2027, 4, 1)) == []
+
+
+def _novo(
+    con: psycopg.Connection, u: Usuario, cli: UUID, regra: Regra, titulo: str,
+    grupo_id: UUID | None = None,
+) -> Artefato:  # fmt: skip
+    return criar_artefato(
+        con, u, cliente_id=cli, titulo=titulo, conteudo_md="# x\n", competencia=COMP,
+        fontes=["f.pdf"], regras=[regra], grupo_id=grupo_id,
+    )  # fmt: skip
+
+
+def test_listar_pareceres_so_em_vigor_com_revisar_primeiro(
+    conexao: psycopg.Connection, esc: UUID, contador: Usuario, cliente: UUID, regra: Regra
+) -> None:
+    from banco.artefatos import listar_pareceres
+
+    rascunho = _novo(conexao, contador, cliente, regra, "Rascunho")
+    v1 = _novo(conexao, contador, cliente, regra, "Simulação")
+    aprovar_artefato(conexao, contador, v1.id)
+    v2 = _novo(conexao, contador, cliente, regra, "Simulação", grupo_id=v1.grupo_id)
+    aprovar_artefato(conexao, contador, v2.id)  # v1 passa a substituída
+    outro = _novo(conexao, contador, cliente, regra, "Plano de ação")
+    aprovar_artefato(conexao, contador, outro.id)
+    with abrir_sessao(conexao, esc, cliente):
+        conexao.execute("UPDATE artefato SET estado = 'revisar' WHERE id = %s", (outro.id,))
+    lista = listar_pareceres(conexao, contador)
+    assert [(p.titulo, p.estado, p.versao) for p in lista] == [
+        ("Plano de ação", "revisar", 1),
+        ("Simulação", "aprovado", 2),
+    ]
+    assert rascunho.id not in {p.id for p in lista}
+    assert lista[0].cliente_nome == "Cliente Fictício"
+
+
+def test_busca_de_pareceres_por_cliente_e_assunto_sem_curingas(
+    conexao: psycopg.Connection, contador: Usuario, cliente: UUID, regra: Regra
+) -> None:
+    from banco.artefatos import listar_pareceres
+
+    a = _novo(conexao, contador, cliente, regra, "IBS e CBS dentro do DAS")
+    aprovar_artefato(conexao, contador, a.id)
+    b = _novo(conexao, contador, cliente, regra, "Reajuste 100%")
+    aprovar_artefato(conexao, contador, b.id)
+    assert [p.titulo for p in listar_pareceres(conexao, contador, "dentro do das")] == [a.titulo]
+    assert {p.titulo for p in listar_pareceres(conexao, contador, "fictício")} == {
+        a.titulo,
+        b.titulo,
+    }
+    assert [p.titulo for p in listar_pareceres(conexao, contador, "100%")] == [b.titulo]
+    assert len(listar_pareceres(conexao, contador, "%")) == 1  # % é literal
+    assert listar_pareceres(conexao, contador, "inexistente") == []
+
+
+def test_parecer_de_outro_escritorio_nao_aparece_nem_abre(
+    conexao: psycopg.Connection, esc: UUID, contador: Usuario, cliente: UUID, regra: Regra
+) -> None:
+    from banco.artefatos import listar_pareceres, obter_parecer
+
+    a = _novo(conexao, contador, cliente, regra, "Meu")
+    aprovar_artefato(conexao, contador, a.id)
+    conexao.execute("RESET ROLE")
+    outro_esc = conexao.execute(
+        "INSERT INTO escritorio (nome) VALUES ('Outro') RETURNING id"
+    ).fetchone()
+    conexao.execute("SET ROLE agentico_app")
+    conexao.commit()
+    assert outro_esc is not None
+    intruso = _usuario(conexao, outro_esc[0], "x@y.com", Papel.CONTADOR_RESPONSAVEL)
+    assert listar_pareceres(conexao, intruso) == []
+    with pytest.raises(ArtefatoInvalido):
+        obter_parecer(conexao, intruso, a.id)
+
+
+def test_obter_parecer_traz_aprovador_historico_e_recusa_rascunho(
+    conexao: psycopg.Connection, contador: Usuario, cliente: UUID, regra: Regra
+) -> None:
+    from banco.artefatos import obter_parecer
+
+    v1 = _novo(conexao, contador, cliente, regra, "S")
+    with pytest.raises(ArtefatoInvalido):
+        obter_parecer(conexao, contador, v1.id)
+    aprovar_artefato(conexao, contador, v1.id)
+    v2 = _novo(conexao, contador, cliente, regra, "S", grupo_id=v1.grupo_id)
+    aprovar_artefato(conexao, contador, v2.id)
+    p = obter_parecer(conexao, contador, v2.id)
+    assert (p.cliente_nome, p.aprovador_nome) == ("Cliente Fictício", "marcia")
+    assert [(t, c) for t, c, _ in p.regras] == [("CBS", "aliquota")] and p.regras[0][
+        2
+    ] == regra.versao
+    assert [(v, e) for _, v, e in p.versoes] == [(2, "aprovado"), (1, "substituido")]

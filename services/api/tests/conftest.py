@@ -8,6 +8,7 @@ import pytest
 from banco import aplicar_migracoes
 from banco.armazenamento import ArmazenamentoLocal
 from banco.autenticacao import Papel, cadastrar_usuario
+from banco.regras import cadastrar_regra
 from fastapi.testclient import TestClient
 from psycopg.conninfo import make_conninfo
 
@@ -66,3 +67,43 @@ class Ambiente:
 @pytest.fixture()
 def amb(banco: Callable[[], psycopg.Connection], tmp_path: Path) -> Ambiente:
     return Ambiente(banco, tmp_path / "arquivos")
+
+
+def parecer(
+    amb: Ambiente, esc: uuid.UUID, cliente_id: uuid.UUID, titulo: str, md: str = "# t\n",
+    validade: str | None = None, estado: str = "aprovado",
+) -> uuid.UUID:  # fmt: skip
+    """Cria um parecer aprovado direto no banco (como contador), para os testes da API."""
+    from datetime import date
+    from decimal import Decimal
+
+    from banco.artefatos import aprovar_artefato, criar_artefato
+    from banco.autenticacao import Usuario
+    from banco.regras import regra_vigente, revisar_regra
+
+    with amb.banco() as con:
+        con.execute("SET ROLE agentico_app")
+        uid = cadastrar_usuario(
+            con, esc, f"c-{uuid.uuid4().hex[:6]}@x.com", "Marcia", Papel.CONTADOR_RESPONSAVEL, SENHA
+        )
+        u = Usuario(uid, esc, "c@x.com", "Marcia", Papel.CONTADOR_RESPONSAVEL)
+        chave = f"k{uuid.uuid4().hex[:6]}"
+        rid = cadastrar_regra(
+            con, u, tributo="CBS", chave=chave, valor=Decimal("1"), unidade="percentual",
+            norma="n", descricao="d", vigencia_inicio=date(2027, 1, 1),
+        )  # fmt: skip
+        revisar_regra(con, u, rid)
+        regra = regra_vigente(con, esc, "CBS", chave, date(2027, 3, 1))
+        a = criar_artefato(
+            con, u, cliente_id=cliente_id, titulo=titulo, conteudo_md=md,
+            competencia=date(2027, 3, 1), fontes=["balancete.pdf"], regras=[regra],
+            validade=date.fromisoformat(validade) if validade else None,
+        )  # fmt: skip
+        aprovar_artefato(con, u, a.id)
+        if estado != "aprovado":
+            from banco import abrir_sessao
+
+            with abrir_sessao(con, esc, cliente_id):
+                con.execute("UPDATE artefato SET estado = %s WHERE id = %s", (estado, a.id))
+        con.commit()
+    return a.id

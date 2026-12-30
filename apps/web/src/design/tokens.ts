@@ -14,6 +14,11 @@ export const cores = {
   linha: "#DCDDE2",
   borda: "#B9BCC7",
   perigo: "#B3261E",
+  azulClaro: "#D6DCF8",
+  laranjaClaro: "#FFD9C2",
+  amareloClaro: "#FFFBE0",
+  papel: "#F4F4F1",
+  verde: "#1C6B2E",
 } as const;
 
 /** Pares de texto sobre fundo que o app usa; todos precisam passar de 4,5:1 (WCAG AA). */
@@ -29,4 +34,12 @@ export const paresDeTexto: ReadonlyArray<readonly [string, keyof typeof cores, k
   ["texto branco no botão escuro", "branco", "tinta"],
   ["link no fundo branco", "azul", "branco"],
   ["aviso de erro no fundo branco", "perigo", "branco"],
+  ["aviso de sucesso no fundo branco", "verde", "branco"],
+  ["selo aprovado", "tinta", "azulClaro"],
+  ["selo vencido", "tinta", "laranjaClaro"],
+  ["selo revisar", "tinta", "amarelo"],
+  ["selo substituído", "tinta", "linha"],
+  ["link na linha em destaque", "azul", "amareloClaro"],
+  ["texto na linha em destaque", "tinta", "amareloClaro"],
+  ["arquivo .md no bloco escuro", "papel", "tinta"],
 ];

@@ -184,3 +184,84 @@ def exportar_md(conexao: psycopg.Connection, usuario: Usuario, artefato: Artefat
         "",
     ]
     return "\n".join(cabecalho) + artefato.conteudo_md.rstrip("\n") + "\n"
+
+
+@dataclass(frozen=True)
+class ParecerResumo:
+    id: UUID
+    cliente_id: UUID
+    cliente_nome: str
+    titulo: str
+    competencia: date | None
+    validade: date | None
+    estado: str
+    aprovado_em: datetime | None
+    versao: int
+
+
+@dataclass(frozen=True)
+class Parecer:
+    artefato: Artefato
+    cliente_nome: str
+    aprovador_nome: str | None
+    versoes: list[tuple[UUID, int, str]]
+    regras: list[tuple[str, str, str]]
+
+
+def _like(texto: str) -> str:
+    escapado = texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escapado}%"
+
+
+def listar_pareceres(
+    conexao: psycopg.Connection, usuario: Usuario, busca: str | None = None
+) -> list[ParecerResumo]:
+    """Pareceres em vigor (aprovados ou marcados para revisar) de todos os clientes do escritório.
+
+    Os que pedem revisão vêm primeiro. Rascunhos e versões substituídas ficam de fora.
+    """
+    termo = " ".join((busca or "").split())
+    with abrir_sessao(conexao, usuario.escritorio_id):
+        linhas = conexao.execute(
+            "SELECT a.id, a.cliente_id, c.nome, a.titulo, a.competencia, a.validade, a.estado,"
+            " a.aprovado_em, a.versao FROM artefato a JOIN cliente c ON c.id = a.cliente_id"
+            " WHERE a.estado IN ('aprovado', 'revisar')"
+            " AND (%s = '' OR a.titulo ILIKE %s OR c.nome ILIKE %s)"
+            " ORDER BY (a.estado = 'revisar') DESC, a.aprovado_em DESC, lower(a.titulo)",
+            (termo, _like(termo), _like(termo)),
+        ).fetchall()
+    return [ParecerResumo(*linha) for linha in linhas]
+
+
+def obter_parecer(conexao: psycopg.Connection, usuario: Usuario, artefato_id: UUID) -> Parecer:
+    """Parecer com cliente, aprovador e histórico de versões. Rascunho não é parecer."""
+    artefato = obter_artefato(conexao, usuario, artefato_id)
+    if artefato.estado == "rascunho":
+        raise ArtefatoInvalido(f"Artefato {artefato_id} não encontrado")
+    with abrir_sessao(conexao, usuario.escritorio_id, artefato.cliente_id):
+        cli = conexao.execute(
+            "SELECT nome FROM cliente WHERE id = %s", (artefato.cliente_id,)
+        ).fetchone()
+        aprovador = None
+        if artefato.aprovado_por:
+            linha = conexao.execute(
+                "SELECT nome FROM usuario WHERE id = %s", (artefato.aprovado_por,)
+            ).fetchone()
+            aprovador = linha[0] if linha else None
+        versoes = conexao.execute(
+            "SELECT id, versao, estado FROM artefato WHERE grupo_id = %s AND estado <> 'rascunho'"
+            " ORDER BY versao DESC",
+            (artefato.grupo_id,),
+        ).fetchall()
+        regras = conexao.execute(
+            "SELECT tributo, chave, versao_regra FROM artefato_regra WHERE artefato_id = %s"
+            " ORDER BY tributo, chave",
+            (artefato.id,),
+        ).fetchall()
+    return Parecer(
+        artefato,
+        cli[0] if cli else "",
+        aprovador,
+        [tuple(v) for v in versoes],
+        [tuple(r) for r in regras],
+    )
