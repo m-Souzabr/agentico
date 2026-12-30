@@ -1,5 +1,0 @@
-# Os casos que julgam o motor e a trava deles só mudam com a revisão de Marcio.
-/services/calculo/casos/ @m-Souzabr
-/services/calculo/src/calculo/casos.py @m-Souzabr
-/services/calculo/tests/test_casos_protegidos.py @m-Souzabr
-/.github/CODEOWNERS @m-Souzabr

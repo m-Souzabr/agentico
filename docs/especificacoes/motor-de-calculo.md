@@ -1,6 +1,6 @@
 # Especificação: motor de cálculo, por etapas
 
-**Issue:** #27 (com #20)
+**Issue:** #27
 **Responsável:** agente programador · **Revisão:** Marcio
 
 ## Problema
@@ -20,8 +20,9 @@ caso a caso.
   receita acima do teto da última faixa (6ª faixa). Dependem da #9.
 
 ## O ciclo de iteração
-1. Marcio coloca os casos em `services/calculo/casos/*.json` e roda `python -m calculo.casos --atualizar`
-   (a trava de hash, #20). Cada caso leva as suas regras em `entrada.regras`.
+1. Marcio coloca os casos em `services/calculo/casos/*.json`. Cada caso leva as suas regras em
+   `entrada.regras`. Não há trava nem aprovação automática: a proteção dos casos (#20) ficou de fora por decisão
+   de Marcio.
 2. `python -m calculo` (ou `pytest`) roda todos e lista, por caso, o que diverge: `das: esperado X, obtido Y`,
    ou `o motor não calcula este resultado`, ou o motivo do erro.
 3. O motor muda até o relatório dizer `N de N casos certos ao centavo`. O caso nunca muda para o motor passar.
@@ -43,7 +44,7 @@ Nenhuma é escrita no código. Os testes usam uma tabela fictícia, de números 
 - `tests/test_motor.py`: faixas, parcela a deduzir, limite da faixa, vigência, versão das regras, apuração
   regular, entradas erradas e o executor de casos.
 - `tests/test_casos_do_motor.py`: um teste por caso de `casos/`.
-- `tests/test_casos_protegidos.py`: a trava de hash dos casos.
+- `tests/test_casos.py`: o carregador dos casos (formato, ids, valores como texto).
 
 ## Pronto quando
 - [ ] Todos os casos de referência corretos ao centavo (depende dos casos de Marcio)

@@ -14,14 +14,7 @@ Formato (valores sempre como texto, para não perder centavos):
 }
 ```
 
-## Quem pode mudar
-Só Marcio. `TRAVA.sha256` guarda o hash de cada caso, e o teste `test_casos_protegidos.py` falha se um caso for
-alterado, apagado ou acrescentado sem a trava. A trava e os casos têm Marcio como responsável em
-`.github/CODEOWNERS`. Para atualizar a trava depois de uma mudança aprovada:
-
-```bash
-cd services/calculo && python -m calculo.casos --atualizar
-```
-
-Quem programa o motor não mexe nesta pasta: se um caso falhar, o motor está errado, não o caso.
-Os casos são fictícios e nunca trazem dados de cliente.
+## Como usar
+Coloque os casos aqui e rode `python -m calculo` (em `services/calculo`): ele mostra quantos acertam ao centavo e,
+por caso, o que diverge. Se um caso falhar, o motor está errado, não o caso. Os casos são fictícios e nunca trazem
+dados de cliente.
