@@ -8,6 +8,7 @@ from uuid import UUID
 import psycopg
 
 from banco.autenticacao import Acao, Usuario, exigir
+from banco.normas import verificar_citacoes
 from banco.regras import Regra
 from banco.sessao import abrir_sessao
 
@@ -59,12 +60,15 @@ def criar_artefato(  # noqa: PLR0913
     validade: date | None = None,
     execucao_id: UUID | None = None,
     grupo_id: UUID | None = None,
+    normas: list[str] | None = None,
 ) -> Artefato:
     """Cria um rascunho. Com `grupo_id`, é uma nova versão de uma análise existente."""
     if competencia.day != 1:
         raise ArtefatoInvalido("A competência é sempre o primeiro dia do mês")
     if not fontes:
         raise ArtefatoInvalido("Todo artefato precisa citar ao menos uma fonte")
+    if normas:  # norma só se cita se estiver na base, com vigência na competência
+        verificar_citacoes(conexao, normas, competencia)
     with abrir_sessao(conexao, usuario.escritorio_id, cliente_id):
         if grupo_id is None:
             versao = 1
