@@ -1,0 +1,31 @@
+name: Retornar à versão anterior
+
+# Republica uma versão antiga já publicada. Exige a mesma aprovação de Marcio da publicação.
+# O banco só é restaurado a mão, a partir da cópia feita antes da publicação (docs/publicacao.md).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag ou commit anterior, já publicado antes"
+        required: true
+
+concurrency: publicacao-producao
+
+jobs:
+  retornar:
+    runs-on: ubuntu-latest
+    environment: producao
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - name: Conferir que o commit está na main
+        run: git merge-base --is-ancestor HEAD origin/main || { echo "O commit não está na main"; exit 1; }
+      - name: Republicar
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          [ -n "$RAILWAY_TOKEN" ] || { echo "Segredo RAILWAY_TOKEN ausente no ambiente producao"; exit 1; }
+          npm install --global @railway/cli
+          railway up --ci
