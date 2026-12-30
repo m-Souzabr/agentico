@@ -84,3 +84,9 @@ def test_zip_com_arquivo_protegido_por_senha_e_apontado() -> None:
     lote = ler_arquivos([("s.zip", bytes(dados))])
     assert [p.arquivo for p in lote.problemas] == ["s.zip!secreto.xml"]
     assert "senha" in lote.problemas[0].motivo and len(lote.notas) == 1
+
+
+def test_guarda_os_bytes_originais_so_dos_arquivos_aceitos() -> None:
+    a = nfe_xml(numero=1)
+    lote = ler_arquivos([("a.xml", a), ("copia.xml", a), ("ruim.xml", b"<x/>")])
+    assert lote.originais == {"a.xml": a}

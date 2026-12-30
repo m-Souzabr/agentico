@@ -41,3 +41,36 @@ describe("formatos", () => {
     expect(tamanhoLegivel(1.5 * 1024 * 1024)).toBe("1,5 MB");
   });
 });
+
+import { descricaoDaDuplicada, resumoDaImportacao, totalDeDivergencias, type Relatorio } from "./importacao";
+
+const vazio: Relatorio = { notas_importadas: [], duplicadas: [], invalidas: [], sped: [] };
+const nota = { arquivo: "a.xml", chave: "k", numero: "1", itens: 1, divergencias: [] as string[], situacao: "autorizada" };
+
+describe("importação", () => {
+  it("resume sem esconder recusas e repetições", () => {
+    expect(resumoDaImportacao(vazio)).toBe("Nenhum arquivo processado");
+    const r: Relatorio = {
+      ...vazio,
+      notas_importadas: [nota, { ...nota, arquivo: "b.xml" }],
+      duplicadas: [{ arquivo: "c.xml", referencia: "k", igual_a: "a.xml", conteudo_identico: true, ja_importada: false }],
+      invalidas: [{ arquivo: "d.xml", motivo: "x" }],
+    };
+    expect(resumoDaImportacao(r)).toBe("2 notas importadas, 1 arquivo repetido, 1 arquivo recusado");
+    expect(resumoDaImportacao({ ...vazio, notas_importadas: [nota] })).toBe("1 nota importada");
+  });
+  it("explica cada tipo de duplicada, destacando conteúdo diferente", () => {
+    const base = { arquivo: "c.xml", referencia: "k", igual_a: "a.xml" };
+    expect(descricaoDaDuplicada({ ...base, conteudo_identico: false, ja_importada: true })).toBe("Já importada antes");
+    expect(descricaoDaDuplicada({ ...base, conteudo_identico: true, ja_importada: false })).toBe("Mesmo arquivo que a.xml");
+    expect(descricaoDaDuplicada({ ...base, conteudo_identico: false, ja_importada: false })).toContain("conteúdo diferente");
+  });
+  it("soma as divergências de notas e SPED", () => {
+    const r: Relatorio = {
+      ...vazio,
+      notas_importadas: [{ ...nota, divergencias: ["a", "b"] }],
+      sped: [{ arquivo: "e.txt", periodo: "03/2027", documentos: 1, itens: 1, divergencias: ["c"], avisos: [] }],
+    };
+    expect(totalDeDivergencias(r)).toBe(3);
+  });
+});

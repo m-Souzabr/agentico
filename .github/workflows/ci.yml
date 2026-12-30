@@ -121,7 +121,8 @@ jobs:
           cache-dependency-path: |
             services/api/pyproject.toml
             services/banco/pyproject.toml
-      - run: pip install -e ../banco -e ".[dev]"
+            services/leitores/pyproject.toml
+      - run: pip install -e ../banco -e ../leitores -e ".[dev]"
       - run: ruff check .
       - run: mypy
       - run: pytest

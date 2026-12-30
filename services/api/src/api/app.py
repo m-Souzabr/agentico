@@ -29,9 +29,14 @@ from banco.documentos import (
     ler_documento,
     listar_documentos,
 )
+from banco.notas import listar_notas
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 
+from api.importacao import importar
+
+MAX_ARQUIVOS_IMPORTACAO = 200
+MAX_BYTES_IMPORTACAO = 300 * 1024 * 1024
 TIPOS_DE_DOCUMENTO = ("balancete", "xml", "sped", "razao", "outro")
 
 
@@ -212,6 +217,38 @@ def criar_app(config: Configuracao) -> FastAPI:
                 "X-Content-Type-Options": "nosniff",
             },
         )
+
+    @app.post("/clientes/{cliente_id}/importacao")
+    def importacao(
+        cliente_id: UUID, con: Con, u: Eu, arquivos: Annotated[list[UploadFile], File()]
+    ) -> dict[str, Any]:
+        if obter_cliente(con, u, cliente_id) is None:
+            raise HTTPException(404, "Cliente não encontrado")
+        if not arquivos or len(arquivos) > MAX_ARQUIVOS_IMPORTACAO:
+            raise HTTPException(422, f"Envie de 1 a {MAX_ARQUIVOS_IMPORTACAO} arquivos por vez")
+        lidos: list[tuple[str, bytes]] = []
+        total = 0
+        for a in arquivos:
+            dados = a.file.read(TAMANHO_MAXIMO + 1)
+            total += len(dados)
+            if total > MAX_BYTES_IMPORTACAO:
+                raise HTTPException(413, "Os arquivos passam de 300 MB no total")
+            lidos.append((a.filename or "sem-nome", dados))
+        return importar(con, config.armazenamento, u, cliente_id, lidos)
+
+    @app.get("/clientes/{cliente_id}/notas")
+    def notas(cliente_id: UUID, con: Con, u: Eu) -> list[dict[str, Any]]:
+        if obter_cliente(con, u, cliente_id) is None:
+            raise HTTPException(404, "Cliente não encontrado")
+        return [
+            {
+                "id": str(n.id), "chave": n.chave, "modelo": n.modelo, "numero": n.numero,
+                "emissao": n.emissao.isoformat(), "saida": n.saida, "situacao": n.situacao,
+                "itens": n.n_itens, "total_nota": str(n.total_nota) if n.total_nota is not None else None,
+                "divergencias": n.n_divergencias,
+            }
+            for n in listar_notas(con, u, cliente_id)
+        ]  # fmt: skip
 
     @app.get("/pareceres")
     def pareceres(con: Con, u: Eu, busca: str | None = None) -> list[dict[str, Any]]:

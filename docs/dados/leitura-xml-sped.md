@@ -51,3 +51,13 @@ O leitor aceita letras no trecho do CNPJ e calcula o dígito verificador pelo va
 - **EFD-Contribuições** (PIS/COFINS): outro leiaute; o arquivo é recusado com mensagem, não interpretado.
 - **Gravação no banco** das notas e itens lidos, e o envio pela tela: próxima etapa.
 - Não foi testado com arquivos reais de contribuintes, só com arquivos fictícios montados a partir dos guias.
+
+## Gravação das notas no banco (#49)
+
+- `nota_fiscal` e `nota_item` (migração 0008): uma nota por cliente e chave de acesso, com RLS por escritório e cliente. São dado de origem: o app só tem SELECT e INSERT, e um gatilho barra UPDATE e DELETE até para o dono da tabela.
+- A nota só entra se o CNPJ do cliente for o emitente ou o destinatário. O SPED só entra se o CNPJ do 0000 for o do cliente. Cliente sem CNPJ cadastrado não importa nada.
+- O XML original vai para a pasta do cliente (documento com hash), na competência da emissão. Reenviar o mesmo arquivo não duplica.
+- Nota com totais que não conferem é gravada com o aviso (divergências), não é descartada: o contador decide.
+- Endpoint `POST /clientes/{id}/importacao` (até 200 arquivos, 300 MB) e `GET /clientes/{id}/notas`.
+- **Ainda não gravado:** os itens e documentos do SPED. Hoje o SPED é conferido e guardado como arquivo; a tabela de itens do SPED fica para quando houver o cruzamento com as notas.
+- Testado só com arquivos fictícios.
