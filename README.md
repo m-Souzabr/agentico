@@ -95,6 +95,13 @@ Para usar a OpenAI de verdade, defina `OPENAI_API_KEY` e passe `OpenAIResponses(
 Veja `docs/publicacao.md`: ambientes separados, publicação só com aprovação de Marcio, backup, restauração e
 retorno de versão. `cp .env.example .env` para desenvolvimento local.
 
+### API e páginas ligadas ao banco
+`services/api` (FastAPI) expõe login, clientes e arquivos sobre o banco com RLS; o navegador nunca fala com ela
+direto: o Next.js guarda o token num cookie httpOnly e chama a API pelo servidor. Login limita tentativas.
+Para rodar localmente: `AGENTICO_DATABASE_URL=... uvicorn api.main:app --port 8000` e, em `apps/web`,
+`AGENTICO_API_URL=http://localhost:8000 npm run dev`. Arquivos vão para `AGENTICO_ARQUIVOS_DIR` (ou S3, com `AGENTICO_S3_BUCKET`).
+A Carteira ainda não mostra impacto em reais: isso depende do motor de cálculo e das regras conferidas pelo contador.
+
 ## Conferências (rodam em cada pull request)
 ```bash
 npm run lint && npm run tipos && npm test      # interface

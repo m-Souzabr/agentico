@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { sair } from "@/app/login/actions";
 import { Menu } from "@/components/Menu";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -7,7 +8,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <a href="#conteudo" className="pular">
         Pular para o conteúdo
       </a>
-      <Menu />
+      <Menu sair={sair} />
       <main id="conteudo" className="principal" tabIndex={-1}>
         {children}
       </main>

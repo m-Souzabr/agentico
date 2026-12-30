@@ -14,7 +14,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+/lib/
+services/*/lib/
 lib64/
 parts/
 sdist/
@@ -233,3 +234,4 @@ next-env.d.ts
 clientes/
 .env*
 !.env.example
+.agentico-arquivos/
