@@ -57,10 +57,8 @@ def validar_url(url: str, ambiente: Ambiente, hosts_producao: frozenset[str] = f
         raise AmbienteInseguro("Produção exige conexão criptografada (sslmode=require ou mais)")
 
 
-def conectar(env: Mapping[str, str] | None = None) -> psycopg.Connection:
-    """Abre a conexão do app, depois de conferir ambiente e URL."""
-    variaveis: Mapping[str, str] = os.environ if env is None else env
-    ambiente = ambiente_atual(variaveis)
+def url_do_banco(variaveis: Mapping[str, str]) -> str:
+    """A URL configurada, depois de conferir que ela combina com o ambiente."""
     url = variaveis.get("AGENTICO_DATABASE_URL")
     if not url:
         raise AmbienteInseguro("AGENTICO_DATABASE_URL não definida")
@@ -69,5 +67,10 @@ def conectar(env: Mapping[str, str] | None = None) -> psycopg.Connection:
         for h in variaveis.get("AGENTICO_HOSTS_PRODUCAO", "").split(",")
         if h.strip()
     )
-    validar_url(url, ambiente, hosts)
-    return psycopg.connect(url)
+    validar_url(url, ambiente_atual(variaveis), hosts)
+    return url
+
+
+def conectar(env: Mapping[str, str] | None = None) -> psycopg.Connection:
+    """Abre a conexão do app, depois de conferir ambiente e URL."""
+    return psycopg.connect(url_do_banco(os.environ if env is None else env))
