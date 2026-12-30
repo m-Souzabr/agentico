@@ -103,6 +103,12 @@ Para rodar localmente: `AGENTICO_DATABASE_URL=... uvicorn api.main:app --port 80
 A página Pareceres lista os artefatos aprovados (os que pedem revisão primeiro), com busca, versão visual lida do próprio .md aprovado (sem recalcular nada) e download do arquivo.
 A Carteira ainda não mostra impacto em reais: isso depende do motor de cálculo e das regras conferidas pelo contador.
 
+### Leitores de arquivos fiscais
+`services/leitores` lê XML de NF-e/NFC-e (com CST, cClassTrib e NCM por item, e o grupo IBS/CBS da reforma) e a
+EFD ICMS/IPI (SPED), em lote ou ZIP, apontando arquivo inválido ou duplicado e conferindo os totais.
+A apuração assistida ainda não é lida, porque o leiaute oficial não está disponível. Detalhes e fontes em
+`docs/dados/leitura-xml-sped.md`.
+
 ## Conferências (rodam em cada pull request)
 ```bash
 npm run lint && npm run tipos && npm test      # interface
