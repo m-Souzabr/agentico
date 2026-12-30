@@ -33,6 +33,13 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]" && pytest
 ```
 
+### Login e papéis
+`banco.autenticacao` cuida de cadastro, login, validação e encerramento de sessão. Senhas usam scrypt;
+o token da sessão só existe para quem fez login e o banco guarda apenas o hash (validade de 12 horas).
+Papéis: administrador, contador responsável e usuário. Só o contador responsável aprova (também
+exigido por gatilho no banco); só o administrador publica skills.
+A conexão da aplicação deve poder assumir os papéis `agentico_app` e `agentico_auth`.
+
 ## Conferências (rodam em cada pull request)
 ```bash
 npm run lint && npm run tipos && npm test      # interface
