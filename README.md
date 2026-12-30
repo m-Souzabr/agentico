@@ -120,6 +120,13 @@ EFD ICMS/IPI (SPED), em lote ou ZIP, apontando arquivo inválido ou duplicado e 
 A apuração assistida ainda não é lida, porque o leiaute oficial não está disponível. Detalhes e fontes em
 `docs/dados/leitura-xml-sped.md`.
 
+## Workflows
+
+A página **Workflows** (`/workflows`) começa e retoma os cinco workflows. Cada um tem quatro etapas, com
+aprovação do contador responsável no fim. A especificação está em
+`docs/especificacoes/workflows-e-aprovacao.md`. O conteúdo da etapa 2 de cada um entra pelas tarefas
+#35, #36, #56, #71 e #72, com `banco.workflows.registrar_etapa`.
+
 ## Conferências (rodam em cada pull request)
 ```bash
 npm run lint && npm run tipos && npm test      # interface
