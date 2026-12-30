@@ -50,15 +50,19 @@ def cenario(conexao: psycopg.Connection) -> Cenario:
                 (ids[esc], clientes[chave], f"doc {nome}"),
             )
             conexao.execute(
-                "INSERT INTO regra (escritorio_id, cliente_id, codigo, descricao, vigencia_inicio)"
-                " VALUES (%s, %s, 'R1', 'regra do cliente', '2027-01-01')",
+                "INSERT INTO regra (escritorio_id, cliente_id, tributo, chave, valor, unidade,"
+                " norma, descricao, vigencia_inicio)"
+                " VALUES (%s, %s, 'CBS', 'R1', 1, 'percentual', 'norma', 'regra do cliente',"
+                " '2027-01-01')",
                 (ids[esc], clientes[chave]),
             )
         with abrir_sessao(conexao, ids[esc]):
             if chave == "a1":
                 conexao.execute(
-                    "INSERT INTO regra (escritorio_id, codigo, descricao, vigencia_inicio)"
-                    " VALUES (%s, 'GERAL', 'regra geral', '2027-01-01')",
+                    "INSERT INTO regra (escritorio_id, tributo, chave, valor, unidade, norma,"
+                    " descricao, vigencia_inicio)"
+                    " VALUES (%s, 'CBS', 'GERAL', 1, 'percentual', 'norma', 'regra geral',"
+                    " '2027-01-01')",
                     (ids[esc],),
                 )
     return Cenario(ids["a"], ids["b"], clientes["a1"], clientes["a2"], clientes["b1"])

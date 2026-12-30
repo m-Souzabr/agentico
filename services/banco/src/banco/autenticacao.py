@@ -34,12 +34,14 @@ class Papel(StrEnum):
 class Acao(StrEnum):
     APROVAR = "aprovar"
     PUBLICAR_SKILL = "publicar_skill"
+    REVISAR_REGRA = "revisar_regra"
     USAR = "usar"
 
 
 _PERMISSOES: dict[Acao, frozenset[Papel]] = {
     Acao.APROVAR: frozenset({Papel.CONTADOR_RESPONSAVEL}),
     Acao.PUBLICAR_SKILL: frozenset({Papel.ADMINISTRADOR}),
+    Acao.REVISAR_REGRA: frozenset({Papel.CONTADOR_RESPONSAVEL}),
     Acao.USAR: frozenset(Papel),
 }
 
