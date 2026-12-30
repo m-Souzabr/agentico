@@ -6,9 +6,10 @@ import { SessaoProvider, useSessao } from "@/lib/sessao";
 import { Carteira } from "@/paginas/Carteira";
 import { Cliente } from "@/paginas/Cliente";
 import { Clientes } from "@/paginas/Clientes";
-import { Dominio, Noticias, Workflows } from "@/paginas/EmBreve";
+import { Dominio, Workflows } from "@/paginas/EmBreve";
 import { Guia } from "@/paginas/Guia";
 import { Login } from "@/paginas/Login";
+import { Noticias } from "@/paginas/Noticias";
 import { Parecer } from "@/paginas/Parecer";
 import { Pareceres } from "@/paginas/Pareceres";
 

@@ -17,6 +17,7 @@ rotas = [
     path("clientes/<uuid:cliente_id>/notas", views.notas),
     path("normas", views.normas),
     path("normas/busca", views.busca_de_normas),
+    path("noticias", views.noticias),
     path("pareceres", views.pareceres),
     path("pareceres/<uuid:parecer_id>", views.parecer),
     path("pareceres/<uuid:parecer_id>/arquivo", views.parecer_md),

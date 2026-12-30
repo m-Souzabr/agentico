@@ -15,9 +15,6 @@ function EmBreve({ nome, titulo = nome, vazio, nota }: { nome: string; titulo?: 
   );
 }
 
-export const Noticias = () => (
-  <EmBreve nome="Notícias" titulo="Notícias da reforma" vazio="Ainda não há notícias carregadas" nota="A única fonte é o feed da Receita Federal. A leitura entra na tarefa #66." />
-);
 export const Workflows = () => (
   <EmBreve nome="Workflows" vazio="Nenhum workflow em andamento" nota="Os cinco workflows da reforma começam por aqui. A página entra na tarefa #34." />
 );

@@ -30,6 +30,15 @@ impacto, faixa de destaque) e os estados carregando, vazio e erro. Veja todos em
 Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.
 Cada página ainda mostra o estado vazio até a sua tarefa chegar.
 
+### Página Notícias
+`/noticias` mostra as notícias da reforma da Receita Federal, a única fonte, como foram publicadas (a licença CC BY-ND 3.0
+não permite alterar o texto). `api.noticias` lê o RSS (que é RSS 1.0, apesar do cabeçalho) e, se ele falhar, a
+listagem da página; só lê a cada 30 minutos (5 minutos depois de uma falha), e só do `www.gov.br`. As notícias ficam no
+banco sem duplicar e sem mudar, então a página continua com o histórico se a fonte cair. Os filtros Prazos e Simples
+olham o título e o resumo.
+No macOS, o Python do python.org vem sem certificados: se a leitura falhar com `CERTIFICATE_VERIFY_FAILED`, rode o
+`Install Certificates.command` dele ou defina `SSL_CERT_FILE=/etc/ssl/cert.pem`.
+
 ## Banco de dados
 Os testes do banco criam um banco temporário e precisam de um PostgreSQL 17 acessível.
 Por padrão usam `postgresql://localhost/postgres`; para outro servidor, defina
