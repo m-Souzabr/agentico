@@ -15,9 +15,6 @@ function EmBreve({ nome, titulo = nome, vazio, nota }: { nome: string; titulo?: 
   );
 }
 
-export const Workflows = () => (
-  <EmBreve nome="Workflows" vazio="Nenhum workflow em andamento" nota="Os cinco workflows da reforma começam por aqui. A página entra na tarefa #34." />
-);
 export const Dominio = () => (
   <EmBreve nome="Domínio" vazio="Nenhum relatório importado" nota="A importação dos relatórios do Domínio entra na tarefa #70." />
 );

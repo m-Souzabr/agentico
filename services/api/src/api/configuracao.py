@@ -1,6 +1,7 @@
 """O que o servidor precisa para atender: conexão, armazenamento, relógio e limites."""
 
 import os
+import threading
 import time
 from collections import defaultdict
 from collections.abc import Callable
@@ -16,10 +17,16 @@ from banco.armazenamento import Armazenamento, ArmazenamentoLocal, Armazenamento
 from api.noticias import buscar_url
 
 
+def em_segundo_plano(tarefa: Callable[[], None]) -> None:
+    """Roda a tarefa sem segurar o pedido. O estado fica no banco, então reiniciar não perde nada."""
+    threading.Thread(target=tarefa, daemon=True, name="tarefa-em-segundo-plano").start()
+
+
 @dataclass
 class Configuracao:
     conectar: Callable[[], psycopg.Connection]
     armazenamento: Armazenamento
+    executar_em_segundo_plano: Callable[[Callable[[], None]], None] = em_segundo_plano
     buscar_noticias: Callable[[str], bytes] = buscar_url
     max_falhas_login: int = 5
     janela_login_s: int = 300

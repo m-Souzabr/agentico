@@ -6,12 +6,14 @@ import { SessaoProvider, useSessao } from "@/lib/sessao";
 import { Carteira } from "@/paginas/Carteira";
 import { Cliente } from "@/paginas/Cliente";
 import { Clientes } from "@/paginas/Clientes";
-import { Dominio, Workflows } from "@/paginas/EmBreve";
+import { Dominio } from "@/paginas/EmBreve";
 import { Guia } from "@/paginas/Guia";
 import { Login } from "@/paginas/Login";
 import { Noticias } from "@/paginas/Noticias";
 import { Parecer } from "@/paginas/Parecer";
 import { Pareceres } from "@/paginas/Pareceres";
+import { Workflow } from "@/paginas/Workflow";
+import { Workflows } from "@/paginas/Workflows";
 
 /** Só mostra as páginas do app a quem entrou. Quem protege os dados é o servidor, em cada pedido. */
 function Protegido() {
@@ -59,6 +61,7 @@ export function App() {
           <Route index element={<Carteira />} />
           <Route path="/noticias" element={<Noticias />} />
           <Route path="/workflows" element={<Workflows />} />
+          <Route path="/workflows/:id" element={<Workflow />} />
           <Route path="/clientes" element={<Clientes />} />
           <Route path="/clientes/:id" element={<Cliente />} />
           <Route path="/pareceres" element={<Pareceres />} />
