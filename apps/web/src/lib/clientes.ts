@@ -32,10 +32,11 @@ export function resumoDaCarteira(clientes: readonly Cliente[]): string {
 }
 
 /** "2027-03-01" -> "março de 2027" */
+export const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
 export function nomeDoPeriodo(iso: string): string {
   const [ano, mes] = iso.split("-").map(Number) as [number, number];
-  const meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-  return `${meses[mes - 1]} de ${ano}`;
+  return `${MESES[mes - 1]} de ${ano}`;
 }
 
 export const TIPOS: Record<string, string> = { balancete: "Balancete", xml: "XML das notas", sped: "SPED", razao: "Razão", outro: "Outro" };
