@@ -45,8 +45,9 @@ def cenario(conexao: psycopg.Connection) -> Cenario:
                 ).fetchone()
             )
             conexao.execute(
-                "INSERT INTO documento (escritorio_id, cliente_id, nome, tipo, caminho)"
-                " VALUES (%s, %s, %s, 'balancete', 'x')",
+                "INSERT INTO documento (escritorio_id, cliente_id, nome, tipo, caminho,"
+                " competencia, hash_sha256, tamanho_bytes)"
+                " VALUES (%s, %s, %s, 'balancete', 'x', '2027-01-01', repeat('a', 64), 1)",
                 (ids[esc], clientes[chave], f"doc {nome}"),
             )
             conexao.execute(
@@ -136,8 +137,9 @@ def test_sessao_de_cliente_nao_escreve_em_outro_cliente(
         abrir_sessao(conexao, cenario.esc_a, cenario.cli_a1),
     ):
         conexao.execute(
-            "INSERT INTO documento (escritorio_id, cliente_id, nome, tipo, caminho)"
-            " VALUES (%s, %s, 'x', 'x', 'x')",
+            "INSERT INTO documento (escritorio_id, cliente_id, nome, tipo, caminho,"
+            " competencia, hash_sha256, tamanho_bytes)"
+            " VALUES (%s, %s, 'x', 'x', 'x', '2027-01-01', repeat('a', 64), 1)",
             (cenario.esc_a, cenario.cli_a2),
         )
 
@@ -147,8 +149,9 @@ def test_cliente_de_outro_escritorio_e_barrado_pela_chave(
 ) -> None:
     with pytest.raises(psycopg.errors.ForeignKeyViolation), abrir_sessao(conexao, cenario.esc_a):
         conexao.execute(
-            "INSERT INTO documento (escritorio_id, cliente_id, nome, tipo, caminho)"
-            " VALUES (%s, %s, 'x', 'x', 'x')",
+            "INSERT INTO documento (escritorio_id, cliente_id, nome, tipo, caminho,"
+            " competencia, hash_sha256, tamanho_bytes)"
+            " VALUES (%s, %s, 'x', 'x', 'x', '2027-01-01', repeat('b', 64), 1)",
             (cenario.esc_a, cenario.cli_b1),
         )
 
