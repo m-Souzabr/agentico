@@ -84,6 +84,10 @@ conhecida passam, então revise a lista de nomes conhecidos de cada cliente.
 
 Para usar a OpenAI de verdade, defina `OPENAI_API_KEY` e passe `OpenAIResponses()` como modelo.
 
+### Publicação e cópias de segurança
+Veja `docs/publicacao.md`: ambientes separados, publicação só com aprovação de Marcio, backup, restauração e
+retorno de versão. `cp .env.example .env` para desenvolvimento local.
+
 ## Conferências (rodam em cada pull request)
 ```bash
 npm run lint && npm run tipos && npm test      # interface
