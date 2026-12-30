@@ -26,6 +26,7 @@ rotas = [
     path("workflows/<uuid:andamento_id>/aprovar", workflows.aprovar),
     path("workflows/<uuid:andamento_id>/devolver", workflows.devolver),
     path("workflows/<uuid:andamento_id>/desfazer", workflows.desfazer),
+    path("noticias", views.noticias),
     path("pareceres", views.pareceres),
     path("pareceres/<uuid:parecer_id>", views.parecer),
     path("pareceres/<uuid:parecer_id>/arquivo", views.parecer_md),

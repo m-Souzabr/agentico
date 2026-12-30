@@ -15,12 +15,6 @@ function EmBreve({ nome, titulo = nome, vazio, nota }: { nome: string; titulo?: 
   );
 }
 
-export const Noticias = () => (
-  <EmBreve nome="Notícias" titulo="Notícias da reforma" vazio="Ainda não há notícias carregadas" nota="A única fonte é o feed da Receita Federal. A leitura entra na tarefa #66." />
-);
 export const Dominio = () => (
   <EmBreve nome="Domínio" vazio="Nenhum relatório importado" nota="A importação dos relatórios do Domínio entra na tarefa #70." />
-);
-export const Clientes = () => (
-  <EmBreve nome="Clientes" vazio="Página ainda não publicada" nota="O cadastro e a pasta de cada cliente entram na tarefa #101. O servidor já guarda clientes, arquivos e notas." />
 );

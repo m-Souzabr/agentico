@@ -14,6 +14,8 @@ import psycopg
 from banco.ambiente import conectar
 from banco.armazenamento import Armazenamento, ArmazenamentoLocal, ArmazenamentoS3
 
+from api.noticias import buscar_url
+
 
 def em_segundo_plano(tarefa: Callable[[], None]) -> None:
     """Roda a tarefa sem segurar o pedido. O estado fica no banco, então reiniciar não perde nada."""
@@ -25,6 +27,7 @@ class Configuracao:
     conectar: Callable[[], psycopg.Connection]
     armazenamento: Armazenamento
     executar_em_segundo_plano: Callable[[Callable[[], None]], None] = em_segundo_plano
+    buscar_noticias: Callable[[str], bytes] = buscar_url
     max_falhas_login: int = 5
     janela_login_s: int = 300
     relogio: Callable[[], float] = time.monotonic
