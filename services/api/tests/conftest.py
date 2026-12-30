@@ -46,9 +46,7 @@ class Ambiente:
 
     def escritorio(self, nome: str) -> uuid.UUID:
         with self.banco() as con:
-            linha = con.execute(
-                "INSERT INTO escritorio (nome) VALUES (%s) RETURNING id", (nome,)
-            ).fetchone()
+            linha = con.execute("INSERT INTO escritorio (nome) VALUES (%s) RETURNING id", (nome,)).fetchone()
             con.commit()
         assert linha is not None
         return linha[0]  # type: ignore[no-any-return]

@@ -16,9 +16,7 @@ def _preparar(amb: Ambiente) -> dict[str, str]:
 def test_rotas_protegidas_exigem_login(amb: Ambiente) -> None:
     for caminho in ("/eu", "/clientes"):
         assert amb.http.get(caminho).status_code == 401
-        assert (
-            amb.http.get(caminho, headers={"Authorization": "Bearer inventado"}).status_code == 401
-        )
+        assert amb.http.get(caminho, headers={"Authorization": "Bearer inventado"}).status_code == 401
     assert amb.http.post("/clientes", json={"nome": "X", "cnpj": CNPJ}).status_code == 401
 
 
@@ -55,9 +53,7 @@ def test_cadastro_e_lista_de_clientes(amb: Ambiente) -> None:
     amb.http.post("/clientes", headers=h, json={"nome": "Clínica", "cnpj": "12.ABC.345/01DE-35"})
     nomes = [c["nome"] for c in amb.http.get("/clientes", headers=h).json()]
     assert nomes == ["Clínica", "Padaria Trigo"]
-    assert [c["nome"] for c in amb.http.get("/clientes?busca=trigo", headers=h).json()] == [
-        "Padaria Trigo"
-    ]
+    assert [c["nome"] for c in amb.http.get("/clientes?busca=trigo", headers=h).json()] == ["Padaria Trigo"]
 
 
 def test_cadastro_recusa_cnpj_invalido_e_duplicado(amb: Ambiente) -> None:
@@ -81,10 +77,7 @@ def test_um_escritorio_nao_ve_nem_acessa_cliente_de_outro(amb: Ambiente) -> None
     arquivo = {"arquivo": ("x.txt", b"conteudo", "text/plain")}
     dados = {"competencia": "2027-03", "tipo": "xml"}
     assert (
-        amb.http.post(
-            f"/clientes/{cid}/documentos", headers=hb, files=arquivo, data=dados
-        ).status_code
-        == 404
+        amb.http.post(f"/clientes/{cid}/documentos", headers=hb, files=arquivo, data=dados).status_code == 404
     )
 
 
@@ -121,22 +114,16 @@ def test_upload_invalido(amb: Ambiente) -> None:
     url = f"/clientes/{cid}/documentos"
     ok = {"arquivo": ("a.txt", b"x", "text/plain")}
     assert (
-        amb.http.post(
-            url, headers=h, files=ok, data={"competencia": "2027-13", "tipo": "xml"}
-        ).status_code
+        amb.http.post(url, headers=h, files=ok, data={"competencia": "2027-13", "tipo": "xml"}).status_code
         == 422
     )
     assert (
-        amb.http.post(
-            url, headers=h, files=ok, data={"competencia": "2027-03", "tipo": "virus"}
-        ).status_code
+        amb.http.post(url, headers=h, files=ok, data={"competencia": "2027-03", "tipo": "virus"}).status_code
         == 422
     )
     vazio = {"arquivo": ("a.txt", b"", "text/plain")}
     assert (
-        amb.http.post(
-            url, headers=h, files=vazio, data={"competencia": "2027-03", "tipo": "xml"}
-        ).status_code
+        amb.http.post(url, headers=h, files=vazio, data={"competencia": "2027-03", "tipo": "xml"}).status_code
         == 422
     )
     assert date(2027, 3, 1)  # competência sempre no dia 1

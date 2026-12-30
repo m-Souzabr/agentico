@@ -143,3 +143,7 @@ input[type="file"] { padding: 9px 12px; }
 .barras-h-neg { background: var(--laranja); }
 .botao[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
 @media (max-width: 720px) { .parecer-lateral { border-left: 0; border-top: 1px solid var(--linha); } .parecer-heroi h1 { font-size: 28px; } }
+
+.resultado-importacao { border: 1px solid var(--linha); border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.resultado-importacao h3 { font-size: 16px; font-weight: 700; }
+.resultado-importacao h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }

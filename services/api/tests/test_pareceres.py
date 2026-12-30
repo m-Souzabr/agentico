@@ -8,9 +8,7 @@ MD = "# Simulação\n\n## Conclusão\nFora do DAS sobra mais.\n"
 
 
 def _cliente(amb: Ambiente, h: dict[str, str], nome: str = "Serra Fina", cnpj: str = CNPJ) -> str:
-    return str(
-        amb.http.post("/clientes", headers=h, json={"nome": nome, "cnpj": cnpj}).json()["id"]
-    )
+    return str(amb.http.post("/clientes", headers=h, json={"nome": nome, "cnpj": cnpj}).json()["id"])
 
 
 def _preparar(amb: Ambiente):  # type: ignore[no-untyped-def]
@@ -49,20 +47,14 @@ def test_detalhe_e_download_do_md(amb: Ambiente) -> None:
     uid = UUID(_cliente(amb, h))
     pid = parecer(amb, esc, uid, "Simulação IBS", MD)
     d = amb.http.get(f"/pareceres/{pid}", headers=h).json()
-    assert (
-        d["conteudo_md"] == MD and d["fontes"] == ["balancete.pdf"] and d["aprovador"] == "Marcia"
-    )
+    assert d["conteudo_md"] == MD and d["fontes"] == ["balancete.pdf"] and d["aprovador"] == "Marcia"
     assert (
         d["regras"][0]["tributo"] == "CBS"
         and "@" in d["regras"][0]["versao"]
         and d["versoes"][0]["estado"] == "aprovado"
     )
     arq = amb.http.get(f"/pareceres/{pid}/arquivo", headers=h)
-    assert (
-        arq.status_code == 200
-        and arq.text.startswith("---\n")
-        and "Fora do DAS sobra mais." in arq.text
-    )
+    assert arq.status_code == 200 and arq.text.startswith("---\n") and "Fora do DAS sobra mais." in arq.text
     assert arq.headers["content-disposition"].startswith("attachment")
     assert arq.headers["x-content-type-options"] == "nosniff"
 

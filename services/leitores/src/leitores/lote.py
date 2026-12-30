@@ -35,6 +35,7 @@ class Lote:
     escrituracoes: list[tuple[str, Escrituracao]] = field(default_factory=list)
     problemas: list[Problema] = field(default_factory=list)
     duplicadas: list[Duplicada] = field(default_factory=list)
+    originais: dict[str, bytes] = field(default_factory=dict)  # só dos arquivos aceitos
 
 
 def _expandir(nome: str, conteudo: bytes, lote: Lote) -> list[tuple[str, bytes]]:
@@ -98,6 +99,7 @@ def ler_arquivos(arquivos: Iterable[tuple[str, bytes]]) -> Lote:
                 else:
                     notas_vistas[nota.chave] = (nome, hash_)
                     lote.notas.append((nome, nota))
+                    lote.originais[nome] = dados
             elif inicio.startswith(b"|0000|"):
                 esc = ler_efd_icms_ipi(dados)
                 chave = (esc.cnpj, esc.inicio, esc.fim)
@@ -108,6 +110,7 @@ def ler_arquivos(arquivos: Iterable[tuple[str, bytes]]) -> Lote:
                 else:
                     sped_visto[chave] = (nome, hash_)
                     lote.escrituracoes.append((nome, esc))
+                    lote.originais[nome] = dados
             else:
                 raise ArquivoInvalido(
                     "Formato não reconhecido: esperava XML de NF-e, SPED (.txt) ou ZIP"
