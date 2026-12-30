@@ -301,3 +301,25 @@ def test_obter_parecer_traz_aprovador_historico_e_recusa_rascunho(
         2
     ] == regra.versao
     assert [(v, e) for _, v, e in p.versoes] == [(2, "aprovado"), (1, "substituido")]
+
+
+def test_artefato_so_cita_norma_que_esta_na_base_e_vigente(
+    conexao: psycopg.Connection, contador: Usuario, cliente: UUID, regra: Regra
+) -> None:
+    from banco.normas import CitacaoBloqueada, cadastrar_dispositivo, cadastrar_norma
+
+    conexao.execute("RESET ROLE")
+    url, inicio = "https://exemplo.gov.br/t", date(2026, 1, 1)
+    n = cadastrar_norma(conexao, tipo="TESTE", numero="10", ano=2025, ementa="Fictícia",
+                        fonte_url=url, vigencia_inicio=inicio)  # fmt: skip
+    cadastrar_dispositivo(conexao, n, referencia="Art. 9º", texto="Texto fictício",
+                          fonte_url=url, vigencia_inicio=inicio)  # fmt: skip
+    conexao.execute("SET ROLE agentico_app")
+    with pytest.raises(CitacaoBloqueada):
+        _rascunho(conexao, contador, cliente, regra, normas=["TESTE 99/2025, art. 1"])
+    with pytest.raises(CitacaoBloqueada):
+        _rascunho(conexao, contador, cliente, regra, normas=["TESTE 10/2025", "inventada"])
+    assert (
+        _rascunho(conexao, contador, cliente, regra, normas=["TESTE 10/2025, art. 9"]).estado
+        == "rascunho"
+    )

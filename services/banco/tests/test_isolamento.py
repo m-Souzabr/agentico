@@ -176,7 +176,13 @@ def test_toda_tabela_de_negocio_tem_rls_ativa_e_forcada(conexao: psycopg.Connect
         " JOIN pg_namespace n ON n.oid = c.relnamespace"
         " WHERE n.nspname = 'public' AND c.relkind = 'r'"
     ).fetchall()
-    sem_rls_de_proposito = {"migracao_aplicada", "credencial", "sessao_login"}
+    sem_rls_de_proposito = {
+        "migracao_aplicada",
+        "credencial",
+        "sessao_login",
+        "norma",
+        "dispositivo",
+    }
     protegidas = {nome for nome, rls, forcada in linhas if rls and forcada}
     todas = {nome for nome, _, _ in linhas}
     # Toda tabela nova precisa de RLS ou entrar, conscientemente, na lista de exceções.

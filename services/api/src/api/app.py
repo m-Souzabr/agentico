@@ -29,8 +29,10 @@ from banco.documentos import (
     ler_documento,
     listar_documentos,
 )
+from banco.normas import buscar as buscar_normas
+from banco.normas import listar_normas
 from banco.notas import listar_notas
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from api.importacao import importar
@@ -248,6 +250,27 @@ def criar_app(config: Configuracao) -> FastAPI:
                 "divergencias": n.n_divergencias,
             }
             for n in listar_notas(con, u, cliente_id)
+        ]  # fmt: skip
+
+    @app.get("/normas")
+    def normas(con: Con, _u: Eu) -> list[dict[str, Any]]:
+        return [
+            {"norma": n.rotulo, "ementa": n.ementa, "fonte_url": n.fonte_url,
+             "vigencia_inicio": n.vigencia_inicio.isoformat(),
+             "vigencia_fim": n.vigencia_fim.isoformat() if n.vigencia_fim else None}
+            for n in listar_normas(con)
+        ]  # fmt: skip
+
+    @app.get("/normas/busca")
+    def busca_de_normas(
+        con: Con, _u: Eu, q: Annotated[str, Query(max_length=200)], em: date | None = None
+    ) -> list[dict[str, Any]]:
+        """Só devolve dispositivos vigentes na data (hoje, se não vier), com a fonte oficial."""
+        return [
+            {"norma": t.norma, "referencia": t.referencia, "trecho": t.trecho,
+             "fonte_url": t.fonte_url, "vigencia_inicio": t.vigencia_inicio.isoformat(),
+             "vigencia_fim": t.vigencia_fim.isoformat() if t.vigencia_fim else None}
+            for t in buscar_normas(con, q, em or config.hoje())
         ]  # fmt: skip
 
     @app.get("/pareceres")
