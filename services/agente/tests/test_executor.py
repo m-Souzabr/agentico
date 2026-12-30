@@ -220,10 +220,17 @@ def test_execucao_pausa_para_aprovacao_e_retoma_depois_de_aprovada(
     with pytest.raises(ExecucaoInvalida):  # não roda enquanto aguarda
         executar(conexao, analista, eid, config=_config(), modelo=m1, ferramentas=[ferr])
     with pytest.raises(PermissaoNegada):  # quem não é contador responsável não decide
-        decidir_aprovacao(conexao, analista, eid, aprovar=True, ferramentas=[ferr])
+        decidir_aprovacao(
+            conexao,
+            analista,
+            eid,
+            aprovar=True,
+            ferramentas=[ferr],
+            config=_config(),
+        )
     assert executadas == []
 
-    decidir_aprovacao(conexao, contador, eid, aprovar=True, ferramentas=[ferr])
+    decidir_aprovacao(conexao, contador, eid, aprovar=True, ferramentas=[ferr], config=_config())
     assert executadas == ["Olá cliente"]
     # Retoma com um modelo novo: o histórico vem do banco, não da memória do processo.
     m2 = ModeloRoteirizado(_fala("Comunicado enviado"))
@@ -244,7 +251,15 @@ def test_aprovacao_recusada_nao_executa_e_o_modelo_fica_sabendo(
                            config=_config())  # fmt: skip
     m1 = ModeloRoteirizado(_chama("x1", "enviar_comunicado", texto="t"))
     executar(conexao, analista, eid, config=_config(), modelo=m1, ferramentas=[ferr])
-    decidir_aprovacao(conexao, contador, eid, aprovar=False, ferramentas=[ferr], motivo="agora não")
+    decidir_aprovacao(
+        conexao,
+        contador,
+        eid,
+        aprovar=False,
+        ferramentas=[ferr],
+        config=_config(),
+        motivo="agora não",
+    )
     m2 = ModeloRoteirizado(_fala("Entendido"))
     executar(conexao, analista, eid, config=_config(), modelo=m2, ferramentas=[ferr])
     assert executadas == []
