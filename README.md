@@ -47,6 +47,13 @@ usada, e a falta de regra interrompe o cálculo. Regra revisada não muda: encer
 cria-se outra. Nenhuma alíquota ou data fica no código ou no prompt, e este repositório não traz
 valores fiscais: eles entram como dados, depois da conferência de Marcio.
 
+### Artefatos .md
+`banco.artefatos` guarda cada análise com cliente, competência, fontes, versão das regras usadas,
+aprovador e validade. Nasce como rascunho; só o contador responsável aprova; depois de aprovado não muda
+(nova análise é nova versão, e a anterior passa a "substituído"). O agente só reutiliza o que está
+aprovado e dentro da validade. Se uma regra usada mudar, o artefato vira "revisar" e deixa de ser
+reutilizado. `exportar_md` gera o arquivo .md com o cabeçalho.
+
 ## Conferências (rodam em cada pull request)
 ```bash
 npm run lint && npm run tipos && npm test      # interface

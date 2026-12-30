@@ -174,7 +174,7 @@ def test_toda_tabela_de_negocio_tem_rls_ativa_e_forcada(conexao: psycopg.Connect
         " WHERE n.nspname = 'public' AND c.relkind = 'r'"
         " AND relname NOT IN ('migracao_aplicada', 'credencial', 'sessao_login')"
     ).fetchall()
-    assert len(linhas) == 8
+    assert len(linhas) == 9
     assert all(rls and forcada for _, rls, forcada in linhas), linhas
 
 
