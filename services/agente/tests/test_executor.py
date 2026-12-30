@@ -318,3 +318,122 @@ def test_historico_nao_muda_e_nao_vaza_para_outro_cliente(
     with abrir_sessao(conexao, analista.escritorio_id, c2):
         assert conexao.execute("SELECT count(*) FROM execucao_evento").fetchone() == (0,)
         assert conexao.execute("SELECT count(*) FROM execucao").fetchone() == (0,)
+
+
+# --- ferramentas de normas (#60): normas FICTÍCIAS, o repositório não traz norma real ---
+
+
+def _carga_normas(con: psycopg.Connection) -> None:
+    from datetime import date
+
+    from banco.normas import cadastrar_dispositivo, cadastrar_norma
+
+    url = "https://exemplo.gov.br/teste"
+    con.execute("RESET ROLE")
+    n = cadastrar_norma(con, tipo="TESTE", numero="10", ano=2025, ementa="Fictícia",
+                        fonte_url=url, vigencia_inicio=date(2026, 1, 1))  # fmt: skip
+    cadastrar_dispositivo(con, n, referencia="Art. 9º", texto="Biscoitos fictícios têm alíquota.",
+                          fonte_url=url, vigencia_inicio=date(2026, 1, 1))  # fmt: skip
+    cadastrar_dispositivo(con, n, referencia="Art. 20", texto="Regra antiga sobre pães fictícios.",
+                          fonte_url=url, vigencia_inicio=date(2026, 1, 1),
+                          vigencia_fim=date(2026, 12, 31))  # fmt: skip
+    con.execute("SET ROLE agentico_app")
+    con.commit()
+
+
+def _ferramentas_normas(ano: int = 2027) -> list[Ferramenta]:
+    from datetime import date
+
+    from agente.normas import ferramentas_de_normas
+
+    return ferramentas_de_normas(lambda: date(ano, 3, 1))
+
+
+def _saidas(con: psycopg.Connection, user: Usuario, eid: UUID) -> list[dict[str, Any]]:
+    return [
+        json.loads(c["saida"]) for t, c in historico(con, user, eid) if t == "resultado_ferramenta"
+    ]
+
+
+def _rodar(con: psycopg.Connection, user: Usuario, cli: UUID, ferr: list[Ferramenta],
+           *chamadas: RespostaModelo) -> tuple[UUID, ModeloRoteirizado]:  # fmt: skip
+    modelo = ModeloRoteirizado(*chamadas, _fala("fim"))
+    eid = iniciar_execucao(
+        con, user, cliente_id=cli, workflow="chat", pergunta="?", config=_config()
+    )
+    executar(con, user, eid, config=_config(), modelo=modelo, ferramentas=ferr)
+    return eid, modelo
+
+
+def test_agente_busca_normas_e_recebe_citacao_pronta_com_fonte(
+    conexao: psycopg.Connection, analista: Usuario, clientes: tuple[UUID, UUID]
+) -> None:
+    _carga_normas(conexao)
+    eid, modelo = _rodar(conexao, analista, clientes[0], _ferramentas_normas(),
+                         _chama("c1", "buscar_normas", consulta="aliquota biscoito"))  # fmt: skip
+    (saida,) = _saidas(conexao, analista, eid)
+    (achado,) = saida["resultados"]
+    assert achado["citacao"] == "TESTE 10/2025, Art. 9º" and achado["fonte_url"].startswith(
+        "https://"
+    )
+    assert saida["data"] == "2027-03-01" and saida["aviso"] is None
+    # o resultado volta ao modelo na rodada seguinte
+    assert "TESTE 10/2025, Art. 9º" in json.dumps(modelo.chamadas[1]["entrada"], ensure_ascii=False)
+
+
+def test_busca_sem_resultado_manda_nao_citar_e_respeita_a_data(
+    conexao: psycopg.Connection, analista: Usuario, clientes: tuple[UUID, UUID]
+) -> None:
+    _carga_normas(conexao)
+    eid, _ = _rodar(
+        conexao, analista, clientes[0], _ferramentas_normas(),
+        _chama("c1", "buscar_normas", consulta="assunto inexistente"),
+        _chama("c2", "buscar_normas", consulta="pães"),  # antigo: não vale em 2027
+        _chama("c3", "buscar_normas", consulta="pães", data="2026-06-01"),
+    )  # fmt: skip
+    vazio, antigo, na_data = _saidas(conexao, analista, eid)
+    assert vazio["resultados"] == [] and "Não cite norma" in vazio["aviso"]
+    assert antigo["resultados"] == []
+    assert [r["citacao"] for r in na_data["resultados"]] == ["TESTE 10/2025, Art. 20"]
+
+
+def test_verificar_citacoes_bloqueia_a_inventada(
+    conexao: psycopg.Connection, analista: Usuario, clientes: tuple[UUID, UUID]
+) -> None:
+    _carga_normas(conexao)
+    eid, _ = _rodar(
+        conexao, analista, clientes[0], _ferramentas_normas(),
+        _chama("c1", "verificar_citacoes", citacoes=["TESTE 10/2025, art. 9"]),
+        _chama("c2", "verificar_citacoes", citacoes=["TESTE 10/2025", "LC 999/2030, art. 1"]),
+        _chama("c3", "verificar_citacoes", citacoes=["TESTE 10/2025, art. 20"]),
+    )  # fmt: skip
+    ok, inventada, vencida = _saidas(conexao, analista, eid)
+    assert ok == {"ok": True, "problemas": []}
+    assert (
+        inventada["ok"] is False
+        and "LC 999/2030, art. 1: a norma não está na base" in inventada["problemas"]
+    )
+    assert vencida["ok"] is False and "não estava em vigor" in vencida["problemas"][0]
+
+
+def test_argumentos_ruins_das_ferramentas_de_normas_nao_derrubam_a_execucao(
+    conexao: psycopg.Connection, analista: Usuario, clientes: tuple[UUID, UUID]
+) -> None:
+    _carga_normas(conexao)
+    eid, _ = _rodar(
+        conexao, analista, clientes[0], _ferramentas_normas(),
+        _chama("c1", "buscar_normas", consulta="x" * 500),
+        _chama("c2", "buscar_normas", consulta="biscoito", data="ontem"),
+        _chama("c3", "verificar_citacoes", citacoes=[]),
+        _chama("c4", "verificar_citacoes", citacoes="LC 214/2025"),
+        _chama("c5", "buscar_normas", consulta="biscoito", cliente_id=str(clientes[1])),
+    )  # fmt: skip
+    saidas = _saidas(conexao, analista, eid)
+    assert all("erro" in s for s in saidas) and len(saidas) == 5
+    assert "não permitidos" in saidas[4]["erro"]
+
+
+def test_instrucao_para_citar_so_da_base_existe() -> None:
+    from agente.normas import INSTRUCOES_NORMAS
+
+    assert "buscar_normas" in INSTRUCOES_NORMAS and "Nunca cite de memória" in INSTRUCOES_NORMAS

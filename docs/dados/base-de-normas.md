@@ -14,3 +14,11 @@
 - A busca é textual, não semântica. Pergunta com palavras que a norma não usa pode não achar nada; nesse caso o resultado é vazio, nunca um palpite.
 - `criar_artefato` só valida `normas` quando o parâmetro é passado. As `fontes` livres (balancete.pdf etc.) continuam valendo para documentos do cliente.
 - **Ainda não feito:** a carga das normas reais, e ligar a ferramenta de busca ao agente (#28), que deve usar `buscar` e passar as citações em `normas`.
+
+## Ferramentas do agente
+`agente.normas.ferramentas_de_normas(hoje)` devolve duas ferramentas só de leitura:
+- `buscar_normas(consulta, data?)`: até 5 dispositivos vigentes, cada um com `citacao` pronta (`TESTE 10/2025, Art. 9º`), trecho e fonte. Busca vazia devolve o aviso "Não cite norma".
+- `verificar_citacoes(citacoes, data?)`: `{ok, problemas}` com a mesma regra que bloqueia o parecer.
+
+`INSTRUCOES_NORMAS` deve entrar nas instruções do agente: cite só o que a busca devolveu, nunca de memória. Essa instrução orienta o modelo; **quem garante** é o servidor, com `criar_artefato(normas=[...])`. O resultado das ferramentas não vai no envelope de conteúdo externo porque a base é curada por nós, não vem de arquivo de cliente.
+**Ainda não feito:** a ferramenta que cria o parecer pelo agente (hoje o agente não tem `criar_artefato`); quando existir, deve passar as citações em `normas`.
