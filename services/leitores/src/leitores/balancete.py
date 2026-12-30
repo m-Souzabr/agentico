@@ -63,6 +63,7 @@ class Balancete:
     avisos: list[str] = field(default_factory=list)  # o que não foi achado ou não fecha
     duvidas: list[Conta] = field(default_factory=list)  # o nome não diz se é venda
     zerado_pelo_encerramento: bool = False
+    fecha: bool = True  # cada conta e o total de débitos e créditos conferem
 
 
 def ler_balancete(conteudo: bytes, nome_do_arquivo: str = "balancete") -> Balancete:
@@ -110,7 +111,8 @@ def ler_linhas(linhas: Sequence[Sequence[object]], fonte: str = "balancete") -> 
             contas.append(conta)
     if not contas:
         raise ArquivoInvalido("O balancete não tem nenhuma conta.")
-    avisos += _conferir_saldos(contas)
+    problemas = _conferir_saldos(contas)
+    avisos += problemas
     zerado = _zerado_pelo_encerramento(contas)
     receita, compras, folha = _identificar(contas, fonte, avisos, zerado)
     if zerado:
@@ -127,6 +129,7 @@ def ler_linhas(linhas: Sequence[Sequence[object]], fonte: str = "balancete") -> 
         avisos=avisos,
         duvidas=_contas_duvidosas(contas),
         zerado_pelo_encerramento=zerado,
+        fecha=not problemas,
     )
 
 
@@ -161,11 +164,15 @@ def _conta(linha: Sequence[object], numero: int, col: dict[str, int]) -> Conta |
 
 
 def _conferir_saldos(contas: list[Conta]) -> list[str]:
-    return [
+    problemas = [
         f"Linha {c.linha} ({c.nome}): saldo anterior + débito - crédito não dá o saldo atual."
         for c in contas
         if c.saldo_anterior + c.debito - c.credito != c.saldo_atual
     ]
+    topo = [c for c in contas if c.nivel == 0]
+    if sum(c.debito for c in topo) != sum(c.credito for c in topo):
+        problemas.append("O balancete não fecha: o total de débitos é diferente do de créditos.")
+    return problemas
 
 
 def _sem_ancestral_igual(contas: list[Conta], alvo: Sequence[Conta]) -> list[Conta]:

@@ -15,6 +15,7 @@ CONTAS: list[tuple[int, str, str, str, str, str]] = [
     (8, "      DESPESAS COM PESSOAL", "0.00", "1000.00", "0.00", "1000.00"),
     (9, "   DESPESAS ADMINISTRATIVAS", "0.00", "8000.00", "0.00", "8000.00"),
     (10, "      DESPESAS COM PESSOAL", "0.00", "8000.00", "0.00", "8000.00"),
+    (11, "PASSIVO", "-1000.00", "10700.00", "0.00", "9700.00"),
 ]
 
 

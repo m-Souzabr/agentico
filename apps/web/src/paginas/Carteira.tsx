@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { BotaoLink } from "@/components/Botao";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina, Destaque, Secao } from "@/components/Pagina";
+import { Selo } from "@/components/Selo";
 import { Tabela } from "@/components/Tabela";
 import { nomeDoRegime, resumoDaCarteira, type Cliente } from "@/lib/clientes";
 import { useDados } from "@/lib/useDados";
@@ -45,6 +46,7 @@ export function Carteira() {
         ) : clientes.length === 0 ? (
           <Vazio titulo="Nenhum cliente na carteira ainda">
             <p className="nota">Cadastre os clientes para o app mostrar o que a reforma muda para cada um.</p>
+            <BotaoLink href="/clientes/importar">Importar do Domínio</BotaoLink>
             <BotaoLink href="/clientes" variante="contorno">Adicionar clientes</BotaoLink>
           </Vazio>
         ) : (
@@ -57,7 +59,7 @@ export function Carteira() {
               linhas={clientes}
               chave={(c) => c.id}
               colunas={[
-                { cabecalho: "Cliente", celula: (c) => <Link to={`/clientes/${c.id}`}>{c.nome}</Link> },
+                { cabecalho: "Cliente", celula: (c) => <><Link to={`/clientes/${c.id}`}>{c.nome}</Link> {c.sem_estimativa ? <Selo tom="antigo">Sem estimativa</Selo> : null}</> },
                 { cabecalho: "Regime", celula: (c) => nomeDoRegime(c.regime) },
                 { cabecalho: "Próximo passo", celula: (c) => c.proximo_passo },
               ]}

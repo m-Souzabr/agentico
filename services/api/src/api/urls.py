@@ -1,6 +1,6 @@
 from django.urls import include, path, re_path
 
-from api import views, workflows
+from api import importar_clientes, views, workflows
 from api.painel.admin import painel
 
 rotas = [
@@ -15,6 +15,16 @@ rotas = [
     path("clientes/<uuid:cliente_id>/documentos/<uuid:documento_id>/arquivo", views.baixar),
     path("clientes/<uuid:cliente_id>/importacao", views.importacao),
     path("clientes/<uuid:cliente_id>/notas", views.notas),
+    path("importacoes", importar_clientes.lista),
+    path("importacoes/<uuid:importacao_id>/empresas", importar_clientes.empresas),
+    path("importacoes/<uuid:importacao_id>/empresas/<uuid:empresa_id>", importar_clientes.empresa),
+    path("importacoes/<uuid:importacao_id>/arquivos", importar_clientes.arquivos),
+    path("importacoes/<uuid:importacao_id>/arquivos/<uuid:arquivo_id>/ligar", importar_clientes.ligar),
+    path("importacoes/<uuid:importacao_id>/arquivos/<uuid:arquivo_id>/remover", importar_clientes.remover),
+    path("importacoes/<uuid:importacao_id>/respostas", importar_clientes.responder),
+    path("importacoes/<uuid:importacao_id>/adicionar", importar_clientes.adicionar),
+    path("importacoes/<uuid:importacao_id>/desfazer", importar_clientes.desfazer),
+    path("importacoes/<uuid:importacao_id>/descartar", importar_clientes.descartar),
     path("normas", views.normas),
     path("normas/busca", views.busca_de_normas),
     path("workflows", workflows.workflows),

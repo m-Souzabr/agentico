@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { BotaoLink } from "@/components/Botao";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
+import { Selo } from "@/components/Selo";
 import { Tabela } from "@/components/Tabela";
 import { enviarJson, ErroDaApi } from "@/lib/api";
 import { erroDoCnpj, formatarCnpj } from "@/lib/cnpj";
@@ -116,7 +118,7 @@ export function Clientes() {
             linhas={clientes}
             chave={(c) => c.id}
             colunas={[
-              { cabecalho: "Cliente", celula: (c) => <Link to={`/clientes/${c.id}`}>{c.nome}</Link> },
+              { cabecalho: "Cliente", celula: (c) => <><Link to={`/clientes/${c.id}`}>{c.nome}</Link> {c.sem_estimativa ? <Selo tom="antigo">Sem estimativa</Selo> : null}</> },
               { cabecalho: "CNPJ", celula: (c) => (c.cnpj ? formatarCnpj(c.cnpj) : "—") },
               { cabecalho: "Regime", celula: (c) => nomeDoRegime(c.regime) },
               { cabecalho: "Balancete", celula: (c) => situacao(c.tem_balancete) },
@@ -125,6 +127,12 @@ export function Clientes() {
             ]}
           />
         )}
+        <Secao titulo="Importar do Domínio">
+          <p className="nota">Traga a relação de empresas e os balancetes de uma vez. O app confere e você escolhe quem entra.</p>
+          <div>
+            <BotaoLink href="/clientes/importar">Importar do Domínio</BotaoLink>
+          </div>
+        </Secao>
         <Secao titulo="Cadastrar cliente">
           <FormularioCliente />
         </Secao>

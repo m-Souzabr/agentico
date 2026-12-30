@@ -144,3 +144,10 @@ def test_receita_zerada_pelo_encerramento_avisa_e_nao_vira_numero() -> None:
 )  # fmt: skip
 def test_numero_da_celula(celula: object, esperado: str | None) -> None:
     assert decimal(celula) == (Decimal(esperado) if esperado else None)
+
+
+def test_debitos_diferentes_dos_creditos_avisam_que_nao_fecha() -> None:
+    assert ler_linhas(linhas_balancete(), "x").fecha
+    b = ler_linhas(linhas_balancete(CONTAS[:-1]), "x")  # sem o PASSIVO
+    assert not b.fecha
+    assert any("total de débitos é diferente" in a for a in b.avisos)

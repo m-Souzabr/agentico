@@ -489,7 +489,10 @@ def iniciar(
     with _escopo(con, usuario):
         if (
             cliente_id is not None
-            and con.execute("SELECT 1 FROM cliente WHERE id = %s", (cliente_id,)).fetchone() is None
+            and con.execute(
+                "SELECT 1 FROM cliente WHERE id = %s AND arquivado_em IS NULL", (cliente_id,)
+            ).fetchone()
+            is None
         ):
             raise WorkflowInvalido("Cliente não encontrado")
         existente = con.execute(

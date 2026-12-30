@@ -8,6 +8,7 @@ import { Cliente } from "@/paginas/Cliente";
 import { Clientes } from "@/paginas/Clientes";
 import { Dominio } from "@/paginas/EmBreve";
 import { Guia } from "@/paginas/Guia";
+import { ImportarClientes } from "@/paginas/ImportarClientes";
 import { Login } from "@/paginas/Login";
 import { Noticias } from "@/paginas/Noticias";
 import { Parecer } from "@/paginas/Parecer";
@@ -63,6 +64,7 @@ export function App() {
           <Route path="/workflows" element={<Workflows />} />
           <Route path="/workflows/:id" element={<Workflow />} />
           <Route path="/clientes" element={<Clientes />} />
+          <Route path="/clientes/importar" element={<ImportarClientes />} />
           <Route path="/clientes/:id" element={<Cliente />} />
           <Route path="/pareceres" element={<Pareceres />} />
           <Route path="/pareceres/:id" element={<Parecer />} />

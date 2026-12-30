@@ -41,7 +41,7 @@ from api.rest import Erro, exigir_csrf
 
 MAX_ARQUIVOS_IMPORTACAO = 200
 MAX_BYTES_IMPORTACAO = 300 * 1024 * 1024
-TIPOS_DE_DOCUMENTO = ("balancete", "xml", "sped", "razao", "outro")
+TIPOS_DE_DOCUMENTO = ("balancete", "pgdas", "xml", "sped", "razao", "outro")
 
 
 class Credenciais(serializers.Serializer[Any]):
@@ -87,6 +87,7 @@ def _cliente(c: Cliente) -> dict[str, Any]:
         "tem_balancete": c.tem_balancete,
         "tem_xml": c.tem_xml,
         "dados_faltando": c.dados_faltando,
+        "sem_estimativa": c.sem_estimativa,
         "proximo_passo": c.proximo_passo,
     }
 
