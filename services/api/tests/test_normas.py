@@ -1,10 +1,7 @@
-from dataclasses import replace
 from datetime import date
 
 from banco.normas import cadastrar_dispositivo, cadastrar_norma
-from fastapi.testclient import TestClient
 
-from api.app import criar_app
 from tests.conftest import Ambiente
 
 URL = "https://exemplo.gov.br/teste"
@@ -46,10 +43,10 @@ def test_busca_respeita_a_data(amb: Ambiente) -> None:
     )
     assert amb.http.get("/normas/busca", params={**q, "em": "2027-06-01"}, headers=h).json() == []
     # sem data, vale o "hoje" da configuração (fixado aqui para não depender do calendário)
-    fixo = TestClient(criar_app(replace(amb.config, hoje=lambda: date(2027, 6, 1))))
-    assert fixo.get("/normas/busca", params=q, headers=h).json() == []
-    fixo = TestClient(criar_app(replace(amb.config, hoje=lambda: date(2026, 6, 1))))
-    assert fixo.get("/normas/busca", params=q, headers=h).json()[0]["referencia"] == "Art. 20"
+    amb.config.hoje = lambda: date(2027, 6, 1)
+    assert amb.http.get("/normas/busca", params=q, headers=h).json() == []
+    amb.config.hoje = lambda: date(2026, 6, 1)
+    assert amb.http.get("/normas/busca", params=q, headers=h).json()[0]["referencia"] == "Art. 20"
 
 
 def test_exige_login_e_consulta_valida(amb: Ambiente) -> None:

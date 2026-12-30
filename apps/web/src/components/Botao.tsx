@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "react-router";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type Variante = "principal" | "contorno" | "escuro";
@@ -11,7 +11,7 @@ export function Botao({ variante = "principal", ...props }: { variante?: Variant
 
 export function BotaoLink({ href, variante = "principal", children }: { href: string; variante?: Variante; children: ReactNode }) {
   return (
-    <Link href={href} className={classe(variante)}>
+    <Link to={href} className={classe(variante)}>
       {children}
     </Link>
   );

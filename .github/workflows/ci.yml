@@ -18,6 +18,33 @@ jobs:
       - run: npm run lint
       - run: npm run tipos
       - run: npm test
+      - run: npm run build
+
+  imagem:
+    # A mesma imagem que vai para produção: monta, aplica as migrações e responde.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t agentico .
+      - name: Subir e conferir
+        run: |
+          opcoes=(--network host -e AGENTICO_AMBIENTE=desenvolvimento
+                  -e AGENTICO_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres)
+          docker run --rm "${opcoes[@]}" agentico python services/api/manage.py migrate
+          docker run -d --name app "${opcoes[@]}" agentico
+          curl -sf --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8000/api/saude
+          curl -sf http://localhost:8000/pareceres | grep -q 'id="raiz"'
+          curl -sf http://localhost:8000/static/admin/css/base.css > /dev/null
+      - if: failure()
+        run: docker logs app
 
   calculo:
     runs-on: ubuntu-latest

@@ -3,16 +3,22 @@ import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import django
+import httpx
 import psycopg
 import pytest
 from banco import aplicar_migracoes
 from banco.armazenamento import ArmazenamentoLocal
 from banco.autenticacao import Papel, cadastrar_usuario
 from banco.regras import cadastrar_regra
-from fastapi.testclient import TestClient
-from psycopg.conninfo import make_conninfo
+from django.core.wsgi import get_wsgi_application
+from django.db import connections
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-from api.app import Configuracao, criar_app
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "api.settings")
+django.setup()
+
+from api.configuracao import Configuracao, definir_configuracao  # noqa: E402
 
 URL_ADMIN = os.environ.get("AGENTICO_TEST_DATABASE_URL", "postgresql://localhost/postgres")
 SENHA = "uma-senha-longa-123"
@@ -26,9 +32,14 @@ def banco() -> Iterator[Callable[[], psycopg.Connection]]:
     info = make_conninfo(URL_ADMIN, dbname=nome)
     with psycopg.connect(info) as con:
         aplicar_migracoes(con)
+    partes = conninfo_to_dict(info)
+    do_django = connections["default"].settings_dict
+    do_django["NAME"] = partes.pop("dbname")
+    do_django["OPTIONS"] = {**partes, "assume_role": "agentico_app"}
     try:
         yield lambda: psycopg.connect(info)
     finally:
+        connections["default"].close()
         admin.execute(f'DROP DATABASE "{nome}" WITH (FORCE)')
         admin.close()
 
@@ -42,7 +53,17 @@ class Ambiente:
             armazenamento=ArmazenamentoLocal(pasta),
             relogio=lambda: self.relogio_valor,
         )
-        self.http = TestClient(criar_app(self.config))
+        definir_configuracao(self.config)
+        # O app inteiro, com os middlewares, sob o endereço /api.
+        servidor = httpx.WSGITransport(app=get_wsgi_application())
+        self.http = httpx.Client(transport=servidor, base_url="http://testserver/api")
+        self.site = httpx.Client(transport=servidor, base_url="http://testserver")
+        self._csrf(self.http.get("/sessao").cookies["csrftoken"])
+
+    def _csrf(self, token: str) -> None:
+        """Quem ainda não entrou só tem o cookie de CSRF, como no navegador."""
+        self.http.cookies.clear()
+        self.http.headers.update({"X-CSRFToken": token, "Cookie": f"csrftoken={token}"})
 
     def escritorio(self, nome: str) -> uuid.UUID:
         with self.banco() as con:
@@ -59,12 +80,17 @@ class Ambiente:
     def entrar(self, email: str) -> dict[str, str]:
         r = self.http.post("/login", json={"email": email, "senha": SENHA})
         assert r.status_code == 200, r.text
-        return {"Authorization": f"Bearer {r.json()['token']}"}
+        self.http.cookies.clear()  # cada teste diz, em cada pedido, com qual sessão fala
+        csrf, sessao = r.cookies["csrftoken"], r.cookies["agentico_sessao"]
+        return {"X-CSRFToken": csrf, "Cookie": f"csrftoken={csrf}; agentico_sessao={sessao}"}
 
 
 @pytest.fixture()
-def amb(banco: Callable[[], psycopg.Connection], tmp_path: Path) -> Ambiente:
-    return Ambiente(banco, tmp_path / "arquivos")
+def amb(banco: Callable[[], psycopg.Connection], tmp_path: Path) -> Iterator[Ambiente]:
+    ambiente = Ambiente(banco, tmp_path / "arquivos")
+    yield ambiente
+    ambiente.http.close()
+    definir_configuracao(None)
 
 
 def parecer(

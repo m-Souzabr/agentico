@@ -1,10 +1,3 @@
-import "server-only";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-
-export const COOKIE = "agentico_sessao";
-const URL_API = process.env.AGENTICO_API_URL ?? "http://localhost:8000";
-
 export class ErroDaApi extends Error {
   constructor(
     readonly status: number,
@@ -20,37 +13,39 @@ export async function mensagemDoErro(r: Response): Promise<string> {
   try {
     const corpo = (await r.json()) as { detail?: unknown };
     if (typeof corpo.detail === "string") return corpo.detail;
-  } catch {}
+  } catch {
+    // corpo sem JSON: fica a mensagem geral
+  }
   return "Não foi possível concluir";
 }
 
-/** Chama a API com o token da sessão. Sem sessão ou com sessão vencida, manda para o login. */
+export function lerCookie(nome: string, cookies = document.cookie): string {
+  const par = cookies.split("; ").find((c) => c.startsWith(`${nome}=`));
+  return par ? decodeURIComponent(par.slice(nome.length + 1)) : "";
+}
+
+/**
+ * Chama a API do mesmo endereço. O navegador manda o cookie da sessão, que o JavaScript não lê;
+ * nas mudanças vai junto o token de CSRF. Qualquer resposta de erro vira `ErroDaApi`.
+ */
 export async function chamar(caminho: string, init: RequestInit = {}): Promise<Response> {
-  const token = (await cookies()).get(COOKIE)?.value;
-  if (!token) redirect("/login");
+  const cabecalhos = new Headers(init.headers);
+  if ((init.method ?? "GET") !== "GET") cabecalhos.set("X-CSRFToken", lerCookie("csrftoken"));
   let r: Response;
   try {
-    r = await fetch(`${URL_API}${caminho}`, { ...init, cache: "no-store", headers: { ...init.headers, Authorization: `Bearer ${token}` } });
-  } catch {
+    r = await fetch(`/api${caminho}`, { ...init, credentials: "same-origin", headers: cabecalhos });
+  } catch (e) {
+    if (init.signal?.aborted) throw e;
     throw new ErroDaApi(503, "Não foi possível falar com o servidor");
   }
-  if (r.status === 401) redirect("/login?expirou=1");
+  if (!r.ok) throw new ErroDaApi(r.status, await mensagemDoErro(r));
   return r;
 }
 
-export async function chamarJson<T>(caminho: string): Promise<T> {
-  const r = await chamar(caminho);
-  if (!r.ok) throw new ErroDaApi(r.status, await mensagemDoErro(r));
-  return (await r.json()) as T;
+export async function chamarJson<T>(caminho: string, init?: RequestInit): Promise<T> {
+  return (await (await chamar(caminho, init)).json()) as T;
 }
 
-export async function entrarNaApi(email: string, senha: string): Promise<{ token: string } | { erro: string }> {
-  let r: Response;
-  try {
-    r = await fetch(`${URL_API}/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, senha }), cache: "no-store" });
-  } catch {
-    return { erro: "Não foi possível falar com o servidor" };
-  }
-  if (!r.ok) return { erro: await mensagemDoErro(r) };
-  return { token: ((await r.json()) as { token: string }).token };
+export function enviarJson(caminho: string, corpo?: unknown): Promise<Response> {
+  return chamar(caminho, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo ?? {}) });
 }

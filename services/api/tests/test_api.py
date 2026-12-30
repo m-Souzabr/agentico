@@ -16,7 +16,7 @@ def _preparar(amb: Ambiente) -> dict[str, str]:
 def test_rotas_protegidas_exigem_login(amb: Ambiente) -> None:
     for caminho in ("/eu", "/clientes"):
         assert amb.http.get(caminho).status_code == 401
-        assert amb.http.get(caminho, headers={"Authorization": "Bearer inventado"}).status_code == 401
+        assert amb.http.get(caminho, headers={"Cookie": "agentico_sessao=inventado"}).status_code == 401
     assert amb.http.post("/clientes", json={"nome": "X", "cnpj": CNPJ}).status_code == 401
 
 

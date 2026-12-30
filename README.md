@@ -3,25 +3,25 @@
 App que responde: o que a reforma tributária muda para cada cliente do escritório e o que fazer a respeito. O plano completo está na issue #1.
 
 ## Estrutura
-- `apps/web`: interface em Next.js com TypeScript
-- `services/calculo`: motor de cálculo e leitores em Python, sem IA
+- `apps/web`: interface em React com TypeScript, montada pelo Vite
+- `services/api`: servidor em Django, com a API, o login e o painel administrativo
+- `services/leitores`: leitores de XML e SPED
+- `services/calculo`: motor de cálculo em Python, sem IA
 - `services/banco`: esquema PostgreSQL com segurança por linha (isolamento por escritório e cliente)
 - `services/agente`: agente com a Responses API da OpenAI; o servidor decide e executa as ferramentas
 - `docs/especificacoes`: uma especificação curta por entrega (use `MODELO.md`)
 
 ## Rodar localmente
-Requisitos: Node 22 ou superior e Python 3.12 ou superior.
+Requisitos: Node 22.22 ou superior, Python 3.12 ou superior e um PostgreSQL local (16 ou 17).
 
 ```bash
-# interface
-npm install
+cp .env.example .env   # opcional; ajuste a URL do banco se ele pedir usuário
 npm run dev            # http://localhost:3000
-
-# motor de cálculo
-cd services/calculo
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
 ```
+
+Este comando instala o que faltar, cria o banco, aplica as migrações, cria um acesso de teste
+(`teste@agentico.local`, senha `desenvolvimento`) e sobe o Django e a interface juntos. O Node só monta e testa a
+interface: em produção quem atende é o Django.
 
 ### Base visual
 `apps/web` reproduz o protótipo: menu lateral de seis páginas (Carteira, Notícias, Workflows, Clientes,
@@ -95,11 +95,22 @@ Para usar a OpenAI de verdade, defina `OPENAI_API_KEY` e passe `OpenAIResponses(
 Veja `docs/publicacao.md`: ambientes separados, publicação só com aprovação de Marcio, backup, restauração e
 retorno de versão. `cp .env.example .env` para desenvolvimento local.
 
-### API e páginas ligadas ao banco
-`services/api` (FastAPI) expõe login, clientes e arquivos sobre o banco com RLS; o navegador nunca fala com ela
-direto: o Next.js guarda o token num cookie httpOnly e chama a API pelo servidor. Login limita tentativas.
-Para rodar localmente: `AGENTICO_DATABASE_URL=... uvicorn api.main:app --port 8000` e, em `apps/web`,
-`AGENTICO_API_URL=http://localhost:8000 npm run dev`. Arquivos vão para `AGENTICO_ARQUIVOS_DIR` (ou S3, com `AGENTICO_S3_BUCKET`).
+### Servidor, login e painel
+`services/api` é um projeto Django com Django REST Framework, em ASGI (`uvicorn api.asgi:application`). Interface, API
+(`/api`) e painel (`/admin`) ficam no mesmo endereço e usam **uma única sessão**: o cookie é assinado, `httpOnly` e só
+leva o token de `banco.autenticacao`; validade e encerramento ficam no banco. Toda mudança exige o token de CSRF.
+
+O esquema vem só dos arquivos SQL em `services/banco/src/banco/migracoes`: `manage.py migrate` aplica esses arquivos,
+`makemigrations` é desativado e os modelos do Django não gerenciam tabelas. O Django sempre assume o papel
+`agentico_app`, e cada pedido ao painel roda em uma transação presa ao escritório de quem entrou. Fora dela, nenhuma
+linha aparece.
+
+O painel é do administrador e do contador responsável. Nele se cadastram regras fiscais e o contador marca as que
+conferiu; regra revisada não muda mais. Clientes, usuários e normas são só leitura, e documentos, notas e pareceres
+não aparecem. Um modelo novo no painel precisa da sua linha em `django_content_type`, por migração.
+
+`GET /api/resposta-de-teste` manda texto aos poucos (`text/event-stream`), como o chat vai fazer; veja em `/design`.
+Arquivos vão para `AGENTICO_ARQUIVOS_DIR` (ou S3, com `AGENTICO_S3_BUCKET`).
 A página Pareceres lista os artefatos aprovados (os que pedem revisão primeiro), com busca, versão visual lida do próprio .md aprovado (sem recalcular nada) e download do arquivo.
 A Carteira ainda não mostra impacto em reais: isso depende do motor de cálculo e das regras conferidas pelo contador.
 
@@ -112,6 +123,7 @@ A apuração assistida ainda não é lida, porque o leiaute oficial não está d
 ## Conferências (rodam em cada pull request)
 ```bash
 npm run lint && npm run tipos && npm test      # interface
+cd services/api && ruff check . && mypy && pytest       # servidor (instale com pip install -e ../banco -e ../leitores -e ".[dev]")
 cd services/calculo && ruff check . && mypy && pytest   # cálculo
 ```
 
