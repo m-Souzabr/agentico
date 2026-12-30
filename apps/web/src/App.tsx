@@ -4,7 +4,9 @@ import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { Menu } from "@/components/Menu";
 import { SessaoProvider, useSessao } from "@/lib/sessao";
 import { Carteira } from "@/paginas/Carteira";
-import { Clientes, Dominio, Noticias, Workflows } from "@/paginas/EmBreve";
+import { Cliente } from "@/paginas/Cliente";
+import { Clientes } from "@/paginas/Clientes";
+import { Dominio, Noticias, Workflows } from "@/paginas/EmBreve";
 import { Guia } from "@/paginas/Guia";
 import { Login } from "@/paginas/Login";
 import { Parecer } from "@/paginas/Parecer";
@@ -57,7 +59,7 @@ export function App() {
           <Route path="/noticias" element={<Noticias />} />
           <Route path="/workflows" element={<Workflows />} />
           <Route path="/clientes" element={<Clientes />} />
-          <Route path="/clientes/:id" element={<Clientes />} />
+          <Route path="/clientes/:id" element={<Cliente />} />
           <Route path="/pareceres" element={<Pareceres />} />
           <Route path="/pareceres/:id" element={<Parecer />} />
           <Route path="/dominio" element={<Dominio />} />
