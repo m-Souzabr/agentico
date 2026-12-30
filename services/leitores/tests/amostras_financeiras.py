@@ -136,3 +136,56 @@ def pdf(texto: str) -> bytes:
         inicio,
     )
     return bytes(saida)
+
+
+def _serie(valores: list[tuple[str, Decimal]]) -> list[str]:
+    pares = [f"{mes}   {_br(v)}" for mes, v in valores]
+    return ["   ".join(pares[i : i + 4]) for i in range(0, len(pares), 4)]
+
+
+def texto_pgdas(cnpj: str = "11.222.333/0001-81", rbt12: Decimal | None = None, folha_total: str | None = None,
+                optante: str = "Sim", sem_mes: str = "") -> str:  # fmt: skip
+    """Extrato fictício de 10/2026: receita de 20.000,00 e 12 meses anteriores de 10.000,00."""
+    meses = [f"{m:02d}/2025" for m in range(10, 13)] + [f"{m:02d}/2026" for m in range(1, 10)]
+    internas = [(m, Decimal(10000)) for m in meses if m != sem_mes]
+    externas = [(m, Decimal(0)) for m in meses if m != sem_mes]
+    folhas = [(m, Decimal(3000)) for m in [*meses, "10/2026"]]
+    total12 = _br(rbt12 if rbt12 is not None else Decimal(120000))
+    cabecalho = "IRPJ   CSLL   COFINS   PIS/Pasep   INSS/CPP   ICMS   IPI   ISS   Total"
+    tributos = "10,00   20,00   30,00   40,00   50,00   60,00   0,00   70,00   280,00"
+    return "\n".join([
+        "Extrato do Simples Nacional", "Apuração Original", "PGDAS-D 2018 Versão 2.2.32",
+        "1) Informações do Contribuinte",
+        f"CNPJ Básico: {cnpj[:10]}   Nome Empresarial: FARMÁCIA EXEMPLO LTDA",
+        f"Data de Abertura: 01/01/2000   Regime de Apuração: Competência   Optante pelo Simples Nacional: {optante}",
+        "2) Informações da Apuração 11222333202610001", "Período de Apuração (PA): 10/2026",
+        "Receita Bruta do PA (RPA) - Competência   20.000,00   0,00   20.000,00",
+        f"Receita bruta acumulada nos doze meses anteriores ao PA   {total12}   0,00   {total12}", "(RBT12)",
+        "Receita bruta acumulada nos doze meses anteriores ao PA", "proporcionalizada (RBT12p)",
+        "Receita bruta acumulada no ano-calendário corrente (RBA)   110.000,00   0,00   110.000,00",
+        "Receita bruta acumulada no ano-calendário anterior   130.000,00   0,00   130.000,00", "(RBAA)",
+        "2.2) Receitas Brutas Anteriores (R$)", "2.2.1) Mercado Interno", *_serie(internas),
+        "2.2.2) Mercado Externo", *_serie(externas),
+        "2.3) Folha de Salários Anteriores (R$)", *_serie(folhas),
+        f"2.3.1) Total de Folhas de Salários Anteriores (R$)  R$ {folha_total or '39.000,00'}",
+        "2.4) Fator r", "Fator r = 0,30 - Anexo III",
+        f"CNPJ Estabelecimento: {cnpj}", "Receita Bruta Informada: R$ 20.000,00",
+        cabecalho, "1,00   0,00   0,00   0,00   0,00   0,00   0,00   0,00   1,00", "Valor Informado: 20.000,00",
+        "4) Total Geral da Empresa", "Total do Débito Declarado (exigível + suspenso) (R$)", cabecalho, tributos,
+        "5) DAS deste PA que foram reconhecidos como pagos",
+    ])  # fmt: skip
+
+
+def linhas_de_empresas() -> list[list[object]]:
+    return [
+        ["Relação de Empresas"],
+        [],
+        ["Código", "Razão Social", "CNPJ", "Regime Tributário", "Situação"],
+        [1.0, "FARMÁCIA EXEMPLO LTDA", "11.222.333/0001-81", "Simples Nacional", "Ativa"],
+        [2.0, "MERCADO EXEMPLO SA", 7526557000100.0, "Lucro Real", "Ativa"],
+        [3.0, "LIVRARIA EXEMPLO", "55.666.777/0001-88", "Lucro Presumido", "Baixada"],
+        [4.0, "PRODUTOR EXEMPLO", "123.456.789-09", "", "Ativa"],
+        [5.0, "REPETIDA", "11.222.333/0001-81", "Simples Nacional", "Ativa"],
+        [6.0, "ESQUISITA", "99.888.777/0001-66", "Imune", "Ativa"],
+        ["Total de empresas: 6"],
+    ]

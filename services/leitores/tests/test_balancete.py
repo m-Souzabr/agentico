@@ -5,6 +5,7 @@ import pytest
 
 from leitores import ArquivoInvalido
 from leitores.balancete import ler_balancete, ler_linhas
+from leitores.planilha import decimal
 from tests.amostras_financeiras import CONTAS, linhas_balancete, xls, xlsx
 
 
@@ -67,7 +68,7 @@ def test_valor_que_nao_e_numero_aponta_a_linha() -> None:
         ler_linhas(linhas, "x")
 
 
-@pytest.mark.parametrize("remover", ["Empresa:", "C.N.P.J.:", "Período:"])
+@pytest.mark.parametrize("remover", ["Empresa:", "Período:"])
 def test_cabecalho_incompleto_e_recusado(remover: str) -> None:
     linhas = [ln for ln in linhas_balancete() if not (ln and ln[0] == remover)]
     with pytest.raises(ArquivoInvalido, match="Não reconheci o balancete"):
@@ -86,3 +87,60 @@ def test_arquivo_que_nao_e_excel_e_recusado() -> None:
         ler_balancete(b"%PDF-1.4 nao e excel")
     with pytest.raises(ArquivoInvalido, match="grande demais"):
         ler_balancete(b"PK" + b"0" * (11 * 1024 * 1024))
+
+
+def test_sem_cnpj_le_e_deixa_quem_importa_dizer_de_quem_e() -> None:
+    linhas = [ln for ln in linhas_balancete() if not (ln and ln[0] == "C.N.P.J.:")]
+    assert ler_linhas(linhas, "x").cnpj is None
+
+
+def test_cnpj_alfanumerico() -> None:
+    linhas = linhas_balancete()
+    linhas[1][1] = "12.ABC.345/01DE-35"
+    assert ler_linhas(linhas, "x").cnpj == "12ABC34501DE35"
+
+
+def test_xls_com_posicao_da_planilha_errada_como_o_do_dominio() -> None:
+    bom = xls(linhas_balancete())
+    # Registro BOUNDSHEET: tipo 0x0085, tamanho e, em seguida, a posição da planilha (4 bytes).
+    nome = bom.index(b"Balancete")
+    inicio = bom.rindex(b"\x85\x00", 0, nome)
+    certa = int.from_bytes(bom[inicio + 4 : inicio + 8], "little")
+    ruim = bom[: inicio + 4] + (certa + 100).to_bytes(4, "little") + bom[inicio + 8 :]
+    b = ler_balancete(ruim)
+    assert len(b.contas) == len(CONTAS) and b.avisos == []
+
+
+OUTRAS = [
+    (20, "   OUTRAS RECEITAS OPERACIONAIS", "0.00", "0.00", "350.00", "-350.00"),
+    (21, "      RECEITAS DIVERSAS", "0.00", "0.00", "350.00", "-350.00"),
+    (22, "         BONIFICAÇÕES RECEBIDAS", "0.00", "0.00", "300.00", "-300.00"),
+    (23, "         JUROS APLICAÇÃO FINANCEIRA", "0.00", "0.00", "50.00", "-50.00"),
+    (24, "         SEM MOVIMENTO", "-10.00", "0.00", "0.00", "-10.00"),
+    (25, "   OUTRO GRUPO", "0.00", "0.00", "5.00", "-5.00"),
+]
+
+
+def test_conta_duvidosa_e_so_a_que_o_nome_nao_explica() -> None:
+    b = ler_linhas(linhas_balancete([*CONTAS, *OUTRAS]), "x")
+    assert [(c.codigo, c.nome) for c in b.duvidas] == [("22", "BONIFICAÇÕES RECEBIDAS")]
+
+
+def test_receita_zerada_pelo_encerramento_avisa_e_nao_vira_numero() -> None:
+    contas = [
+        (c, n, "-180000.00", "200000.00", "20000.00", "0.00") if n.strip().startswith("RECEITA") else
+        (c, n, a, d, cr, at) for c, n, a, d, cr, at in CONTAS
+    ]  # fmt: skip
+    b = ler_linhas(linhas_balancete(contas), "x")
+    assert b.zerado_pelo_encerramento
+    assert b.receita is None and b.folha is None
+    assert any("Desconsiderar zeramento" in a for a in b.avisos)
+
+
+@pytest.mark.parametrize(
+    ("celula", "esperado"),
+    [("3.597.390,14D", "3597390.14"), ("94.362,92C", "-94362.92"), ("1234.56", "1234.56"),
+     ("1.234", "1234.00"), (0.1 + 0.2, "0.30"), ("abc", None), ("", None), (float("nan"), None), (True, None)],
+)  # fmt: skip
+def test_numero_da_celula(celula: object, esperado: str | None) -> None:
+    assert decimal(celula) == (Decimal(esperado) if esperado else None)

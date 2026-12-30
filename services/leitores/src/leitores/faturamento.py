@@ -18,7 +18,7 @@ _NUMERO = r"-?\d{1,3}(?:\.\d{3})*,\d{2}"
 _LINHA = re.compile(
     rf"^\s*([A-Za-zçÇ]+)\s+(\d{{4}})\s+({_NUMERO})\s+({_NUMERO})\s+({_NUMERO})\s+({_NUMERO})\s*$"
 )
-_CNPJ = re.compile(r"CNPJ:\s*(\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2})")
+_CNPJ = re.compile(r"CNPJ:\s*([0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}/[0-9A-Z]{4}-\d{2})")
 _PERIODO = re.compile(r"Per[ií]odo:\s*(\d{2})/(\d{2})/(\d{4})\s*a\s*(\d{2})/(\d{2})/(\d{4})")
 _EMPRESA = re.compile(r"Empresa:\s*(.+)")
 
@@ -99,7 +99,7 @@ def ler_faturamento_texto(texto: str) -> Faturamento:
     if total_declarado is not None and soma != total_declarado:
         avisos.append("A soma dos meses não bate com o total do relatório.")
     return Faturamento(
-        empresa.group(1).strip(), re.sub(r"\D", "", cnpj.group(1)), meses, soma, ausentes, avisos
+        empresa.group(1).strip(), re.sub(r"[./-]", "", cnpj.group(1)), meses, soma, ausentes, avisos
     )
 
 

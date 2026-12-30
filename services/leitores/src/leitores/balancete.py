@@ -7,22 +7,25 @@ Convenção de sinal do arquivo: saldo devedor positivo, credor negativo. Débit
 vêm sempre positivos.
 """
 
-import io
 import re
-import struct
-import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from leitores.erros import ArquivoInvalido
+from leitores.planilha import abrir_planilha, achar_cnpj, decimal, sem_acento
 
 TAMANHO_MAXIMO = 10 * 1024 * 1024
-_CENTAVO = Decimal("0.01")
-_CNPJ = re.compile(r"\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}")
 _PERIODO = re.compile(r"(\d{2})/(\d{2})/(\d{4})\s*-\s*(\d{2})/(\d{2})/(\d{4})")
 _ESPACOS_POR_NIVEL = 3  # o Domínio recua 3 espaços por nível da conta
+_RECEITA = "RECEITA BRUTA DE VENDAS E SERVICOS"
+_OUTRAS_RECEITAS = ("OUTRAS RECEITAS", "RECEITAS DIVERSAS")
+_FINANCEIRAS = ("JUROS", "RENDIMENTO", "APLICAC")  # o nome já diz que não é venda
+AVISO_ENCERRAMENTO = (
+    "A receita veio zerada pelo encerramento do ano. No Domínio, emita de novo o balancete"
+    " com a opção Desconsiderar zeramento."
+)
 
 
 @dataclass(frozen=True)
@@ -50,7 +53,7 @@ class Valor:
 @dataclass(frozen=True)
 class Balancete:
     empresa: str
-    cnpj: str
+    cnpj: str | None  # sem CNPJ no arquivo, quem importa diz de quem é
     inicio: date
     fim: date
     contas: list[Conta]
@@ -58,105 +61,40 @@ class Balancete:
     compras: Valor | None
     folha: Valor | None
     avisos: list[str] = field(default_factory=list)  # o que não foi achado ou não fecha
-
-
-def _sem_acento(texto: str) -> str:
-    base = unicodedata.normalize("NFD", texto)
-    return "".join(c for c in base if not unicodedata.combining(c)).upper().strip()
-
-
-def _decimal(valor: object) -> Decimal | None:
-    if valor is None or valor == "" or isinstance(valor, bool):
-        return None
-    if isinstance(valor, int | float):
-        return Decimal(repr(float(valor))).quantize(_CENTAVO)
-    if isinstance(valor, str):
-        try:
-            return Decimal(valor.strip().replace(".", "").replace(",", ".")).quantize(_CENTAVO)
-        except InvalidOperation:
-            return None
-    return None
-
-
-def _abrir_xls(conteudo: bytes) -> list[list[object]]:
-    import olefile
-    import xlrd
-
-    try:
-        livro = xlrd.open_workbook(file_contents=conteudo)
-        planilha = livro.sheet_by_index(0)
-    except xlrd.biffh.XLRDError:
-        # Alguns .xls do Domínio trazem a posição da planilha errada no cabeçalho. Procuro o
-        # registro de início da planilha (BOF, tipo 0x0010) no fluxo e uso essa posição.
-        try:
-            fluxo = olefile.OleFileIO(io.BytesIO(conteudo)).openstream("Workbook").read()
-            livro = xlrd.open_workbook(file_contents=fluxo, on_demand=True)
-            livro._sh_abs_posn = _inicios_de_planilha(fluxo)  # type: ignore[attr-defined]  # noqa: SLF001
-            planilha = livro.get_sheet(0)
-        except Exception as erro:
-            raise ArquivoInvalido("Não consegui abrir este arquivo .xls.") from erro
-    return [list(planilha.row_values(i)) for i in range(planilha.nrows)]
-
-
-def _inicios_de_planilha(fluxo: bytes) -> list[int]:
-    posicao, inicios = 0, []
-    while posicao + 4 <= len(fluxo):
-        tipo, tamanho = struct.unpack_from("<HH", fluxo, posicao)
-        if (
-            tipo == 0x0809
-            and tamanho >= 4
-            and struct.unpack_from("<H", fluxo, posicao + 6)[0] == 0x10
-        ):
-            inicios.append(posicao)
-        posicao += 4 + tamanho
-    return inicios
-
-
-def _abrir_xlsx(conteudo: bytes) -> list[list[object]]:
-    from openpyxl import load_workbook
-
-    try:
-        planilha = load_workbook(io.BytesIO(conteudo), read_only=True, data_only=True).worksheets[0]
-        return [list(linha) for linha in planilha.iter_rows(values_only=True)]
-    except Exception as erro:
-        raise ArquivoInvalido("Não consegui abrir este arquivo .xlsx.") from erro
+    duvidas: list[Conta] = field(default_factory=list)  # o nome não diz se é venda
+    zerado_pelo_encerramento: bool = False
 
 
 def ler_balancete(conteudo: bytes, nome_do_arquivo: str = "balancete") -> Balancete:
     if len(conteudo) > TAMANHO_MAXIMO:
         raise ArquivoInvalido("O arquivo é grande demais para um balancete.")
-    if conteudo[:2] == b"PK":
-        linhas = _abrir_xlsx(conteudo)
-    elif conteudo[:4] == b"\xd0\xcf\x11\xe0":
-        linhas = _abrir_xls(conteudo)
-    else:
-        raise ArquivoInvalido("Envie o balancete em Excel (.xls ou .xlsx).")
+    linhas = abrir_planilha(conteudo, "o balancete")
     return ler_linhas(linhas, nome_do_arquivo)
 
 
 def ler_linhas(linhas: Sequence[Sequence[object]], fonte: str = "balancete") -> Balancete:
     """Lê um balancete já em linhas e colunas (a planilha aberta)."""
-    empresa, cnpj, periodo = "", "", None
+    empresa, periodo = "", None
+    cnpj: str | None = None
     inicio_da_tabela = None
     for i, linha in enumerate(linhas):
         texto = [str(c).strip() for c in linha if c not in (None, "")]
         if not texto:
             continue
-        rotulo = _sem_acento(texto[0]).rstrip(":")
+        rotulo = sem_acento(texto[0]).rstrip(":")
         if rotulo == "EMPRESA" and len(texto) > 1:
             empresa = texto[1]
         elif rotulo in ("C.N.P.J.", "CNPJ") and len(texto) > 1:
-            achado = _CNPJ.search(texto[1])
-            cnpj = re.sub(r"\D", "", achado.group()) if achado else ""
+            cnpj = achar_cnpj(texto[1])
         elif rotulo in ("PERIODO", "PERÍODO") and len(texto) > 1:
             periodo = _PERIODO.search(texto[1])
         elif rotulo == "CODIGO":
             inicio_da_tabela = i + 1
             colunas = _colunas(linha)
             break
-    if not empresa or len(cnpj) != 14 or periodo is None or inicio_da_tabela is None:
+    if not empresa or periodo is None or inicio_da_tabela is None:
         raise ArquivoInvalido(
-            "Não reconheci o balancete: faltam empresa, CNPJ, período ou o cabeçalho da tabela."
+            "Não reconheci o balancete: faltam empresa, período ou o cabeçalho da tabela."
         )
     d1, m1, a1, d2, m2, a2 = (int(x) for x in periodo.groups())
     try:
@@ -173,17 +111,30 @@ def ler_linhas(linhas: Sequence[Sequence[object]], fonte: str = "balancete") -> 
     if not contas:
         raise ArquivoInvalido("O balancete não tem nenhuma conta.")
     avisos += _conferir_saldos(contas)
-    receita, compras, folha = _identificar(contas, fonte, avisos)
-    return Balancete(empresa, cnpj, inicio, fim, contas, receita, compras, folha, avisos)
+    zerado = _zerado_pelo_encerramento(contas)
+    receita, compras, folha = _identificar(contas, fonte, avisos, zerado)
+    if zerado:
+        avisos.append(AVISO_ENCERRAMENTO)
+    return Balancete(
+        empresa=empresa,
+        cnpj=cnpj,
+        inicio=inicio,
+        fim=fim,
+        contas=contas,
+        receita=receita,
+        compras=compras,
+        folha=folha,
+        avisos=avisos,
+        duvidas=_contas_duvidosas(contas),
+        zerado_pelo_encerramento=zerado,
+    )
 
 
 def _colunas(cabecalho: Sequence[object]) -> dict[str, int]:
     nomes = {"CODIGO": "codigo", "DESCRICAO DA CONTA": "nome", "SALDO ANTERIOR": "anterior",
              "DEBITO": "debito", "CREDITO": "credito", "SALDO ATUAL": "atual"}  # fmt: skip
     achadas = {
-        nomes[_sem_acento(str(c))]: i
-        for i, c in enumerate(cabecalho)
-        if _sem_acento(str(c)) in nomes
+        nomes[sem_acento(str(c))]: i for i, c in enumerate(cabecalho) if sem_acento(str(c)) in nomes
     }
     if len(achadas) != len(nomes):
         faltam = ", ".join(sorted(set(nomes.values()) - set(achadas)))
@@ -198,7 +149,7 @@ def _conta(linha: Sequence[object], numero: int, col: dict[str, int]) -> Conta |
     codigo, nome = celula("codigo"), celula("nome")
     if codigo in (None, "") or not isinstance(nome, str) or not nome.strip():
         return None  # rodapé, assinaturas, linhas em branco
-    valores = [_decimal(celula(c)) for c in ("anterior", "debito", "credito", "atual")]
+    valores = [decimal(celula(c)) for c in ("anterior", "debito", "credito", "atual")]
     if any(v is None for v in valores):
         raise ArquivoInvalido(f"Linha {numero}: valor que não é número na conta {nome.strip()}.")
     anterior, debito, credito, atual = (v for v in valores if v is not None)
@@ -232,26 +183,53 @@ def _sem_ancestral_igual(contas: list[Conta], alvo: Sequence[Conta]) -> list[Con
     return escolhidas
 
 
-def _identificar(contas: list[Conta], fonte: str, avisos: list[str]) -> tuple[Valor | None, ...]:
-    def achar(prefixo: str, nome_exato: bool = False) -> list[Conta]:
-        def casa(nome: str) -> bool:
-            limpo = _sem_acento(nome)
-            return limpo == prefixo if nome_exato else limpo.startswith(prefixo)
+def _achar(contas: list[Conta], prefixo: str, nome_exato: bool = False) -> list[Conta]:
+    def casa(nome: str) -> bool:
+        limpo = sem_acento(nome)
+        return limpo == prefixo if nome_exato else limpo.startswith(prefixo)
 
-        achadas = [c for c in contas if casa(c.nome)]
-        return _sem_ancestral_igual(contas, achadas)
+    return _sem_ancestral_igual(contas, [c for c in contas if casa(c.nome)])
+
+
+def _zerado_pelo_encerramento(contas: list[Conta]) -> bool:
+    """O encerramento do ano debita toda a receita acumulada e deixa a conta com saldo zero."""
+    receita = _achar(contas, _RECEITA)
+    return any(c.debito > 0 and c.saldo_atual == 0 for c in receita)
+
+
+def _contas_duvidosas(contas: list[Conta]) -> list[Conta]:
+    """Contas de "outras receitas" com movimento no mês cujo nome não diz se é venda."""
+    duvidas: list[Conta] = []
+    grupo: int | None = None  # nível do grupo de outras receitas em que estamos
+    for i, c in enumerate(contas):
+        if grupo is not None and c.nivel <= grupo:
+            grupo = None
+        nome = sem_acento(c.nome)
+        if grupo is None and nome.startswith(_OUTRAS_RECEITAS):
+            grupo = c.nivel
+        tem_filhas = i + 1 < len(contas) and contas[i + 1].nivel > c.nivel
+        if grupo is None or tem_filhas or c.credito == c.debito:
+            continue
+        if not any(p in nome for p in _FINANCEIRAS):
+            duvidas.append(c)
+    return duvidas
+
+
+def _identificar(
+    contas: list[Conta], fonte: str, avisos: list[str], zerado: bool
+) -> tuple[Valor | None, ...]:
 
     def origem(grupo: Sequence[Conta]) -> str:
         partes = ", ".join(f"linha {c.linha} (conta {c.codigo} {c.nome})" for c in grupo)
         return f"{fonte}: {partes}"
 
-    receita = achar("RECEITA BRUTA DE VENDAS E SERVICOS")
+    receita = _achar(contas, _RECEITA)
     receita_valor = (
         Valor(sum((c.credito - c.debito for c in receita), Decimal(0)), origem(receita))
         if receita
         else None
     )
-    folha = achar("DESPESAS COM PESSOAL", nome_exato=True)
+    folha = _achar(contas, "DESPESAS COM PESSOAL", nome_exato=True)
     folha_valor = (
         Valor(
             sum((c.debito - c.credito for c in folha), Decimal(0)),
@@ -262,7 +240,7 @@ def _identificar(contas: list[Conta], fonte: str, avisos: list[str]) -> tuple[Va
         if folha
         else None
     )
-    estoque = achar("MERCADORIAS, PRODUTOS E INSUMOS", nome_exato=True)
+    estoque = _achar(contas, "MERCADORIAS, PRODUTOS E INSUMOS", nome_exato=True)
     compras_valor = (
         Valor(
             sum((c.debito for c in estoque), Decimal(0)),
@@ -280,4 +258,6 @@ def _identificar(contas: list[Conta], fonte: str, avisos: list[str]) -> tuple[Va
     ):
         if valor is None:
             avisos.append(f"Não achei a conta de {rotulo} neste balancete.")
+    if zerado:  # o lançamento de encerramento mistura o ano inteiro no movimento do mês
+        return None, compras_valor, None
     return receita_valor, compras_valor, folha_valor
