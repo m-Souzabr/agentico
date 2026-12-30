@@ -18,6 +18,7 @@ from banco import abrir_sessao
 from banco.autenticacao import Acao, Usuario, exigir
 
 from agente.modelo import ChamadaFerramenta, Modelo, Precos
+from agente.privacidade import AVISO_PARA_O_MODELO, Mascarador, envelopar_conteudo
 
 EM_ANDAMENTO = "em_andamento"
 AGUARDANDO = "aguardando_aprovacao"
@@ -49,6 +50,10 @@ class Ferramenta:
     parametros: dict[str, Any]  # JSON Schema do objeto de argumentos
     executar: Callable[[Contexto, dict[str, Any]], Any]
     exige_aprovacao: bool = False
+    # Só ferramentas que de fato precisam de CPF, nomes ou contas devolvem esses dados sem máscara.
+    precisa_dados_pessoais: bool = False
+    # O resultado vem de arquivo ou site: entra no envelope de conteúdo não confiável.
+    conteudo_externo: bool = False
 
     def esquema(self) -> dict[str, Any]:
         parametros = {"type": "object", "additionalProperties": False, **self.parametros}
@@ -69,6 +74,7 @@ class Configuracao:
     teto_custo_usd: Decimal
     max_passos: int = 10
     max_tokens_saida: int = 4096
+    mascarador: Mascarador | None = None
 
 
 @dataclass(frozen=True)
@@ -184,7 +190,11 @@ def _entrada(ex: _Execucao) -> list[dict[str, Any]]:
 
 
 def _rodar_ferramenta(
-    ctx: Contexto, ex: _Execucao, chamada: dict[str, Any], ferramentas: dict[str, Ferramenta]
+    ctx: Contexto,
+    ex: _Execucao,
+    chamada: dict[str, Any],
+    ferramentas: dict[str, Ferramenta],
+    config: Configuracao,
 ) -> None:
     ferramenta = ferramentas.get(chamada["nome"])
     if ferramenta is None:
@@ -196,9 +206,15 @@ def _rodar_ferramenta(
             saida, ok = ferramenta.executar(ctx, chamada["argumentos"]), True
         except Exception:  # a falha não vaza detalhes internos para o modelo
             saida, ok = {"erro": "Falha ao executar a ferramenta"}, False
+    texto = _json(saida)
+    if ferramenta is not None:
+        if config.mascarador is not None and not ferramenta.precisa_dados_pessoais:
+            texto = config.mascarador.mascarar(texto)
+        if ferramenta.conteudo_externo:
+            texto = envelopar_conteudo(ferramenta.nome, texto)
     _registrar(
         ctx.conexao, ex, "resultado_ferramenta",
-        {"call_id": chamada["id"], "nome": chamada["nome"], "ok": ok, "saida": _json(saida)},
+        {"call_id": chamada["id"], "nome": chamada["nome"], "ok": ok, "saida": texto},
     )  # fmt: skip
 
 
@@ -207,6 +223,7 @@ def _processar(
     ex: _Execucao,
     chamadas: list[dict[str, Any]],
     ferramentas: dict[str, Ferramenta],
+    config: Configuracao,
 ) -> Resultado | None:
     """Executa em ordem. Para na primeira que exige aprovação e guarda as que restam."""
     for i, chamada in enumerate(chamadas):
@@ -216,7 +233,7 @@ def _processar(
             _registrar(ctx.conexao, ex, "aprovacao_pedida", pedido)
             _estado(ctx.conexao, ex, AGUARDANDO)
             return Resultado(ex.id, AGUARDANDO, pendente=pedido["chamada"])
-        _rodar_ferramenta(ctx, ex, chamada, ferramentas)
+        _rodar_ferramenta(ctx, ex, chamada, ferramentas, config)
     return None
 
 
@@ -241,6 +258,8 @@ def iniciar_execucao(
         assert linha is not None
         execucao_id: UUID = linha[0]
     ex = _carregar(conexao, usuario, execucao_id)
+    if config.mascarador is not None:
+        pergunta = config.mascarador.mascarar(pergunta)
     _registrar(conexao, ex, "mensagem_usuario", {"texto": pergunta})
     return execucao_id
 
@@ -267,7 +286,7 @@ def executar(
             return _interromper(conexao, ex)
         resposta = modelo.responder(
             modelo=config.modelo,
-            instrucoes=config.instrucoes,
+            instrucoes=f"{config.instrucoes}\n\n{AVISO_PARA_O_MODELO}",
             entrada=_entrada(ex),
             ferramentas=esquemas,
             max_tokens_saida=config.max_tokens_saida,
@@ -288,7 +307,7 @@ def executar(
             return Resultado(ex.id, CONCLUIDA, texto=resposta.texto)
         if ex.custo >= ex.teto:
             return _interromper(conexao, ex)
-        pausa = _processar(ctx, ex, _como_dicts(resposta.chamadas), registro)
+        pausa = _processar(ctx, ex, _como_dicts(resposta.chamadas), registro, config)
         if pausa is not None:
             return pausa
     _registrar(conexao, ex, "erro", {"mensagem": "Limite de passos atingido"})
@@ -316,6 +335,7 @@ def decidir_aprovacao(
     *,
     aprovar: bool,
     ferramentas: list[Ferramenta],
+    config: Configuracao,
     motivo: str | None = None,
 ) -> None:
     """Só o contador responsável decide. Depois, chame `executar` para retomar."""
@@ -333,7 +353,7 @@ def decidir_aprovacao(
     ctx = Contexto(conexao, usuario, ex.cliente_id, ex.id)
     chamada = pedido["chamada"]
     if aprovar:
-        _rodar_ferramenta(ctx, ex, chamada, registro)
+        _rodar_ferramenta(ctx, ex, chamada, registro, config)
     else:
         _registrar(
             conexao, ex, "resultado_ferramenta",
@@ -342,7 +362,7 @@ def decidir_aprovacao(
         )  # fmt: skip
     _estado(conexao, ex, EM_ANDAMENTO)
     # As demais chamadas da mesma resposta ainda precisam de resultado antes de continuar.
-    pausa = _processar(ctx, ex, pedido["restantes"], registro)
+    pausa = _processar(ctx, ex, pedido["restantes"], registro, config)
     if pausa is not None:
         return
 

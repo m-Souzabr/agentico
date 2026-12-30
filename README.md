@@ -74,6 +74,14 @@ cd services/agente
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ../banco -e ".[dev]" && pytest
 ```
+**Dados pessoais e arquivos.** Com um `Mascarador` na configuração, CPF, conta e agência, nomes com rótulo
+(Titular, Sócio...) e nomes conhecidos viram códigos estáveis antes de chegar ao modelo, a menos que a
+ferramenta declare `precisa_dados_pessoais`. Resultado de arquivo ou site (`conteudo_externo`) entra num envelope
+de conteúdo não confiável que o próprio arquivo não consegue fechar, e as instruções avisam o modelo de que
+aquilo é dado, não ordem. Ferramentas sensíveis continuam pausando para aprovação do contador.
+O mascaramento por padrão é uma camada de redução de risco, não garantia: nomes sem rótulo e fora da lista
+conhecida passam, então revise a lista de nomes conhecidos de cada cliente.
+
 Para usar a OpenAI de verdade, defina `OPENAI_API_KEY` e passe `OpenAIResponses()` como modelo.
 
 ## Conferências (rodam em cada pull request)
