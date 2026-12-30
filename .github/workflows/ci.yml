@@ -125,3 +125,20 @@ jobs:
       - run: ruff check .
       - run: mypy
       - run: pytest
+
+  leitores:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/leitores
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/leitores/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: mypy
+      - run: pytest

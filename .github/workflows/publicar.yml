@@ -28,10 +28,10 @@ jobs:
           sha="$(git rev-parse HEAD)"
           api="repos/${{ github.repository }}/commits/$sha/check-runs?per_page=100"
           falhas="$(gh api "$api" -q '[.check_runs[] | select(.status == "completed") | select(.conclusion | IN("success","skipped","neutral") | not)] | length')"
-          passaram="$(gh api "$api" -q '[.check_runs[] | select(.name | IN("web","calculo","banco","agente","api")) | select(.conclusion == "success")] | length')"
-          echo "verificações com problema: $falhas; jobs de CI aprovados: $passaram de 5"
+          passaram="$(gh api "$api" -q '[.check_runs[] | select(.name | IN("web","calculo","banco","agente","api","leitores")) | select(.conclusion == "success")] | length')"
+          echo "verificações com problema: $falhas; jobs de CI aprovados: $passaram de 6"
           [ "$falhas" = "0" ] || { echo "Há verificações sem sucesso neste commit"; exit 1; }
-          [ "$passaram" = "5" ] || { echo "A integração contínua não passou nos 5 jobs"; exit 1; }
+          [ "$passaram" = "6" ] || { echo "A integração contínua não passou nos 6 jobs"; exit 1; }
       - name: Conferir os segredos de produção
         env:
           AGENTICO_DATABASE_URL: ${{ secrets.AGENTICO_DATABASE_URL }}

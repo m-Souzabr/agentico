@@ -1,0 +1,38 @@
+[project]
+name = "leitores"
+version = "0.1.0"
+description = "Leitores próprios de arquivos fiscais estruturados: NF-e (XML) e EFD ICMS/IPI (SPED)"
+requires-python = ">=3.12"
+dependencies = ["defusedxml>=0.7"]
+
+[project.optional-dependencies]
+dev = ["types-defusedxml", "pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+leitores = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+explicit_package_bases = true
+mypy_path = "src"
