@@ -23,6 +23,13 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
+### Base visual
+`apps/web` reproduz o protótipo: menu lateral de seis páginas (Carteira, Notícias, Workflows, Clientes,
+Pareceres, Domínio) com a página atual marcada, componentes reutilizáveis (botões, filtros, tabela, barra de
+impacto, faixa de destaque) e os estados carregando, vazio e erro. Veja todos em `/design`.
+Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.
+Cada página ainda mostra o estado vazio até a sua tarefa chegar.
+
 ## Banco de dados
 Os testes do banco criam um banco temporário e precisam de um PostgreSQL 17 acessível.
 Por padrão usam `postgresql://localhost/postgres`; para outro servidor, defina
@@ -87,13 +94,6 @@ Para usar a OpenAI de verdade, defina `OPENAI_API_KEY` e passe `OpenAIResponses(
 ### Publicação e cópias de segurança
 Veja `docs/publicacao.md`: ambientes separados, publicação só com aprovação de Marcio, backup, restauração e
 retorno de versão. `cp .env.example .env` para desenvolvimento local.
-
-### Base visual
-`apps/web` reproduz o protótipo: menu lateral de seis páginas (Carteira, Notícias, Workflows, Clientes,
-Pareceres, Domínio) com a página atual marcada, componentes reutilizáveis (botões, filtros, tabela, barra de
-impacto, faixa de destaque) e os estados carregando, vazio e erro. Veja todos em `/design`.
-Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.
-Cada página ainda mostra o estado vazio até a sua tarefa chegar.
 
 ### API e páginas ligadas ao banco
 `services/api` (FastAPI) expõe login, clientes e arquivos sobre o banco com RLS; o navegador nunca fala com ela
