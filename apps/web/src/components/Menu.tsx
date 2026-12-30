@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { itemAtual, itensMenu } from "@/design/menu";
 
-export function MenuView({ caminho }: { caminho: string }) {
+export function MenuView({ caminho, sair }: { caminho: string; sair?: () => Promise<void> }) {
   const atual = itemAtual(caminho);
   return (
     <nav aria-label="Principal" className="menu">
@@ -19,10 +19,15 @@ export function MenuView({ caminho }: { caminho: string }) {
           </Link>
         );
       })}
+      {sair ? (
+        <form action={sair} className="sair">
+          <button type="submit">Sair</button>
+        </form>
+      ) : null}
     </nav>
   );
 }
 
-export function Menu() {
-  return <MenuView caminho={usePathname()} />;
+export function Menu({ sair }: { sair?: () => Promise<void> }) {
+  return <MenuView caminho={usePathname()} sair={sair} />;
 }
