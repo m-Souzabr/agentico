@@ -54,6 +54,13 @@ aprovador e validade. Nasce como rascunho; só o contador responsável aprova; d
 aprovado e dentro da validade. Se uma regra usada mudar, o artefato vira "revisar" e deixa de ser
 reutilizado. `exportar_md` gera o arquivo .md com o cabeçalho.
 
+### Arquivos por cliente
+`banco.documentos` recebe o upload por cliente e competência e guarda o original com hash SHA-256.
+O original nunca é sobrescrito (gravação única) e o registro não muda nem some. O arquivo só é lido
+com a sessão do próprio cliente, e o hash é conferido a cada leitura. Em produção o armazenamento é
+`ArmazenamentoS3` (bucket em São Paulo, `sa-east-1`, criptografia no servidor; instale com
+`pip install -e ".[s3]"`). Em desenvolvimento use `ArmazenamentoLocal`.
+
 ## Conferências (rodam em cada pull request)
 ```bash
 npm run lint && npm run tipos && npm test      # interface
