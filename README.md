@@ -5,6 +5,7 @@ App que responde: o que a reforma tributária muda para cada cliente do escritó
 ## Estrutura
 - `apps/web`: interface em Next.js com TypeScript
 - `services/calculo`: motor de cálculo e leitores em Python, sem IA
+- `services/banco`: esquema PostgreSQL com segurança por linha (isolamento por escritório e cliente)
 - `docs/especificacoes`: uma especificação curta por entrega (use `MODELO.md`)
 
 ## Rodar localmente
@@ -19,6 +20,17 @@ npm run dev            # http://localhost:3000
 cd services/calculo
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
+```
+
+## Banco de dados
+Os testes do banco criam um banco temporário e precisam de um PostgreSQL 17 acessível.
+Por padrão usam `postgresql://localhost/postgres`; para outro servidor, defina
+`AGENTICO_TEST_DATABASE_URL`.
+
+```bash
+cd services/banco
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]" && pytest
 ```
 
 ## Conferências (rodam em cada pull request)
