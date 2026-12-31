@@ -26,6 +26,7 @@ rotas = [
     path("importacoes/<uuid:importacao_id>/adicionar", importar_clientes.adicionar),
     path("importacoes/<uuid:importacao_id>/desfazer", importar_clientes.desfazer),
     path("importacoes/<uuid:importacao_id>/descartar", importar_clientes.descartar),
+    path("regras/importacao", views.importar_planilha_de_regras),
     path("normas", views.normas),
     path("normas/busca", views.busca_de_normas),
     path("workflows", workflows.workflows),

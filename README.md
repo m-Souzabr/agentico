@@ -78,6 +78,9 @@ Para cadastrar várias de uma vez, use uma planilha CSV (separador `;`, vírgula
 npm run regras -- caminho/regras.csv --email teste@agentico.local
 ```
 
+No app, o administrador e o contador responsável enviam a mesma planilha em `/regras/importar` (link "Regras"
+no rodapé do menu).
+
 As colunas são `tributo;chave;valor;unidade;vigencia_inicio;vigencia_fim;norma;descricao`. Todas entram sem revisão, e o
 contador responsável marca as conferidas em `/admin`. Repetir o comando não duplica nem altera o que já existe.
 Prazo, como a janela de opção do Simples, é uma regra de valor 1 e unidade `fator` cuja vigência é a própria janela:

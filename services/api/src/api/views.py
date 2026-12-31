@@ -9,7 +9,7 @@ from uuid import UUID
 
 import psycopg
 from banco.artefatos import ArtefatoInvalido, exportar_md, listar_pareceres, obter_parecer
-from banco.autenticacao import CredenciaisInvalidas, Usuario, entrar, sair
+from banco.autenticacao import CredenciaisInvalidas, Papel, Usuario, entrar, sair
 from banco.clientes import Cliente, ClienteInvalido, criar_cliente, listar_clientes, obter_cliente
 from banco.documentos import (
     TAMANHO_MAXIMO,
@@ -38,10 +38,12 @@ from api.configuracao import configuracao
 from api.dominio import RELATORIOS, receber, situacao
 from api.importacao import importar
 from api.noticias import atualizar_noticias
+from api.planilha_de_regras import PlanilhaInvalida, importar_regras, ler_planilha
 from api.rest import Erro, exigir_csrf
 
 MAX_ARQUIVOS_IMPORTACAO = 200
 MAX_BYTES_IMPORTACAO = 300 * 1024 * 1024
+MAX_BYTES_REGRAS = 1024 * 1024
 TIPOS_DE_DOCUMENTO = ("balancete", "pgdas", "faturamento", "xml", "sped", "razao", "plano", "outro")
 
 
@@ -347,6 +349,37 @@ def busca_de_normas(request: Request) -> Response:
             for t in buscar_normas(conexao(request._request), q, quando)
         ]
     )  # fmt: skip
+
+
+# Regras fiscais
+
+
+@api_view(["POST"])
+def importar_planilha_de_regras(request: Request) -> Response:
+    """Cadastra as regras da planilha, todas sem revisão. Só quem entra no painel pode enviar."""
+    con, u = conexao(request._request), _eu(request)
+    if u.papel is Papel.USUARIO:
+        raise Erro(403, "Só o administrador e o contador responsável cadastram regras")
+    arquivo = request.FILES.get("arquivo")
+    if arquivo is None:
+        raise Erro(422, "Escolha a planilha")
+    if (arquivo.size or 0) > MAX_BYTES_REGRAS:
+        raise Erro(413, "A planilha passa de 1 MB")
+    try:
+        linhas = ler_planilha(arquivo.read())
+    except PlanilhaInvalida as erro:
+        raise Erro(422, str(erro)) from None
+    resultado = importar_regras(con, u, linhas)
+    con.commit()
+    return Response(
+        {
+            grupo: [
+                {"tributo": r.tributo, "chave": r.chave, "vigencia_inicio": r.vigencia_inicio.isoformat()}
+                for r in getattr(resultado, grupo)
+            ]
+            for grupo in ("cadastradas", "ja_existiam", "diferentes")
+        }
+    )
 
 
 # Pareceres
