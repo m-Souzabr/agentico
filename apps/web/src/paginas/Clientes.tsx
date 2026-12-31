@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BotaoLink } from "@/components/Botao";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
@@ -6,7 +6,7 @@ import { CabecalhoPagina, Secao } from "@/components/Pagina";
 import { Selo } from "@/components/Selo";
 import { Tabela } from "@/components/Tabela";
 import { enviarJson, ErroDaApi } from "@/lib/api";
-import { erroDoCnpj, formatarCnpj } from "@/lib/cnpj";
+import { cursorNaMascara, erroDoCnpj, formatarCnpj, mascararCnpj } from "@/lib/cnpj";
 import { contarFaltando, nomeDoRegime, REGIMES, situacao, type Cliente } from "@/lib/clientes";
 import { useDados } from "@/lib/useDados";
 import { useSessao } from "@/lib/sessao";
@@ -18,6 +18,15 @@ export function erroDoCadastro(nome: string, cnpj: string, regime: string): stri
   if (erro) return erro;
   if (regime && !(regime in REGIMES)) return "Escolha um regime da lista";
   return null;
+}
+
+/** Formata o CNPJ no próprio campo, sem jogar o cursor para o fim quando se corrige o meio. */
+function aplicarMascara(e: ChangeEvent<HTMLInputElement>) {
+  const campo = e.target;
+  const antes = campo.value.slice(0, campo.selectionStart ?? campo.value.length).replace(/[^0-9A-Za-z]/g, "").length;
+  campo.value = mascararCnpj(campo.value);
+  const cursor = cursorNaMascara(campo.value, antes);
+  campo.setSelectionRange(cursor, cursor);
 }
 
 function FormularioCliente() {
@@ -52,7 +61,7 @@ function FormularioCliente() {
       </label>
       <label>
         CNPJ
-        <input name="cnpj" required inputMode="text" autoCapitalize="characters" placeholder="00.000.000/0000-00" aria-describedby="dica-cnpj" />
+        <input name="cnpj" required inputMode="text" autoCapitalize="characters" autoComplete="off" onChange={aplicarMascara} placeholder="00.000.000/0000-00" aria-describedby="dica-cnpj" />
         <span id="dica-cnpj" className="dica">
           Aceita números e letras, como nos novos CNPJ
         </span>

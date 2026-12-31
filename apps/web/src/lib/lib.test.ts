@@ -1,10 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { erroDoCnpj, formatarCnpj, normalizarCnpj } from "./cnpj";
+import { cursorNaMascara, erroDoCnpj, formatarCnpj, mascararCnpj, normalizarCnpj } from "./cnpj";
 import { contarFaltando, nomeDoPeriodo, resumoDaCarteira, tamanhoLegivel, type Cliente } from "./clientes";
 
 const cli = (o: Partial<Cliente> = {}): Cliente => ({
   id: "1", nome: "A", cnpj: null, regime: null, n_documentos: 0, ultima_competencia: null,
   tem_balancete: false, tem_xml: false, dados_faltando: true, sem_estimativa: true, proximo_passo: "Enviar o balancete", ...o,
+});
+
+describe("máscara do CNPJ", () => {
+  it.each([
+    ["", ""], ["11", "11"], ["112", "11.2"], ["11222333", "11.222.333"], ["112223330", "11.222.333/0"],
+    ["11222333000181", "11.222.333/0001-81"], [" 11.222.333/0001-81 ", "11.222.333/0001-81"],
+    ["12abc34501de35", "12.ABC.345/01DE-35"], ["112223330001819999", "11.222.333/0001-81"], ["112223330001x8", "11.222.333/0001-8"],
+  ])("%s vira %s", (digitado, esperado) => {
+    expect(mascararCnpj(digitado)).toBe(esperado);
+  });
+
+  it("o cursor fica depois do mesmo caractere", () => {
+    expect(cursorNaMascara("11.222.333", 3)).toBe(4);
+    expect(cursorNaMascara("11.222.333", 8)).toBe(10);
+    expect(cursorNaMascara("11.222", 0)).toBe(0);
+  });
 });
 
 describe("CNPJ (mesmos casos do servidor)", () => {

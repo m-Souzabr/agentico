@@ -24,3 +24,21 @@ export function erroDoCnpj(texto: string): string | null {
 export function formatarCnpj(c: string): string {
   return `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}`;
 }
+
+/** Máscara enquanto a pessoa digita ou cola: até 12 letras ou números e 2 dígitos. */
+export function mascararCnpj(texto: string): string {
+  const limpo = texto.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  const c = limpo.slice(0, 12) + limpo.slice(12).replace(/\D/g, "").slice(0, 2);
+  // O separador só entra quando há algo depois dele; assim, apagar funciona normalmente.
+  return [c.slice(0, 2), c.slice(2, 5), c.slice(5, 8), c.slice(8, 12), c.slice(12)]
+    .map((parte, i) => (parte ? `${["", ".", ".", "/", "-"][i]}${parte}` : ""))
+    .join("");
+}
+
+/** Onde fica o cursor no texto com máscara: depois da mesma quantidade de letras e números. */
+export function cursorNaMascara(mascarado: string, caracteresAntes: number): number {
+  let vistos = 0;
+  let i = 0;
+  while (i < mascarado.length && vistos < caracteresAntes) if (/[0-9A-Z]/.test(mascarado[i++]!)) vistos++;
+  return i;
+}

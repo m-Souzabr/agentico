@@ -97,6 +97,7 @@ describe("página Clientes", () => {
     await screen.findByRole("heading", { name: "1 cliente tem dados faltando" });
     fireEvent.change(screen.getByLabelText("Nome do cliente"), { target: { value: "X" } });
     fireEvent.change(screen.getByLabelText(/^CNPJ/), { target: { value: "11222333000181" } });
+    expect(screen.getByLabelText<HTMLInputElement>(/^CNPJ/).value).toBe("11.222.333/0001-81");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Cadastrar cliente" })));
     expect((await screen.findByRole("alert")).textContent).toContain("Já existe um cliente");
   });
