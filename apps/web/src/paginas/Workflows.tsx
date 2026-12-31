@@ -1,37 +1,24 @@
 import { Botao } from "@/components/Botao";
 import { Abas } from "@/components/Abas";
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import type { FormEvent } from "react";
+import { Link } from "react-router";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
 import { Selo } from "@/components/Selo";
 import { Tabela } from "@/components/Tabela";
-import { enviarJson, ErroDaApi } from "@/lib/api";
 import type { Cliente } from "@/lib/clientes";
 import { dataPorExtenso } from "@/lib/pareceres";
-import { useSessao } from "@/lib/sessao";
+import { useComecarWorkflow } from "@/lib/useComecarWorkflow";
 import { useDados } from "@/lib/useDados";
 import { QUEM, SITUACOES, type Listagem, type WorkflowDoCatalogo } from "@/lib/workflows";
 
 function Comecar({ w, clientes }: { w: WorkflowDoCatalogo; clientes: readonly Cliente[] }) {
-  const navegar = useNavigate();
-  const { expirar } = useSessao();
-  const [erro, setErro] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
+  const { erro, setErro, enviando, comecar } = useComecarWorkflow();
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const cliente = w.por_cliente ? String(new FormData(e.currentTarget).get("cliente") ?? "") : "";
     if (w.por_cliente && !cliente) return setErro("Escolha o cliente");
-    setErro(null);
-    setEnviando(true);
-    try {
-      const r = (await (await enviarJson("/workflows", { workflow: w.id, cliente_id: cliente || null })).json()) as { id: string };
-      navegar(`/workflows/${r.id}`);
-    } catch (e) {
-      if (e instanceof ErroDaApi && e.status === 401) return expirar();
-      setErro(e instanceof ErroDaApi ? e.message : "Não foi possível começar");
-      setEnviando(false);
-    }
+    await comecar(w.id, cliente || null);
   }
   const idTitulo = `wf-${w.id}`;
   return (
@@ -101,7 +88,7 @@ export function Workflows() {
             <Secao titulo="Em andamento">
               {abertos.length === 0 ? (
                 <Vazio titulo="Nenhum workflow em andamento">
-                  <p className="nota">Escolha um dos cinco na aba Começar.</p>
+                  <p className="nota">Escolha um dos quatro na aba Começar.</p>
                 </Vazio>
               ) : (
                 <Tabela

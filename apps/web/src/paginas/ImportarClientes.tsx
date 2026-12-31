@@ -1,5 +1,6 @@
 import { Acoes } from "@/components/Acoes";
 import { Confirmar } from "@/components/Confirmar";
+import { GradeDeArquivos } from "@/components/GradeDeArquivos";
 import { Passos } from "@/components/Passos";
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -203,24 +204,24 @@ function EtapaBalancetes({ imp, acao, enviar, ocupado }: PropsDaEtapa) {
         />
       </div>
       {imp && arquivos.length > 0 ? (
-        <ul className="empresas" aria-label="Arquivos lidos">
-          {arquivos.map((a) => (
-            <li key={a.id} className="empresa">
-              <span className="empresa-escolha">
-                <span>
-                  {a.nome}
-                  <span className="dica">
-                    {TIPOS_DE_ARQUIVO[a.tipo]} · {nomeDoPeriodo(a.competencia)}
-                  </span>
-                </span>
-              </span>
-              {a.empresa_id ? <strong>{imp.empresas.find((e) => e.id === a.empresa_id)?.nome}</strong> : <LigarArquivo a={a} imp={imp} acao={acao} ocupado={ocupado} />}
-              <Confirmar titulo={`Remover ${a.nome}?`} descricao="O arquivo sai desta importação. Para usá-lo de novo, envie outra vez." confirmar="Remover arquivo" ocupado={ocupado} aoConfirmar={() => void acao(`/${imp.id}/arquivos/${a.id}/remover`)}>
-                Remover<span className="so-leitor"> {a.nome}</span>
-              </Confirmar>
-            </li>
-          ))}
-        </ul>
+        <GradeDeArquivos
+          legenda="Arquivos lidos"
+          arquivos={arquivos}
+          chave={(a) => a.id}
+          colunas={[
+            { cabecalho: "Tipo", celula: (a) => <Selo tom="antigo">{TIPOS_DE_ARQUIVO[a.tipo]}</Selo> },
+            { cabecalho: "Mês", celula: (a) => nomeDoPeriodo(a.competencia) },
+            { cabecalho: "Empresa", celula: (a) => (a.empresa_id ? imp.empresas.find((e) => e.id === a.empresa_id)?.nome : <LigarArquivo a={a} imp={imp} acao={acao} ocupado={ocupado} />) },
+            {
+              cabecalho: "Ação",
+              celula: (a) => (
+                <Confirmar titulo={`Remover ${a.nome}?`} descricao="O arquivo sai desta importação. Para usá-lo de novo, envie outra vez." confirmar="Remover arquivo" ocupado={ocupado} aoConfirmar={() => void acao(`/${imp.id}/arquivos/${a.id}/remover`)}>
+                  Remover<span className="so-leitor"> {a.nome}</span>
+                </Confirmar>
+              ),
+            },
+          ]}
+        />
       ) : (
         <p className="nota">Cliente sem balancete entra na carteira sem estimativa.</p>
       )}

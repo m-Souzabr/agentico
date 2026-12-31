@@ -7,14 +7,12 @@ from typing import Any
 from uuid import UUID
 
 import psycopg
-from banco import diagnostico as dg
 from banco import workflows as wf
 from banco.autenticacao import Usuario
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-import api.diagnostico  # noqa: F401  liga as etapas do diagnóstico
 from api.acesso import conexao
 from api.configuracao import configuracao
 from api.rest import Erro
@@ -283,38 +281,3 @@ def desfazer(request: Request, andamento_id: UUID) -> Response:
     wf.desfazer_aprovacao(con, u, andamento_id, _texto(_corpo(request), "motivo", obrigatorio=True) or "")
     con.commit()
     return Response(_detalhe(wf.obter(con, u, andamento_id)))
-
-
-# Diagnóstico da carteira
-
-
-@api_view(["POST"])
-@_traduzir
-def ordem(request: Request, andamento_id: UUID) -> Response:
-    """A ordem escolhida pela pessoa. `null` volta à sugerida."""
-    con, u = conexao(request._request), _eu(request)
-    nova = _corpo(request).get("ordem")
-    if nova is not None and not (isinstance(nova, list) and all(isinstance(i, str) for i in nova)):
-        raise Erro(422, "ordem: informe a lista de clientes")
-    dg.mudar_ordem(con, u, andamento_id, nova)
-    con.commit()
-    return Response(_detalhe(wf.obter(con, u, andamento_id)))
-
-
-@api_view(["GET"])
-def prioridades(request: Request) -> Response:
-    """A ordem aprovada que vale na Carteira, ou `null` se ainda não há."""
-    p = dg.prioridades(conexao(request._request), _eu(request))
-    if p is None:
-        return Response({"prioridades": None})
-    campos = ("cliente_id", "situacao", "valor", "prazo", "motivo")
-    return Response(
-        {
-            "prioridades": {
-                "andamento_id": str(p.andamento_id),
-                "aprovado_em": _iso(p.aprovado_em),
-                "periodo": p.periodo,
-                "clientes": [{k: c[k] for k in campos} for c in p.clientes],
-            }
-        }
-    )

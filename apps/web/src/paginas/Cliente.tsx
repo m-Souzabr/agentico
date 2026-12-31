@@ -1,11 +1,14 @@
 import { Acoes } from "@/components/Acoes";
 import { Abas } from "@/components/Abas";
-import { Botao, BotaoLink } from "@/components/Botao";
+import { Botao } from "@/components/Botao";
 import { Selo } from "@/components/Selo";
+import { Tabela } from "@/components/Tabela";
 import { useState, type FormEvent } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
+import { GradeDeArquivos } from "@/components/GradeDeArquivos";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { chamar, ErroDaApi } from "@/lib/api";
 import { formatarCnpj } from "@/lib/cnpj";
 import {
@@ -20,10 +23,13 @@ import {
   type Cliente as ClienteTipo,
   type GrupoDeDocumentos,
 } from "@/lib/clientes";
-import { descricaoDaDuplicada, resumoDaImportacao, totalDeDivergencias, type NotaListada, type Relatorio } from "@/lib/importacao";
+import { descricaoDaDuplicada, resumoDaImportacao, totalDeDivergencias, type Relatorio } from "@/lib/importacao";
+import { AVISO_DE_ACESSO, COMO_SALVAR, RELATORIOS_DO_DOMINIO, resumoDoEnvio, type ResultadoDoEnvio } from "@/lib/dominio";
 import { dataPorExtenso } from "@/lib/pareceres";
 import { useSessao } from "@/lib/sessao";
+import { useComecarWorkflow } from "@/lib/useComecarWorkflow";
 import { useDados } from "@/lib/useDados";
+import { SITUACOES, type Listagem } from "@/lib/workflows";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -42,11 +48,6 @@ export function erroDaImportacao(arquivos: readonly File[]): string | null {
   if (arquivos.length > MAX_ARQUIVOS_IMPORTACAO) return `Envie até ${MAX_ARQUIVOS_IMPORTACAO} arquivos por vez`;
   if (arquivos.reduce((n, a) => n + a.size, 0) > LIMITE_IMPORTACAO) return "Os arquivos passam de 100 MB no total. Envie em partes";
   return null;
-}
-
-/** Os arquivos escolhidos num campo do formulário. */
-function campoDeArquivo(formulario: HTMLFormElement, nome: string): File[] {
-  return [...((formulario.elements.namedItem(nome) as HTMLInputElement).files ?? [])];
 }
 
 /** Corre o envio e traduz a falha em mensagem; sessão vencida leva ao login. */
@@ -69,99 +70,25 @@ function useEnvio() {
   return { erro, setErro, enviando, executar };
 }
 
-function FormularioEnvio({ clienteId, aoEnviar }: { clienteId: string; aoEnviar: () => void }) {
-  const { erro, setErro, enviando, executar } = useEnvio();
-  const [ok, setOk] = useState<string | null>(null);
-  async function enviar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const formulario = e.currentTarget;
-    const arquivo = campoDeArquivo(formulario, "arquivo")[0] ?? null;
-    const tipo = (formulario.elements.namedItem("tipo") as HTMLSelectElement).value;
-    const competencia = (formulario.elements.namedItem("competencia") as HTMLInputElement).value;
-    setOk(null);
-    const problema = erroDoEnvio(arquivo, tipo, competencia);
-    if (problema) return setErro(problema);
-    const dados = new FormData();
-    dados.set("arquivo", arquivo!, arquivo!.name);
-    dados.set("tipo", tipo);
-    dados.set("competencia", competencia);
-    await executar(async () => {
-      await chamar(`/clientes/${clienteId}/documentos`, { method: "POST", body: dados });
-      setOk(`${arquivo!.name} enviado`);
-      formulario.reset();
-      aoEnviar();
-    });
-  }
-  return (
-    <form onSubmit={enviar} className="formulario painel" aria-label="Enviar arquivo" noValidate>
-      <label>
-        Arquivo
-        <input name="arquivo" type="file" required />
-      </label>
-      <label>
-        Tipo
-        <select name="tipo" defaultValue="" required>
-          <option value="" disabled>
-            Escolha
-          </option>
-          {Object.entries(TIPOS).map(([valor, nome]) => (
-            <option key={valor} value={valor}>
-              {nome}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Mês de referência
-        <input name="competencia" type="month" required />
-      </label>
-      {erro ? (
-        <p role="alert" className="campo-erro">
-          {erro}
-        </p>
-      ) : null}
-      {ok ? (
-        <p role="status" className="campo-ok">
-          {ok}
-        </p>
-      ) : null}
-      <Acoes>
-        <Botao type="submit" disabled={enviando}>
-          {enviando ? "Enviando…" : "Enviar arquivo"}
-        </Botao>
-      </Acoes>
-    </form>
-  );
-}
-
 export function ResultadoDaImportacao({ r }: { r: Relatorio }) {
+  const foraDaImportacao = [
+    ...r.invalidas.map((i, n) => ({ id: `r${n}`, nome: i.arquivo, recusado: true, motivo: i.motivo })),
+    ...r.duplicadas.map((d, n) => ({ id: `d${n}`, nome: d.arquivo, recusado: false, motivo: descricaoDaDuplicada(d) })),
+  ];
   return (
     <div role="status" className="resultado-importacao">
       <h3>{resumoDaImportacao(r)}</h3>
       {totalDeDivergencias(r) > 0 ? <p className="campo-erro">Há totais que não conferem. Veja os avisos abaixo.</p> : null}
-      {r.invalidas.length > 0 ? (
-        <section>
-          <h4>Arquivos recusados</h4>
-          <ul className="lista-simples">
-            {r.invalidas.map((i) => (
-              <li key={i.arquivo}>
-                <strong>{i.arquivo}</strong>: {i.motivo}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      {r.duplicadas.length > 0 ? (
-        <section>
-          <h4>Arquivos repetidos</h4>
-          <ul className="lista-simples">
-            {r.duplicadas.map((d) => (
-              <li key={d.arquivo}>
-                <strong>{d.arquivo}</strong>: {descricaoDaDuplicada(d)}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {foraDaImportacao.length > 0 ? (
+        <GradeDeArquivos
+          legenda="Arquivos que não entraram"
+          arquivos={foraDaImportacao}
+          chave={(a) => a.id}
+          colunas={[
+            { cabecalho: "Situação", celula: (a) => <Selo tom={a.recusado ? "revisar" : "antigo"}>{a.recusado ? "Recusado" : "Repetido"}</Selo> },
+            { cabecalho: "Motivo", celula: (a) => a.motivo },
+          ]}
+        />
       ) : null}
       {r.notas_importadas.some((n) => n.divergencias.length > 0) ? (
         <section>
@@ -197,46 +124,224 @@ export function ResultadoDaImportacao({ r }: { r: Relatorio }) {
   );
 }
 
-function FormularioImportacao({ clienteId, aoImportar }: { clienteId: string; aoImportar: () => void }) {
+function ResultadoDaLeitura({ r }: { r: ResultadoDoEnvio }) {
+  return (
+    <div role="status" className="resultado-importacao">
+      <h3>{resumoDoEnvio(r)}</h3>
+      {r.conferencias.length > 0 ? (
+        <ul className="lista-simples">
+          {r.conferencias.map((c) => (
+            <li key={c.id} className={c.ok ? "campo-ok" : "campo-erro"}>
+              <span className="so-leitor">{c.ok ? "Conferiu: " : "Não conferiu: "}</span>
+              {c.texto}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {r.erros.length > 0 ? (
+        <Tabela
+          legenda="Linhas com problema"
+          linhas={r.erros}
+          chave={(e) => `${e.linha}-${e.motivo}`}
+          colunas={[
+            { cabecalho: "Linha", numerica: true, celula: (e) => e.linha },
+            { cabecalho: "O que corrigir", celula: (e) => e.motivo },
+          ]}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** XML e SPED são lidos pelo app (vários de uma vez, o mês vem do arquivo); os demais só são guardados. */
+const LIDOS = "notas";
+const TIPOS_DE_ENVIO: [string, string][] = [[LIDOS, "Notas (XML) ou SPED"], ...Object.entries(TIPOS).filter(([valor]) => valor !== "xml" && valor !== "sped")];
+
+function FormularioEnvio({ clienteId, aoEnviar }: { clienteId: string; aoEnviar: () => void }) {
   const { erro, setErro, enviando, executar } = useEnvio();
+  const [tipo, setTipo] = useState("");
+  const [ok, setOk] = useState<string | null>(null);
   const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
+  const [leitura, setLeitura] = useState<ResultadoDoEnvio | null>(null);
+  const emLote = tipo === LIDOS;
+  const doDominio = RELATORIOS_DO_DOMINIO.includes(tipo);
+
+  function escolherTipo(novo: string) {
+    setTipo(novo);
+    setErro(null);
+    setOk(null);
+    setRelatorio(null);
+    setLeitura(null);
+  }
+
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formulario = e.currentTarget;
-    const arquivos = campoDeArquivo(formulario, "arquivos").filter((a) => a.size > 0);
-    const problema = erroDaImportacao(arquivos);
+    if (!tipo) return setErro("Escolha o tipo do arquivo");
+    const campo = formulario.elements.namedItem("arquivo") as HTMLInputElement;
+    const arquivos = [...(campo.files ?? [])].filter((a) => a.size > 0);
+    const competencia = emLote ? "" : (formulario.elements.namedItem("competencia") as HTMLInputElement).value;
+    const problema = emLote ? erroDaImportacao(arquivos) : erroDoEnvio(arquivos[0] ?? null, tipo, competencia);
     if (problema) return setErro(problema);
     const corpo = new FormData();
-    for (const a of arquivos) corpo.append("arquivos", a, a.name);
+    if (emLote) {
+      for (const a of arquivos) corpo.append("arquivos", a, a.name);
+    } else {
+      corpo.set("arquivo", arquivos[0]!, arquivos[0]!.name);
+      corpo.set("tipo", tipo);
+      corpo.set("competencia", competencia);
+    }
+    setOk(null);
     setRelatorio(null);
+    setLeitura(null);
     await executar(async () => {
-      const r = await chamar(`/clientes/${clienteId}/importacao`, { method: "POST", body: corpo });
-      setRelatorio((await r.json()) as Relatorio);
-      formulario.reset();
-      aoImportar();
+      const rota = emLote ? "importacao" : doDominio ? "dominio" : "documentos";
+      const r = await chamar(`/clientes/${clienteId}/${rota}`, { method: "POST", body: corpo });
+      if (emLote) setRelatorio((await r.json()) as Relatorio);
+      else if (doDominio) setLeitura((await r.json()) as ResultadoDoEnvio);
+      else setOk(`${arquivos[0]!.name} enviado`);
+      campo.value = "";
+      aoEnviar();
     });
   }
+
   return (
-    <div className="formulario painel" style={{ maxWidth: 720 }}>
-      <form onSubmit={enviar} aria-label="Importar notas e SPED" className="formulario" noValidate>
+    <div className="formulario" style={{ maxWidth: "none" }}>
+      <form onSubmit={enviar} aria-label="Enviar arquivos" className="formulario" noValidate>
         <label>
-          Arquivos (XML das notas, SPED .txt ou ZIP)
-          <input name="arquivos" type="file" multiple required accept=".xml,.txt,.zip" />
+          Tipo de arquivo
+          <select name="tipo" value={tipo} onChange={(e) => escolherTipo(e.target.value)} required>
+            <option value="" disabled>
+              Escolha
+            </option>
+            {TIPOS_DE_ENVIO.map(([valor, nome]) => (
+              <option key={valor} value={valor}>
+                {nome}
+              </option>
+            ))}
+          </select>
         </label>
-        <p className="dica">As notas precisam ser deste cliente: o CNPJ dele deve ser o emitente ou o destinatário. Nota já importada não é gravada de novo.</p>
+        {tipo ? (
+          <>
+            <label key={emLote ? "lote" : "um"}>
+              {emLote ? "Arquivos (XML, SPED .txt ou ZIP)" : "Arquivo"}
+              <input name="arquivo" type="file" required multiple={emLote} accept={emLote ? ".xml,.txt,.zip" : doDominio ? ".xls,.xlsx,.txt,.csv,.pdf" : undefined} />
+            </label>
+            {emLote ? (
+              <p className="dica">O mês vem de dentro dos arquivos. As notas precisam ter o CNPJ deste cliente, e nota já importada não é gravada de novo.</p>
+            ) : (
+              <label>
+                Mês de referência
+                <input name="competencia" type="month" required />
+              </label>
+            )}
+            {doDominio ? (
+              <>
+                <p className="dica">O arquivo só é guardado se a empresa e o mês conferirem e, no balancete e no razão, débito bater com crédito. {AVISO_DE_ACESSO}</p>
+                <details>
+                  <summary>Como salvar no Domínio</summary>
+                  <ul className="lista-simples">
+                    {COMO_SALVAR.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                </details>
+              </>
+            ) : null}
+          </>
+        ) : null}
         {erro ? (
           <p role="alert" className="campo-erro">
             {erro}
           </p>
         ) : null}
+        {ok ? (
+          <p role="status" className="campo-ok">
+            {ok}
+          </p>
+        ) : null}
         <Acoes>
           <Botao type="submit" disabled={enviando}>
-            {enviando ? "Importando…" : "Importar arquivos"}
+            {enviando ? "Enviando…" : "Enviar"}
           </Botao>
         </Acoes>
       </form>
       {relatorio ? <ResultadoDaImportacao r={relatorio} /> : null}
+      {leitura ? <ResultadoDaLeitura r={leitura} /> : null}
     </div>
+  );
+}
+
+/** Botão que abre o envio num diálogo. Fechar descarta o resultado; o arquivo enviado continua na grade. */
+function EnviarArquivos({ clienteId, aoEnviar }: { clienteId: string; aoEnviar: () => void }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Botao>Enviar arquivos</Botao>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle>Enviar arquivos</DialogTitle>
+        <FormularioEnvio clienteId={clienteId} aoEnviar={aoEnviar} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function WorkflowsDoCliente({ clienteId }: { clienteId: string }) {
+  const lista = useDados<Listagem>("/workflows");
+  const { erro, setErro, enviando, comecar } = useComecarWorkflow();
+  const [escolhido, setEscolhido] = useState("");
+  if (lista.estado === "carregando") return <Carregando texto="Carregando os workflows" />;
+  if (lista.estado === "erro") return <Erro titulo="Não foi possível carregar os workflows" detalhe={lista.mensagem} />;
+  const deste = lista.dados.andamentos.filter((a) => a.cliente_id === clienteId);
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!escolhido) return setErro("Escolha o workflow");
+    void comecar(escolhido, clienteId);
+  }
+  return (
+    <>
+      {deste.length === 0 ? (
+        <p className="nota">Nenhum workflow deste cliente ainda.</p>
+      ) : (
+        <Tabela
+          legenda="Workflows do cliente"
+          linhas={deste}
+          chave={(a) => a.id}
+          colunas={[
+            { cabecalho: "Workflow", celula: (a) => <Link to={`/workflows/${a.id}`}>{a.titulo}</Link> },
+            { cabecalho: "Etapa", celula: (a) => `${a.etapa_atual} de 4: ${a.etapa_titulo}` },
+            { cabecalho: "Situação", celula: (a) => <Selo tom={SITUACOES[a.situacao].tom}>{SITUACOES[a.situacao].rotulo}</Selo> },
+            { cabecalho: "Salvo em", celula: (a) => dataPorExtenso(a.atualizado_em) },
+          ]}
+        />
+      )}
+      <form onSubmit={enviar} aria-label="Começar um workflow" className="busca" noValidate>
+        <label>
+          Novo workflow
+          <select value={escolhido} onChange={(e) => setEscolhido(e.target.value)}>
+            <option value="" disabled>
+              Escolha
+            </option>
+            {lista.dados.catalogo
+              .filter((w) => w.por_cliente)
+              .map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.titulo}
+                </option>
+              ))}
+          </select>
+        </label>
+        <Botao type="submit" disabled={enviando}>
+          {enviando ? "Abrindo…" : "Começar"}
+        </Botao>
+      </form>
+      {erro ? (
+        <p role="alert" className="campo-erro">
+          {erro}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -246,7 +351,6 @@ export function Cliente() {
   const valido = UUID.test(id);
   const cliente = useDados<ClienteTipo>(valido ? `/clientes/${id}` : "/clientes/invalido", versao);
   const arquivos = useDados<GrupoDeDocumentos[]>(`/clientes/${id}/documentos`, versao);
-  const notas = useDados<NotaListada[]>(`/clientes/${id}/notas`, versao);
   const atualizar = () => setVersao((v) => v + 1);
 
   if (!valido || (cliente.estado === "erro" && cliente.status === 404)) {
@@ -281,7 +385,6 @@ export function Cliente() {
     );
   }
   const c = cliente.dados;
-  const lista = notas.estado === "pronto" ? notas.dados : [];
   return (
     <>
       <title>{`${c.nome} · Agentico`}</title>
@@ -305,9 +408,9 @@ export function Cliente() {
             <div><dt>XML das notas</dt><dd><Selo tom={c.tem_xml ? "ok" : "revisar"}>{situacao(c.tem_xml)}</Selo></dd></div>
             <div><dt>Próximo passo</dt><dd>{c.proximo_passo}</dd></div>
           </dl>
-          <div className="grupo">
-            <BotaoLink href={`/clientes/${id}?aba=enviar`}>Enviar arquivos</BotaoLink>
-          </div>
+        </Secao>
+        <Secao titulo="Workflows">
+          <WorkflowsDoCliente clienteId={id} />
         </Secao>
                 </>
               ),
@@ -317,7 +420,10 @@ export function Cliente() {
               rotulo: "Arquivos",
               conteudo: (
                 <>
-        <Secao titulo="Arquivos por período">
+        <Secao titulo="Arquivos">
+          <div className="grupo">
+            <EnviarArquivos clienteId={id} aoEnviar={atualizar} />
+          </div>
           {arquivos.estado === "carregando" ? (
             <Carregando texto="Carregando os arquivos" />
           ) : arquivos.estado === "erro" ? (
@@ -327,65 +433,18 @@ export function Cliente() {
               <p className="nota">Envie o balancete e os XML das notas para a análise começar.</p>
             </Vazio>
           ) : (
-            arquivos.dados.map((g) => (
-              <div key={g.competencia} className="periodo">
-                <h3>{nomeDoPeriodo(g.competencia)}</h3>
-                <ul className="linhas">
-                  {g.documentos.map((d) => (
-                    <li key={d.id}>
-                      <a href={`/api/clientes/${id}/documentos/${d.id}/arquivo`}>{d.nome}</a> · {TIPOS[d.tipo] ?? d.tipo} · {tamanhoLegivel(d.tamanho_bytes)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))
+            <GradeDeArquivos
+              legenda="Arquivos do cliente"
+              arquivos={arquivos.dados.flatMap((g) => g.documentos.map((d) => ({ ...d, competencia: g.competencia })))}
+              chave={(d) => d.id}
+              href={(d) => `/api/clientes/${id}/documentos/${d.id}/arquivo`}
+              colunas={[
+                { cabecalho: "Tipo", celula: (d) => <Selo tom="antigo">{TIPOS[d.tipo] ?? d.tipo}</Selo> },
+                { cabecalho: "Mês", celula: (d) => nomeDoPeriodo(d.competencia) },
+                { cabecalho: "Tamanho", numerica: true, celula: (d) => tamanhoLegivel(d.tamanho_bytes) },
+              ]}
+            />
           )}
-        </Secao>
-                </>
-              ),
-            },
-            {
-              id: "notas",
-              rotulo: "Notas fiscais",
-              conteudo: (
-                <>
-        <Secao titulo="Notas fiscais importadas">
-          {notas.estado === "erro" ? (
-            <Erro titulo="Não foi possível listar as notas" detalhe={notas.mensagem} />
-          ) : lista.length === 0 ? (
-            <p className="nota">{notas.estado === "carregando" ? "Carregando as notas…" : "Nenhuma nota importada ainda. Envie os XML na aba Enviar arquivos."}</p>
-          ) : (
-            <>
-              <p className="nota">
-                {lista.length} {lista.length === 1 ? "nota" : "notas"}, {lista.reduce((n, x) => n + x.itens, 0)} itens
-                {lista.some((n) => n.divergencias > 0) ? `, ${lista.filter((n) => n.divergencias > 0).length} com totais que não conferem` : ""}.
-              </p>
-              <ul className="linhas">
-                {lista.slice(0, 20).map((n) => (
-                  <li key={n.id}>
-                    Nota {n.numero} · {dataPorExtenso(n.emissao)} · {n.itens} {n.itens === 1 ? "item" : "itens"}
-                    {n.situacao !== "autorizada" ? ` · ${n.situacao.replace("_", " ")}` : ""}
-                    {n.divergencias > 0 ? " · totais não conferem" : ""}
-                  </li>
-                ))}
-              </ul>
-              {lista.length > 20 ? <p className="nota">Mostrando as 20 primeiras.</p> : null}
-            </>
-          )}
-        </Secao>
-                </>
-              ),
-            },
-            {
-              id: "enviar",
-              rotulo: "Enviar arquivos",
-              conteudo: (
-                <>
-        <Secao titulo="Importar notas e SPED">
-          <FormularioImportacao clienteId={id} aoImportar={atualizar} />
-        </Secao>
-        <Secao titulo="Enviar arquivo">
-          <FormularioEnvio clienteId={id} aoEnviar={atualizar} />
         </Secao>
                 </>
               ),

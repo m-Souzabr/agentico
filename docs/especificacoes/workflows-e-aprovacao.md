@@ -1,6 +1,6 @@
 # Especificação: base dos workflows e aprovação do contador
 
-**Issue:** #34 (base dos cinco workflows) e #33 (etapa de aprovação do contador)
+**Issue:** #34 (base dos quatro workflows) e #33 (etapa de aprovação do contador)
 **Responsável:** agente programador · **Revisão:** agente revisor
 
 ## Problema
@@ -8,10 +8,9 @@ O contador não tem como acompanhar um trabalho do agente do começo ao fim, par
 e saber que nada saiu sem a sua aprovação.
 
 ## Comportamento esperado
-- A página **Workflows** mostra os cinco workflows (diagnóstico da carteira, simulação, revisão das notas,
+- A página **Workflows** mostra os quatro workflows (simulação, revisão das notas,
   conferência de CBS e IBS, plano de ação) e o que está em andamento, para retomar.
 - Cada workflow tem **4 etapas**: 1 e 2 são do agente, 3 é a conferência do contador, 4 é a aprovação.
-  O diagnóstico (#36) tem as suas: Clientes, Completar, Impacto e Prioridades. Ver `diagnostico-da-carteira.md`.
 - O agente **só pergunta o que não achou** nos arquivos e no cadastro do cliente.
 - Etapa do agente roda **em segundo plano**. O estado fica no banco: se o servidor reiniciar, a etapa
   é retomada quando o escritório abre o app. Dá para sair da página sem perder nada.

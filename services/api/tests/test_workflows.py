@@ -102,10 +102,9 @@ def test_exige_login(amb: Ambiente) -> None:
     assert amb.http.post("/workflows", json={}).status_code in (401, 403)
 
 
-def test_lista_os_cinco_workflows_e_o_que_esta_em_andamento(cena: Cena) -> None:
+def test_lista_os_quatro_workflows_e_o_que_esta_em_andamento(cena: Cena) -> None:
     r = cena.amb.http.get("/workflows", headers=cena.joao).json()
     assert [w["id"] for w in r["catalogo"]] == [
-        "diagnostico",
         "simulacao",
         "revisao_notas",
         "conferencia",

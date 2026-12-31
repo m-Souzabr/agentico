@@ -15,7 +15,6 @@ export const gruposMenu: readonly GrupoMenu[] = [
     itens: [
       { rotulo: "Clientes", href: "/clientes", icone: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" },
       { rotulo: "Importar do Domínio", href: "/clientes/importar", icone: "M12 3v12M7 10l5 5 5-5M4 20h16" },
-      { rotulo: "Relatórios mensais", href: "/dominio", icone: "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5" },
     ],
   },
   {

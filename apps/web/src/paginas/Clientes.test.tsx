@@ -21,7 +21,7 @@ beforeEach(() => {
     "GET /api/clientes": { corpo: [CLIENTE] },
     [`GET /api/clientes/${ID}`]: { corpo: CLIENTE },
     [`GET /api/clientes/${ID}/documentos`]: { corpo: [{ competencia: "2027-03-01", documentos: [{ id: "d1", nome: "balancete.xlsx", tipo: "balancete", tamanho_bytes: 2048 }] }] },
-    [`GET /api/clientes/${ID}/notas`]: { corpo: [] },
+    "GET /api/workflows": { corpo: { catalogo: [{ id: "simulacao", titulo: "Simulação do cliente", descricao: "", por_cliente: true, etapas: [] }], andamentos: [] } },
   };
   pedidos = [];
   document.cookie = "csrftoken=token-de-teste";
@@ -36,6 +36,10 @@ beforeEach(() => {
 
 const abrir = (caminho: string) => render(<MemoryRouter initialEntries={[caminho]}><App /></MemoryRouter>);
 const irParaAba = async (nome: string) => fireEvent.click(await screen.findByRole("tab", { name: nome }));
+const abrirEnvio = async () => {
+  await irParaAba("Arquivos");
+  fireEvent.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Enviar arquivos" }));
+};
 const comTamanho = (bytes: number) => Object.defineProperty(new File(["x"], "a.xml"), "size", { value: bytes });
 
 describe("validação dos formulários", () => {
@@ -117,14 +121,26 @@ describe("página Clientes", () => {
 });
 
 describe("página do cliente", () => {
-  it("mostra situação, arquivos (com baixar pela API) e notas", async () => {
+  it("mostra situação e arquivos (com baixar pela API), sem aba de notas", async () => {
     abrir(`/clientes/${ID}`);
     expect(await screen.findByRole("heading", { level: 1, name: "Serra Fina" })).toBeTruthy();
     await irParaAba("Arquivos");
     const baixar = await screen.findByRole("link", { name: "balancete.xlsx" });
     expect(baixar.getAttribute("href")).toBe(`/api/clientes/${ID}/documentos/d1/arquivo`);
     expect(screen.getByText("Próximo passo").nextElementSibling?.textContent).toBe("Enviar os XML das notas");
-    expect(await screen.findByText(/Nenhuma nota importada/)).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: /Notas|Enviar/ })).toBeNull();
+  });
+
+  it("no resumo, lista só os workflows do cliente e começa um novo", async () => {
+    const andamento = (id: string, cliente: string, titulo: string) => ({ id, workflow: "simulacao", titulo, cliente_id: cliente, cliente_nome: "x", estado: "aprovado", situacao: "aprovado", etapa_atual: 4, etapa_titulo: "Aprovar", atualizado_em: "2026-12-30T12:00:00Z" });
+    rotas["GET /api/workflows"] = { corpo: { catalogo: [{ id: "simulacao", titulo: "Simulação do cliente", descricao: "", por_cliente: true, etapas: [] }], andamentos: [andamento("w1", ID, "Deste"), andamento("w2", "outro", "De outro")] } };
+    rotas["POST /api/workflows"] = { status: 201, corpo: { id: "w3" } };
+    abrir(`/clientes/${ID}`);
+    expect((await screen.findByRole("link", { name: "Deste" })).getAttribute("href")).toBe("/workflows/w1");
+    expect(screen.queryByRole("link", { name: "De outro" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Novo workflow"), { target: { value: "simulacao" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Começar" })));
+    expect(pedidos.find((p) => p.rota === "POST /api/workflows")?.corpo).toEqual({ workflow: "simulacao", cliente_id: ID });
   });
 
   it("cliente que não existe (ou é de outro escritório) mostra que não existe", async () => {
@@ -140,17 +156,38 @@ describe("página do cliente", () => {
   it("envia o arquivo com CSRF e atualiza a lista", async () => {
     rotas[`POST /api/clientes/${ID}/documentos`] = { status: 201, corpo: {} };
     abrir(`/clientes/${ID}`);
-    await irParaAba("Enviar arquivos");
-    const formulario = screen.getByRole("form", { name: "Enviar arquivo" });
+    await abrirEnvio();
+    const formulario = screen.getByRole("form", { name: "Enviar arquivos" });
+    fireEvent.change(screen.getByLabelText("Tipo de arquivo"), { target: { value: "outro" } });
     fireEvent.change(formulario.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [new File(["x"], "razao.xlsx")] } });
-    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "razao" } });
     fireEvent.change(screen.getByLabelText("Mês de referência"), { target: { value: "2027-03" } });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Enviar arquivo" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Enviar" })));
     expect((await screen.findByRole("status")).textContent).toContain("razao.xlsx enviado");
     const envio = pedidos.find((p) => p.rota === `POST /api/clientes/${ID}/documentos`)!;
     expect(envio.csrf).toBe("token-de-teste");
     expect(envio.corpo).toMatchObject({ arquivo: true, tipo: true, competencia: true });
     await waitFor(() => expect(pedidos.filter((p) => p.rota === `GET /api/clientes/${ID}/documentos`).length).toBe(2));
+  });
+
+  it("razão vai para a leitura conferida e explica o erro por linha", async () => {
+    rotas[`POST /api/clientes/${ID}/dominio`] = {
+      corpo: {
+        arquivo: "razao.xlsx", tipo: "razao", lido: false, motivo: "O arquivo não foi guardado",
+        conferencias: [{ id: "partidas", ok: false, texto: "Débito é diferente de crédito" }],
+        erros: [{ linha: 7, motivo: "Valor inválido na conta 1.1" }],
+      },
+    };
+    abrir(`/clientes/${ID}`);
+    await abrirEnvio();
+    const formulario = screen.getByRole("form", { name: "Enviar arquivos" });
+    fireEvent.change(screen.getByLabelText("Tipo de arquivo"), { target: { value: "razao" } });
+    fireEvent.change(formulario.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [new File(["x"], "razao.xlsx")] } });
+    fireEvent.change(screen.getByLabelText("Mês de referência"), { target: { value: "2027-03" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Enviar" })));
+    expect(await screen.findByText("razao.xlsx: não foi lido. O arquivo não foi guardado")).toBeTruthy();
+    expect(screen.getByText("Débito é diferente de crédito")).toBeTruthy();
+    expect(screen.getByText("Valor inválido na conta 1.1")).toBeTruthy();
+    expect(pedidos.find((p) => p.rota === `POST /api/clientes/${ID}/dominio`)!.corpo).toMatchObject({ arquivo: true, tipo: true, competencia: true });
   });
 
   it("importação mostra o relatório, inclusive o que foi recusado", async () => {
@@ -161,10 +198,11 @@ describe("página do cliente", () => {
       },
     };
     abrir(`/clientes/${ID}`);
-    await irParaAba("Enviar arquivos");
-    const formulario = screen.getByRole("form", { name: "Importar notas e SPED" });
+    await abrirEnvio();
+    const formulario = screen.getByRole("form", { name: "Enviar arquivos" });
+    fireEvent.change(screen.getByLabelText("Tipo de arquivo"), { target: { value: "notas" } });
     fireEvent.change(formulario.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [new File(["<x/>"], "a.xml")] } });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Importar arquivos" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Enviar" })));
     expect(await screen.findByText("1 nota importada, 1 arquivo recusado")).toBeTruthy();
     expect(screen.getByText(/CNPJ de outro cliente/)).toBeTruthy();
     expect(screen.getByText(/total diferente/)).toBeTruthy();
@@ -173,10 +211,11 @@ describe("página do cliente", () => {
   it("falha na importação aparece como erro, sem relatório", async () => {
     rotas[`POST /api/clientes/${ID}/importacao`] = { status: 413, corpo: { detail: "Arquivos grandes demais" } };
     abrir(`/clientes/${ID}`);
-    await irParaAba("Enviar arquivos");
-    const formulario = screen.getByRole("form", { name: "Importar notas e SPED" });
+    await abrirEnvio();
+    const formulario = screen.getByRole("form", { name: "Enviar arquivos" });
+    fireEvent.change(screen.getByLabelText("Tipo de arquivo"), { target: { value: "notas" } });
     fireEvent.change(formulario.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [new File(["<x/>"], "a.xml")] } });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Importar arquivos" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Enviar" })));
     expect((await screen.findByRole("alert")).textContent).toContain("Arquivos grandes demais");
   });
 });

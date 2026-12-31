@@ -23,7 +23,6 @@ import {
   type EtapaDoAndamento,
   type PerguntaDoAndamento,
 } from "@/lib/workflows";
-import { Diagnostico } from "./Diagnostico";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -365,6 +364,5 @@ export function Workflow() {
       </>
     );
   }
-  const Conteudo = consulta.dados.workflow === "diagnostico" ? Diagnostico : Tela;
-  return <Conteudo key={consulta.dados.id} a={consulta.dados} recarregar={recarregar} />;
+  return <Tela key={consulta.dados.id} a={consulta.dados} recarregar={recarregar} />;
 }

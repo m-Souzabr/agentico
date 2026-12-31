@@ -6,7 +6,6 @@ import { SessaoProvider, useSessao } from "@/lib/sessao";
 import { Carteira } from "@/paginas/Carteira";
 import { Cliente } from "@/paginas/Cliente";
 import { Clientes } from "@/paginas/Clientes";
-import { Dominio } from "@/paginas/Dominio";
 import { Guia } from "@/paginas/Guia";
 import { ImportarClientes } from "@/paginas/ImportarClientes";
 import { ImportarRegras } from "@/paginas/ImportarRegras";
@@ -70,7 +69,6 @@ export function App() {
           <Route path="/regras/importar" element={<ImportarRegras />} />
           <Route path="/pareceres" element={<Pareceres />} />
           <Route path="/pareceres/:id" element={<Parecer />} />
-          <Route path="/dominio" element={<Dominio />} />
           <Route path="/design" element={<Guia />} />
           <Route path="*" element={<NaoEncontrada />} />
         </Route>

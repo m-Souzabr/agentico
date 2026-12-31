@@ -29,8 +29,8 @@ describe("contraste", () => {
 
 describe("menu", () => {
   it("agrupa as páginas por tarefa, sem endereço repetido", () => {
-    expect(itensMenu.map((i) => i.rotulo)).toEqual(["Carteira", "Notícias", "Clientes", "Importar do Domínio", "Relatórios mensais", "Workflows", "Pareceres"]);
-    expect(new Set(itensMenu.map((i) => i.href)).size).toBe(7);
+    expect(itensMenu.map((i) => i.rotulo)).toEqual(["Carteira", "Notícias", "Clientes", "Importar do Domínio", "Workflows", "Pareceres"]);
+    expect(new Set(itensMenu.map((i) => i.href)).size).toBe(6);
   });
 
   it("destaca a página atual, inclusive em subpáginas", () => {

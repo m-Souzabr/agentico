@@ -32,14 +32,13 @@ Cada página tem uma trilha (`Trilha`), as informações são separadas em abas 
 fluxos em etapas usam o passo a passo (`Passos`).
 Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.
 
-### Página Domínio
-`/dominio` recebe os relatórios que o contador salva no Domínio (balancete, razão e plano de contas, em Excel ou
-texto). O app não entra no Domínio nem guarda a senha: a troca é por arquivo. `leitores.dominio` lê o arquivo,
-e `api.dominio` confere empresa (CNPJ do cliente), período, débito igual a crédito e cada linha; só o arquivo que
-passa em tudo entra na pasta do cliente, e os erros vêm explicados por linha. O balancete em Excel
-(.xls ou .xlsx) usa o leitor conferido com arquivos reais. **No razão e no plano de contas o leiaute é suposto**: ao
-chegar um arquivo real, ajuste os sinônimos em `leitores/dominio.py`.
-Em PDF, só o balancete é lido.
+### Relatórios do Domínio
+Balancete, razão e plano de contas são enviados na página do cliente, aba "Arquivos", botão "Enviar arquivos". O app não entra no
+Domínio nem guarda a senha: a troca é por arquivo. `leitores.dominio` lê o arquivo, e `api.dominio` confere
+empresa (CNPJ do cliente), período, débito igual a crédito e cada linha; só o arquivo que passa em tudo entra na
+pasta do cliente, e os erros vêm explicados por linha. O balancete em Excel (.xls ou .xlsx) usa o leitor conferido
+com arquivos reais. **No razão e no plano de contas o leiaute é suposto**: ao chegar um arquivo real, ajuste os
+sinônimos em `leitores/dominio.py`. Em PDF, só o balancete é lido.
 
 ### Página Notícias
 `/noticias` mostra as notícias da reforma da Receita Federal, a única fonte, como foram publicadas (a licença CC BY-ND 3.0

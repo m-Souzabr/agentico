@@ -3,7 +3,6 @@
 Operações já disponíveis (cada uma cresce conforme os casos de referência chegam):
     `simples.das`         RBT12, receita do mês, anexo -> faixa, alíquota efetiva e DAS
     `regular.apuracao`    vendas e compras com crédito -> IBS e CBS a recolher
-    `diagnostico.*`       estimativas do semestre para ordenar a carteira (ver diagnostico.py)
 Ainda não existe, de propósito: a comparação dentro e fora do DAS. Ela depende das regras dos
 casos 25 a 30 (#9) e do formato dos casos de Marcio.
 """
@@ -16,7 +15,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from calculo import diagnostico, regular, simples
+from calculo import regular, simples
 from calculo.memoria import Memoria
 from calculo.regras import Regra, Regras
 
@@ -77,31 +76,9 @@ def _regular(regras: Regras, e: Mapping[str, Any], mem: Memoria) -> dict[str, De
     return saidas
 
 
-def _regime_normal(regras: Regras, e: Mapping[str, Any], mem: Memoria) -> dict[str, Decimal]:
-    regime = str(e.get("regime", ""))
-    if regime not in ("presumido", "real"):
-        raise EntradaInvalida("regime: use presumido ou real")
-    return diagnostico.regime_normal(
-        regras, regime, _dinheiro(e, "receita_media"), _dinheiro(e, "compras_media"),
-        _data(e, "fato_gerador_atual"), _data(e), mem,
-    )  # fmt: skip
-
-
-def _simples_fora(regras: Regras, e: Mapping[str, Any], mem: Memoria) -> dict[str, Decimal]:
-    parte = _dinheiro(e, "parte_empresas")
-    if not 0 <= parte <= 1:
-        raise EntradaInvalida("parte_empresas: use um número de 0 a 1")
-    return diagnostico.simples(
-        regras, _dinheiro(e, "receita_media"), _dinheiro(e, "compras_media"),
-        _dinheiro(e, "pis_cofins_no_das"), parte, _data(e), mem,
-    )  # fmt: skip
-
-
 OPERACOES: dict[str, Callable[[Regras, Mapping[str, Any], Memoria], dict[str, Decimal]]] = {
     "simples.das": _das,
     "regular.apuracao": _regular,
-    "diagnostico.regime_normal": _regime_normal,
-    "diagnostico.simples": _simples_fora,
 }
 
 

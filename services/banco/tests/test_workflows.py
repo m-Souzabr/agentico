@@ -109,9 +109,8 @@ def _pronto_para_aprovar(con: psycopg.Connection, c: Cenario) -> UUID:
 # Catálogo e começo ------------------------------------------------------------------------------
 
 
-def test_cinco_workflows_de_quatro_etapas_e_a_ultima_e_a_aprovacao() -> None:
+def test_quatro_workflows_de_quatro_etapas_e_a_ultima_e_a_aprovacao() -> None:
     assert list(wf.CATALOGO) == [
-        "diagnostico",
         "simulacao",
         "revisao_notas",
         "conferencia",
@@ -120,8 +119,7 @@ def test_cinco_workflows_de_quatro_etapas_e_a_ultima_e_a_aprovacao() -> None:
     for d in wf.CATALOGO.values():
         assert [e.numero for e in d.etapas] == [1, 2, 3, 4]
         assert d.etapas[3].aprovacao and d.etapas[3].quem == "contador"
-        meio = ["contador", "agente"] if d.id == "diagnostico" else ["agente", "contador"]
-        assert [e.quem for e in d.etapas[:3]] == ["agente", *meio]  # cada etapa diz quem
+        assert [e.quem for e in d.etapas[:3]] == ["agente", "agente", "contador"]
 
 
 def test_comeca_com_quatro_etapas_pendentes_e_retoma_o_que_ja_esta_aberto(
@@ -133,8 +131,6 @@ def test_comeca_com_quatro_etapas_pendentes_e_retoma_o_que_ja_esta_aberto(
     assert (id2, novo2) == (id1, False)  # retomar, não começar outro
     outro, _ = wf.iniciar(conexao, c.junior, "simulacao", c.cliente_sem_regime)
     assert outro != id1
-    carteira, _ = wf.iniciar(conexao, c.junior, "diagnostico", None)
-    assert wf.obter(conexao, c.junior, carteira).andamento.cliente_id is None
 
 
 def test_pede_cliente_quando_o_workflow_e_por_cliente_e_recusa_cliente_alheio(

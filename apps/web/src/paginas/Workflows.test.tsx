@@ -8,9 +8,9 @@ const CONTADORA = { id: "1", nome: "Marcia", email: "m@x.com", papel: "contador_
 const JUNIOR = { ...CONTADORA, nome: "Joao", papel: "usuario" };
 const ID = "55555555-5555-4555-8555-555555555555";
 const CLIENTE = { id: "33333333-3333-4333-8333-333333333333", nome: "Padaria", cnpj: "11222333000181", regime: "simples", n_documentos: 0, ultima_competencia: null, tem_balancete: false, tem_xml: false, dados_faltando: true, proximo_passo: "Enviar o balancete" };
-const CATALOGO = ["diagnostico", "simulacao", "revisao_notas", "conferencia", "plano_acao"].map((id, i) => ({
-  id, titulo: ["Diagnóstico da carteira", "Simulação do cliente", "Revisão das notas", "Conferência de CBS e IBS", "Plano de ação do cliente"][i]!,
-  descricao: "Descrição.", por_cliente: id !== "diagnostico",
+const CATALOGO = ["simulacao", "revisao_notas", "conferencia", "plano_acao"].map((id, i) => ({
+  id, titulo: ["Simulação do cliente", "Revisão das notas", "Conferência de CBS e IBS", "Plano de ação do cliente"][i]!,
+  descricao: "Descrição.", por_cliente: true,
   etapas: [
     { numero: 1, titulo: "Reunir os dados", quem: "agente" }, { numero: 2, titulo: "Analisar", quem: "agente" },
     { numero: 3, titulo: "Conferir", quem: "contador" }, { numero: 4, titulo: "Aprovar", quem: "contador" },
@@ -91,7 +91,7 @@ describe("página Workflows", () => {
     expect(retomar.getAttribute("href")).toBe(`/workflows/${ID}`);
     expect(screen.getByText("2 de 4: Analisar")).toBeTruthy();
     await irParaAba(/^Começar/);
-    expect(screen.getAllByRole("button", { name: /^Começar/ })).toHaveLength(5);
+    expect(screen.getAllByRole("button", { name: /^Começar/ })).toHaveLength(4);
     const cartao = screen.getByRole("form", { name: "Conferência de CBS e IBS" });
     expect(within(cartao).getAllByRole("listitem")).toHaveLength(4);
     expect(within(cartao).getAllByText("(contador)", { exact: false })).toHaveLength(2); // quem faz cada etapa
@@ -113,16 +113,6 @@ describe("página Workflows", () => {
     await act(async () => fireEvent.click(within(cartao).getByRole("button", { name: /Começar/ })));
     expect(await screen.findByRole("heading", { level: 1, name: "Simulação do cliente" })).toBeTruthy();
     expect(pedidos.find((p) => p.rota === "POST /api/workflows")).toMatchObject({ csrf: "token-de-teste", corpo: { workflow: "simulacao", cliente_id: CLIENTE.id } });
-  });
-
-  it("o diagnóstico da carteira não pede cliente", async () => {
-    rotas["POST /api/workflows"] = { status: 201, corpo: { id: ID, novo: true } };
-    abrir("/workflows");
-    const cartao = await screen.findByRole("form", { name: "Diagnóstico da carteira" });
-    expect(within(cartao).queryByLabelText("Cliente")).toBeNull();
-    await act(async () => fireEvent.click(within(cartao).getByRole("button", { name: /Começar/ })));
-    await screen.findByRole("heading", { level: 1 });
-    expect(pedidos.find((p) => p.rota === "POST /api/workflows")?.corpo).toEqual({ workflow: "diagnostico", cliente_id: null });
   });
 
   it("erro do servidor ao começar aparece no cartão", async () => {
