@@ -123,6 +123,9 @@ Arquivos vão para `AGENTICO_ARQUIVOS_DIR` (ou S3, com `AGENTICO_S3_BUCKET`).
 A página Pareceres lista os artefatos aprovados (os que pedem revisão primeiro), com busca, versão visual lida do próprio .md aprovado (sem recalcular nada) e download do arquivo.
 A Carteira ainda não mostra impacto em reais: isso depende do motor de cálculo e das regras conferidas pelo contador.
 
+Em Clientes, "Importar do Domínio" traz a relação de empresas, os balancetes e o extrato do PGDAS-D, confere e adiciona
+os clientes escolhidos. Detalhes em `docs/especificacoes/importar-do-dominio.md`.
+
 ### Leitores de arquivos fiscais
 `services/leitores` lê XML de NF-e/NFC-e (com CST, cClassTrib e NCM por item, e o grupo IBS/CBS da reforma) e a
 EFD ICMS/IPI (SPED), em lote ou ZIP, apontando arquivo inválido ou duplicado e conferindo os totais.

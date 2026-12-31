@@ -4,7 +4,7 @@ import { contarFaltando, nomeDoPeriodo, resumoDaCarteira, tamanhoLegivel, type C
 
 const cli = (o: Partial<Cliente> = {}): Cliente => ({
   id: "1", nome: "A", cnpj: null, regime: null, n_documentos: 0, ultima_competencia: null,
-  tem_balancete: false, tem_xml: false, dados_faltando: true, proximo_passo: "Enviar o balancete", ...o,
+  tem_balancete: false, tem_xml: false, dados_faltando: true, sem_estimativa: true, proximo_passo: "Enviar o balancete", ...o,
 });
 
 describe("CNPJ (mesmos casos do servidor)", () => {

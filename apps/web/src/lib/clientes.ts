@@ -8,6 +8,7 @@ export type Cliente = {
   tem_balancete: boolean;
   tem_xml: boolean;
   dados_faltando: boolean;
+  sem_estimativa: boolean;
   proximo_passo: string;
 };
 
@@ -39,7 +40,7 @@ export function nomeDoPeriodo(iso: string): string {
   return `${MESES[mes - 1]} de ${ano}`;
 }
 
-export const TIPOS: Record<string, string> = { balancete: "Balancete", xml: "XML das notas", sped: "SPED", razao: "Razão", outro: "Outro" };
+export const TIPOS: Record<string, string> = { balancete: "Balancete", pgdas: "Extrato do PGDAS-D", xml: "XML das notas", sped: "SPED", razao: "Razão", outro: "Outro" };
 
 export function tamanhoLegivel(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
