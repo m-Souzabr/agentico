@@ -6,6 +6,7 @@
   ],
   "scripts": {
     "dev": "bash scripts/dev.sh",
+    "regras": "bash scripts/regras.sh",
     "build": "npm run build -w apps/web",
     "lint": "npm run lint -w apps/web",
     "tipos": "npm run tipos -w apps/web",
