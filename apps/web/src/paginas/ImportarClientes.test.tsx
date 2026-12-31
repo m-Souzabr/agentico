@@ -106,7 +106,7 @@ describe("página Importar do Domínio", () => {
     expect(tabela.getByText("Não achei")).toBeTruthy();
     expect(tabela.getByText("Balancete não fecha")).toBeTruthy();
     expect(screen.getByText("O balancete não fecha.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Venda" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /^O que é BONIFICAÇÕES RECEBIDAS/ }), { target: { value: "venda" } });
     expect(await screen.findByRole("heading", { name: "Os números estão conferidos" })).toBeTruthy();
     expect(pedidos.at(-1)?.corpo).toEqual({ empresa_id: "e1", codigo: "515", nome: "BONIFICAÇÕES RECEBIDAS", resposta: "venda" });
   });

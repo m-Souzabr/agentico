@@ -74,9 +74,10 @@ describe("tela do diagnóstico", () => {
     expect(await screen.findByRole("heading", { name: "Falta 1 resposta" })).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Calcular o impacto" }).disabled).toBe(true);
     rotas[`GET /api/workflows/${ID}`] = andamento([E1, etapa(2, "pendente"), etapa(3, "pendente"), etapa(4, "pendente")], { perguntas: [{ ...pergunta, resposta: "empresas" }] });
-    await clicar("Empresas");
+    const comprador = () => screen.getByRole<HTMLSelectElement>("combobox", { name: "Serra: quem compra mais?" });
+    await act(async () => fireEvent.change(comprador(), { target: { value: "empresas" } }));
     expect(await screen.findByRole("heading", { name: "Dados completos" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Empresas" }).getAttribute("aria-pressed")).toBe("true");
+    expect(comprador().value).toBe("empresas");
     await clicar("Calcular o impacto");
     expect(posts().map((p) => p[0])).toEqual(["/perguntas/comprador:a", "/etapas/2/concluir", "/etapas/3/executar"]);
     expect(posts()[0]![1]).toEqual({ resposta: "empresas" });

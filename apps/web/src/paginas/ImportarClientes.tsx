@@ -28,7 +28,6 @@ import {
   type Empresa,
   type Importacao,
   type Mes,
-  type Resposta,
   type RespostaDaApi,
   type Situacao,
 } from "@/lib/importarClientes";
@@ -299,20 +298,22 @@ function EtapaConferir({ imp, acao, ocupado }: PropsDaEtapa) {
                     </span>
                   </span>
                 </span>
-                <span className="grupo" role="group" aria-label={`O que é ${duvida.nome} de ${empresa.nome}`}>
-                  {(Object.entries(RESPOSTAS) as [Resposta, string][]).map(([valor, nome]) => (
-                    <button
-                      key={valor}
-                      type="button"
-                      className="filtro"
-                      aria-pressed={duvida.resposta === valor}
-                      disabled={ocupado}
-                      onClick={() => void acao(`/${imp.id}/respostas`, { empresa_id: empresa.id, codigo: duvida.codigo, nome: duvida.nome, resposta: valor })}
-                    >
+                <select
+                  className="escolha"
+                  aria-label={`O que é ${duvida.nome} de ${empresa.nome}`}
+                  value={duvida.resposta ?? ""}
+                  disabled={ocupado}
+                  onChange={(e) => void acao(`/${imp.id}/respostas`, { empresa_id: empresa.id, codigo: duvida.codigo, nome: duvida.nome, resposta: e.target.value })}
+                >
+                  <option value="" disabled>
+                    Escolha
+                  </option>
+                  {Object.entries(RESPOSTAS).map(([valor, nome]) => (
+                    <option key={valor} value={valor}>
                       {nome}
-                    </button>
+                    </option>
                   ))}
-                </span>
+                </select>
               </li>
             ))}
           </ul>

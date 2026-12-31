@@ -86,13 +86,16 @@ function PerguntaDaCarteira({ a, p, acao, ocupado }: { a: Andamento; p: Pergunta
     return (
       <li className="pergunta">
         <span id={id}>{p.rotulo}</span>
-        <span className="grupo" role="group" aria-labelledby={id}>
+        <select className="escolha" aria-labelledby={id} value={p.resposta ?? ""} disabled={ocupado} onChange={(e) => void enviar(e.target.value)}>
+          <option value="" disabled>
+            Escolha
+          </option>
           {Object.entries(opcoes).map(([valor, nome]) => (
-            <button key={valor} type="button" className="opcao" aria-pressed={p.resposta === valor} disabled={ocupado} onClick={() => void enviar(valor)}>
+            <option key={valor} value={valor}>
               {nome}
-            </button>
+            </option>
           ))}
-        </span>
+        </select>
       </li>
     );
   }
