@@ -36,7 +36,7 @@ e `api.dominio` confere empresa (CNPJ do cliente), período, débito igual a cr�
 passa em tudo entra na pasta do cliente, e os erros vêm explicados por linha. O balancete em Excel
 (.xls ou .xlsx) usa o leitor conferido com arquivos reais. **No razão e no plano de contas o leiaute é suposto**: ao
 chegar um arquivo real, ajuste os sinônimos em `leitores/dominio.py`.
-PDF ainda não é lido.
+Em PDF, só o balancete é lido.
 
 ### Página Notícias
 `/noticias` mostra as notícias da reforma da Receita Federal, a única fonte, como foram publicadas (a licença CC BY-ND 3.0
@@ -131,7 +131,7 @@ Arquivos vão para `AGENTICO_ARQUIVOS_DIR` (ou S3, com `AGENTICO_S3_BUCKET`).
 A página Pareceres lista os artefatos aprovados (os que pedem revisão primeiro), com busca, versão visual lida do próprio .md aprovado (sem recalcular nada) e download do arquivo.
 A Carteira ainda não mostra impacto em reais: isso depende do motor de cálculo e das regras conferidas pelo contador.
 
-Em Clientes, "Importar do Domínio" traz a relação de empresas, os balancetes e o extrato do PGDAS-D, confere e adiciona
+Em Clientes, "Importar do Domínio" traz a relação de empresas, os balancetes, o extrato do PGDAS-D e o faturamento, confere e adiciona
 os clientes escolhidos. Detalhes em `docs/especificacoes/importar-do-dominio.md`.
 
 ### Leitores de arquivos fiscais

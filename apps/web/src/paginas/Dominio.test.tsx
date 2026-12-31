@@ -43,7 +43,7 @@ describe("página Domínio", () => {
     expect(screen.getByText("Clique em Salvar como Excel.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "PDF" }));
     expect(screen.getByText("Clique em Salvar em PDF.")).toBeTruthy();
-    expect(screen.getByText(/ainda não lê PDF/)).toBeTruthy();
+    expect(screen.getByText(/Em PDF, o app lê só o balancete/)).toBeTruthy();
     expect(screen.getByText("Débito e crédito batem")).toBeTruthy();
   });
 

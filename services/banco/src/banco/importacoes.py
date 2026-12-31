@@ -47,7 +47,7 @@ class EmpresaParaImportar:
 @dataclass(frozen=True)
 class ArquivoParaImportar:
     nome: str
-    tipo: str  # balancete | pgdas
+    tipo: str  # balancete | pgdas | faturamento
     conteudo: bytes
     empresa: str
     cnpj: str | None
@@ -203,13 +203,33 @@ def obter_importacao(con: psycopg.Connection, usuario: Usuario, importacao_id: U
 def _meses(
     arquivos: Sequence[Arquivo], cnpj: str, respostas: dict[tuple[str, str, str], str]
 ) -> list[Mes]:
+    # Um relatório de faturamento cobre vários meses; se dois cobrem o mesmo, vale o mais novo.
+    faturado: dict[date, dict[str, Any]] = {}
+    for a in sorted(arquivos, key=lambda a: a.competencia):
+        if a.tipo == "faturamento":
+            faturado |= {date.fromisoformat(m): v for m, v in a.dados["receitas"].items()}
     saida = []
-    for competencia in sorted({a.competencia for a in arquivos}):
+    for competencia in sorted({a.competencia for a in arquivos} | faturado.keys()):
         do_mes = {a.tipo: a.dados for a in arquivos if a.competencia == competencia}
-        saida.append(
-            _mes(competencia, do_mes.get("balancete"), do_mes.get("pgdas"), cnpj, respostas)
-        )
+        mes = _mes(competencia, do_mes.get("balancete"), do_mes.get("pgdas"), cnpj, respostas)
+        mes = _com_faturamento(mes, faturado.get(competencia))
+        avisos = do_mes.get("faturamento", {}).get("avisos", [])
+        saida.append(replace(mes, avisos=[*mes.avisos, *avisos]))
     return saida
+
+
+def _com_faturamento(mes: Mes, faturado: dict[str, Any] | None) -> Mes:
+    """O faturamento completa a receita dos meses sem balancete nem PGDAS-D e confere os outros."""
+    if faturado is None:
+        return mes
+    valor = Decimal(faturado["valor"])
+    if mes.receita is None:
+        return replace(mes, receita=valor, origens={**mes.origens, "receita": faturado["origem"]})
+    if mes.receita == valor:
+        return mes
+    diferenca = _brl(mes.receita - valor)
+    aviso = f"A receita difere da do relatório de faturamento (diferença de R$ {diferenca})."
+    return replace(mes, avisos=[*mes.avisos, aviso])
 
 
 def _mes(
@@ -359,6 +379,9 @@ def _incluir_empresa(
         "INSERT INTO importacao_empresa (importacao_id, escritorio_id, cnpj, nome, regime,"
         " situacao, origem, escolhida) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"
         " ON CONFLICT (importacao_id, cnpj) DO UPDATE SET"
+        # O relatório de faturamento corta nomes longos: fica o mais completo.
+        " nome = CASE WHEN starts_with(excluded.nome, importacao_empresa.nome)"
+        "   THEN excluded.nome ELSE importacao_empresa.nome END,"
         " regime = coalesce(importacao_empresa.regime, excluded.regime),"
         " situacao = coalesce(nullif(excluded.situacao, ''), importacao_empresa.situacao)"
         " RETURNING id",

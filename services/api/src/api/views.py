@@ -42,7 +42,7 @@ from api.rest import Erro, exigir_csrf
 
 MAX_ARQUIVOS_IMPORTACAO = 200
 MAX_BYTES_IMPORTACAO = 300 * 1024 * 1024
-TIPOS_DE_DOCUMENTO = ("balancete", "pgdas", "xml", "sped", "razao", "plano", "outro")
+TIPOS_DE_DOCUMENTO = ("balancete", "pgdas", "faturamento", "xml", "sped", "razao", "plano", "outro")
 
 
 class Credenciais(serializers.Serializer[Any]):

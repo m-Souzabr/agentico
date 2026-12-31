@@ -118,10 +118,10 @@ function EtapaEmpresas({ imp, acao, enviar, ocupado }: PropsDaEtapa) {
             Na pasta <strong>Relação de Empresas</strong>, escolha <strong>Dados Cadastrais</strong>.
           </li>
           <li>
-            Clique em <strong>Executar</strong> e salve em Excel.
+            Clique em <strong>Executar</strong> e salve em Excel, de preferência, ou em PDF.
           </li>
         </NoDominio>
-        <Soltar rotulo="Soltar a relação de empresas" dica="Excel (.xls ou .xlsx)" aceita=".xls,.xlsx" ocupado={ocupado} aoEscolher={(a) => void enviar("empresas", "arquivo", a)} />
+        <Soltar rotulo="Soltar a relação de empresas" dica="Excel (.xls ou .xlsx) ou PDF" aceita=".xls,.xlsx,.pdf" ocupado={ocupado} aoEscolher={(a) => void enviar("empresas", "arquivo", a)} />
       </div>
       <p className="nota">
         <strong>Só na primeira vez:</strong> com o usuário Gerente, baixe o modelo do relatório e importe pelo botão Gerador.{" "}
@@ -188,12 +188,12 @@ function EtapaBalancetes({ imp, acao, enviar, ocupado }: PropsDaEtapa) {
             Em <strong>Opções</strong>, marque <strong>Desconsiderar zeramento</strong>. Sem isso, a receita de dezembro pode vir zerada.
           </li>
           <li>
-            Clique em <strong>OK</strong> e salve em Excel.
+            Clique em <strong>OK</strong> e salve em Excel ou PDF.
           </li>
         </NoDominio>
         <Soltar
           rotulo="Soltar todos os balancetes"
-          dica="Balancetes em Excel. Para empresas do Simples, junte o extrato do PGDAS-D em PDF: ele traz a folha oficial."
+          dica="Balancetes em Excel ou PDF. Junte também, em PDF, o faturamento de 12 meses e, para empresas do Simples, o extrato do PGDAS-D, que traz a folha oficial."
           aceita=".xls,.xlsx,.pdf"
           varios
           ocupado={ocupado}

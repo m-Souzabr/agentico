@@ -25,7 +25,7 @@ export type Empresa = {
   tem_balancete: boolean;
   meses: Mes[];
 };
-export type ArquivoEnviado = { id: string; nome: string; tipo: "balancete" | "pgdas"; competencia: string; empresa_id: string | null; empresa_no_arquivo: string };
+export type ArquivoEnviado = { id: string; nome: string; tipo: "balancete" | "pgdas" | "faturamento"; competencia: string; empresa_id: string | null; empresa_no_arquivo: string };
 export type Importacao = {
   id: string;
   estado: "aberta" | "adicionada" | "descartada";
@@ -45,7 +45,7 @@ export const ETAPAS = [
 ] as const;
 
 export const RESPOSTAS: Record<Resposta, string> = { venda: "Venda", outra_receita: "Outra receita" };
-export const TIPOS_DE_ARQUIVO: Record<ArquivoEnviado["tipo"], string> = { balancete: "Balancete", pgdas: "Extrato do PGDAS-D" };
+export const TIPOS_DE_ARQUIVO: Record<ArquivoEnviado["tipo"], string> = { balancete: "Balancete", pgdas: "Extrato do PGDAS-D", faturamento: "Faturamento de 12 meses" };
 
 const MAX_ARQUIVOS = 100;
 const MAX_POR_ARQUIVO = 10 * 1024 * 1024;
