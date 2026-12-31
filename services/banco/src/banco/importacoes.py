@@ -75,6 +75,7 @@ class Mes:
     origens: dict[str, str]
     avisos: list[str]
     duvidas: list[Duvida]
+    das: dict[str, Any] | None = None  # do PGDAS-D: receita declarada e débitos por tributo
 
 
 @dataclass(frozen=True)
@@ -294,6 +295,9 @@ def _mes(
         origens=origens,
         avisos=avisos,
         duvidas=duvidas,
+        das={"receita": pgdas["receita"]["valor"], "debitos": pgdas.get("debitos", {})}
+        if pgdas
+        else None,
     )
 
 
@@ -623,6 +627,7 @@ def _guardar_meses(
             "aproximados": m.aproximados,
             "avisos": m.avisos,
             "fecha": m.fecha,
+            "das": m.das,
         }
         con.execute(
             "INSERT INTO cliente_mes (escritorio_id, cliente_id, competencia, importacao_id,"

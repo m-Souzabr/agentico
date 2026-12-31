@@ -5,6 +5,7 @@ description = "API do Agentico: autenticação, clientes, arquivos e pareceres s
 requires-python = ">=3.12"
 dependencies = [
   "banco",
+  "calculo",
   "leitores",
   "django>=6.1,<6.2",
   "djangorestframework>=3.18,<4",

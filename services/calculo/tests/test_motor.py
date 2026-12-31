@@ -219,3 +219,41 @@ def test_relatorio_sem_casos_nao_falha(tmp_path: object) -> None:
 
     texto, ok = relatorio(Path(str(tmp_path)))
     assert ok and "Nenhum caso de referência ainda" in texto
+
+
+# Estimativas do diagnóstico -----------------------------------------------------------------------
+
+
+def _do_diagnostico(**entrada: str) -> dict[str, Decimal]:
+    regras = [*tabela(), regra("pis", "presumido.aliquota", "1", ini="2026-01-01", fim="2026-12-31"),
+              regra("cofins", "presumido.aliquota", "3", ini="2026-01-01", fim="2026-12-31"),
+              regra("pis", "real.aliquota", "2", ini="2026-01-01", fim="2026-12-31"),
+              regra("cofins", "real.aliquota", "8", ini="2026-01-01", fim="2026-12-31")]  # fmt: skip
+    base = {"fato_gerador": "2027-07-01", "fato_gerador_atual": "2026-11-01", "receita_media": "1000",
+            "compras_media": "600"}  # fmt: skip
+    return calcular({**base, **entrada}, Regras(regras)).saidas
+
+
+def test_presumido_perde_e_real_compara_credito_com_credito() -> None:
+    # Semestre: receita 6000, compras 3600. CBS e IBS: (6000 - 3600) x 15% = 360.
+    presumido = _do_diagnostico(operacao="diagnostico.regime_normal", regime="presumido")
+    assert [presumido[k] for k in ("atual", "novo", "impacto")] == [240, 360, -120]
+    real = _do_diagnostico(operacao="diagnostico.regime_normal", regime="real")
+    assert [real[k] for k in ("atual", "impacto")] == [240, -120]  # (6000 - 3600) x 10%
+
+
+def test_simples_so_ganha_ao_sair_se_vende_a_quem_usa_o_credito() -> None:
+    # Crédito das compras: 3600 x 15% = 540. A mais nas vendas: 6000 x (15% - 2%) = 780.
+    simples = {"operacao": "diagnostico.simples", "pis_cofins_no_das": "0.02"}
+    assert _do_diagnostico(**simples, parte_empresas="1")["impacto"] == 540
+    assert _do_diagnostico(**simples, parte_empresas="0.5")["impacto"] == 150
+    assert _do_diagnostico(**simples, parte_empresas="0")["impacto"] == -240
+
+
+@pytest.mark.parametrize("entrada, erro", [
+    ({"operacao": "diagnostico.regime_normal", "regime": "simples"}, "regime"),
+    ({"operacao": "diagnostico.simples", "pis_cofins_no_das": "0", "parte_empresas": "2"}, "de 0 a 1"),
+])  # fmt: skip
+def test_diagnostico_recusa_entrada_sem_sentido(entrada: dict[str, str], erro: str) -> None:
+    with pytest.raises(EntradaInvalida, match=erro):
+        _do_diagnostico(**entrada)

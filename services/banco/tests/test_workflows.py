@@ -120,11 +120,8 @@ def test_cinco_workflows_de_quatro_etapas_e_a_ultima_e_a_aprovacao() -> None:
     for d in wf.CATALOGO.values():
         assert [e.numero for e in d.etapas] == [1, 2, 3, 4]
         assert d.etapas[3].aprovacao and d.etapas[3].quem == "contador"
-        assert [e.quem for e in d.etapas[:3]] == [
-            "agente",
-            "agente",
-            "contador",
-        ]  # cada etapa diz quem
+        meio = ["contador", "agente"] if d.id == "diagnostico" else ["agente", "contador"]
+        assert [e.quem for e in d.etapas[:3]] == ["agente", *meio]  # cada etapa diz quem
 
 
 def test_comeca_com_quatro_etapas_pendentes_e_retoma_o_que_ja_esta_aberto(
@@ -210,15 +207,6 @@ def test_respostas_sao_validadas_pelo_formato(conexao: psycopg.Connection, c: Ce
     p, _ = wf.iniciar(conexao, c.junior, "plano_acao", c.cliente)
     with pytest.raises(wf.WorkflowInvalido, match="AAAA-MM-DD"):
         wf.responder(conexao, c.junior, p, "prazo_comunicado", "amanhã")
-
-
-def test_a_carteira_nao_pede_cliente_e_conta_os_clientes(
-    conexao: psycopg.Connection, c: Cenario
-) -> None:
-    a, _ = wf.iniciar(conexao, c.junior, "diagnostico", None)
-    _rodar(conexao, c.junior, a, 1)
-    e1 = wf.obter(conexao, c.junior, a).etapas[0]
-    assert e1.estado == "concluida" and e1.resultado == {"clientes": 2}
 
 
 def test_de_onde_veio_registra_os_arquivos_usados(conexao: psycopg.Connection, c: Cenario) -> None:

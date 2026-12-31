@@ -34,6 +34,8 @@ rotas = [
     path("workflows/<uuid:andamento_id>/perguntas/<str:chave>", workflows.responder),
     path("workflows/<uuid:andamento_id>/etapas/<int:numero>/executar", workflows.executar),
     path("workflows/<uuid:andamento_id>/etapas/<int:numero>/concluir", workflows.concluir),
+    path("workflows/<uuid:andamento_id>/ordem", workflows.ordem),
+    path("carteira/prioridades", workflows.prioridades),
     path("workflows/<uuid:andamento_id>/aprovar", workflows.aprovar),
     path("workflows/<uuid:andamento_id>/devolver", workflows.devolver),
     path("workflows/<uuid:andamento_id>/desfazer", workflows.desfazer),
