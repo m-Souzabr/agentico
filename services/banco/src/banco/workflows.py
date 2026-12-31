@@ -23,6 +23,7 @@ from banco.sessao import abrir_sessao
 log = logging.getLogger(__name__)
 
 RESERVA = timedelta(minutes=5)
+COMPRADORES = ("empresas", "consumidores", "meio_a_meio", "nao_sei")
 REGIMES = {"simples": "Simples Nacional", "presumido": "Lucro Presumido", "real": "Lucro Real"}
 
 
@@ -57,10 +58,8 @@ class Entrada:
 
     chave: str
     rotulo: str
-    origem: (
-        str  # cliente.regime | documento:<tipo> | notas | parecer_aprovado | clientes | pergunta
-    )
-    formato: Literal["texto", "regime", "mes", "data"] = "texto"
+    origem: str  # cliente.regime | documento:<tipo> | notas | parecer_aprovado | pergunta
+    formato: Literal["texto", "regime", "mes", "data", "comprador"] = "texto"
     se_faltar: str = ""  # o que o contador faz quando o dado não está nos arquivos
 
 
@@ -72,6 +71,7 @@ class Definicao:
     por_cliente: bool
     etapas: tuple[Etapa, ...]
     entradas: tuple[Entrada, ...] = ()
+    recalcula_ao_responder: bool = False  # resposta nova pede refazer a etapa 3
 
 
 def _quatro_etapas(
@@ -93,21 +93,14 @@ CATALOGO: dict[str, Definicao] = {
             "Diagnóstico da carteira",
             "Clientes ordenados por impacto e prazo.",
             False,
-            _quatro_etapas(
-                "Reunir os dados da carteira",
-                "Calcular o impacto de cada cliente",
-                "Conferir a ordem e os prazos",
-                "Aprovar o diagnóstico",
-                "#36",
-            ),
             (
-                Entrada(
-                    "clientes",
-                    "Clientes cadastrados",
-                    "clientes",
-                    se_faltar="Cadastre os clientes na página Clientes",
-                ),
+                Etapa(1, "Clientes", "agente"),
+                Etapa(2, "Completar", "contador"),
+                Etapa(3, "Impacto", "agente", entra_com="#36"),
+                Etapa(4, "Prioridades", "contador", aprovacao=True),
             ),
+            (Entrada("periodo", "Primeiro mês do semestre analisado", "pergunta", "mes"),),
+            recalcula_ao_responder=True,
         ),
         Definicao(
             "simulacao",
@@ -414,8 +407,18 @@ def _etapas(con: psycopg.Connection, a: Andamento) -> list[EtapaAndamento]:
     return etapas
 
 
+def _entrada(d: Definicao, chave: str, rotulo: str = "") -> Entrada | None:
+    """A pergunta do catálogo ou, no diagnóstico, a de um cliente (`regime:<id>`)."""
+    prefixo = chave.partition(":")[0]
+    if ":" in chave and prefixo == "regime":
+        return Entrada(chave, rotulo, "pergunta", "regime")
+    if ":" in chave and prefixo == "comprador":
+        return Entrada(chave, rotulo, "pergunta", "comprador")
+    return next((e for e in d.entradas if e.chave == chave), None)
+
+
 def _perguntas(con: psycopg.Connection, a: Andamento) -> list[Pergunta]:
-    formatos = {e.chave: e.formato for e in _definicao(a.workflow).entradas}
+    d = _definicao(a.workflow)
     linhas = con.execute(
         "SELECT p.chave, p.rotulo, p.resposta, u.nome, p.respondida_em FROM workflow_pergunta p"
         " LEFT JOIN usuario u ON u.id = p.respondida_por WHERE p.andamento_id = %s"
@@ -423,7 +426,8 @@ def _perguntas(con: psycopg.Connection, a: Andamento) -> list[Pergunta]:
         (a.id,),
     ).fetchall()
     return [
-        Pergunta(c, r, formatos.get(c, "texto"), resp, quem, em) for c, r, resp, quem, em in linhas
+        Pergunta(c, r, e.formato if (e := _entrada(d, c)) else "texto", resp, quem, em)
+        for c, r, resp, quem, em in linhas
     ]
 
 
@@ -545,6 +549,8 @@ def _validar_resposta(entrada: Entrada, resposta: str) -> str:
         raise WorkflowInvalido("A resposta é longa demais")
     if entrada.formato == "regime" and texto not in REGIMES:
         raise WorkflowInvalido("Escolha um regime da lista")
+    if entrada.formato == "comprador" and texto not in COMPRADORES:
+        raise WorkflowInvalido("Escolha uma resposta da lista")
     if entrada.formato == "mes" and not _MES.match(texto):
         raise WorkflowInvalido("Informe o mês no formato AAAA-MM")
     if entrada.formato == "data":
@@ -562,16 +568,20 @@ def responder(
     exigir(usuario, Acao.USAR)
     with _escopo(con, usuario):
         a = _carregar(con, andamento_id, travar=True)
-        entrada = next((e for e in _definicao(a.workflow).entradas if e.chave == chave), None)
-        if entrada is None:
-            raise WorkflowInvalido("Pergunta desconhecida")
-        texto = _validar_resposta(entrada, resposta)
+        d = _definicao(a.workflow)
         atual = con.execute(
-            "SELECT resposta FROM workflow_pergunta WHERE andamento_id = %s AND chave = %s",
+            "SELECT resposta, rotulo FROM workflow_pergunta WHERE andamento_id = %s AND chave = %s",
             (andamento_id, chave),
         ).fetchone()
         if atual is None:
-            raise WorkflowInvalido("Esta pergunta ainda não foi feita")
+            conhecida = _entrada(d, chave) is not None
+            raise WorkflowInvalido(
+                "Esta pergunta ainda não foi feita" if conhecida else "Pergunta desconhecida"
+            )
+        entrada = _entrada(d, chave, atual[1])
+        if entrada is None:
+            raise WorkflowInvalido("Pergunta desconhecida")
+        texto = _validar_resposta(entrada, resposta)
         con.execute(
             "UPDATE workflow_pergunta SET resposta = %s, respondida_por = %s, respondida_em = now()"
             " WHERE andamento_id = %s AND chave = %s",
@@ -579,6 +589,13 @@ def responder(
         )
         if atual[0] != texto and (atual[0] is not None or a.estado == "aprovado"):
             _premissa_mudou(con, usuario, a, f"Resposta alterada: {entrada.rotulo}")
+        if atual[0] != texto and d.recalcula_ao_responder:
+            con.execute(
+                "UPDATE workflow_etapa SET estado = 'pendente', concluida_em = NULL,"
+                " concluida_por = NULL"
+                " WHERE andamento_id = %s AND numero = 3 AND estado = 'concluida'",
+                (andamento_id,),
+            )
 
 
 def salvar(
@@ -940,8 +957,6 @@ def reunir_dados(ctx: ContextoEtapa) -> Resultado:
         achado: Any = None
         if e.origem == "pergunta":
             achado = respostas.get(e.chave)
-        elif e.origem == "clientes":
-            achado = _escalar(con, "SELECT count(*) FROM cliente") or None
         elif a.cliente_id is None:
             raise WorkflowInvalido("Este dado pede um cliente")
         elif e.origem == "cliente.regime":
@@ -981,4 +996,5 @@ def reunir_dados(ctx: ContextoEtapa) -> Resultado:
 
 
 for _wf in CATALOGO:
-    registrar_etapa(_wf, 1, reunir_dados)
+    if CATALOGO[_wf].por_cliente:  # o diagnóstico reúne a carteira em banco.diagnostico
+        registrar_etapa(_wf, 1, reunir_dados)

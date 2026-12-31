@@ -11,6 +11,7 @@ e saber que nada saiu sem a sua aprovação.
 - A página **Workflows** mostra os cinco workflows (diagnóstico da carteira, simulação, revisão das notas,
   conferência de CBS e IBS, plano de ação) e o que está em andamento, para retomar.
 - Cada workflow tem **4 etapas**: 1 e 2 são do agente, 3 é a conferência do contador, 4 é a aprovação.
+  O diagnóstico (#36) tem as suas: Clientes, Completar, Impacto e Prioridades. Ver `diagnostico-da-carteira.md`.
 - O agente **só pergunta o que não achou** nos arquivos e no cadastro do cliente.
 - Etapa do agente roda **em segundo plano**. O estado fica no banco: se o servidor reiniciar, a etapa
   é retomada quando o escritório abre o app. Dá para sair da página sem perder nada.
@@ -24,7 +25,7 @@ e saber que nada saiu sem a sua aprovação.
 - `exigir_aprovado` é o trava que qualquer exportação ou envio deve chamar antes de sair.
 
 ## Fora do escopo
-- O **conteúdo** da etapa 2 de cada workflow. Ele entra com as tarefas #35 (simulação), #36 (diagnóstico),
+- O **conteúdo** da etapa 2 de cada workflow. Ele entra com as tarefas #35 (simulação),
   #56 (plano de ação), #71 (conferência) e #72 (revisão das notas), registrando um executor com
   `registrar_etapa`. Até lá a etapa mostra "Esta etapa entra com a tarefa #N".
 - Fila externa (Celery, Redis): fora do escopo do #100.

@@ -5,12 +5,17 @@ import { CabecalhoPagina, Destaque, Secao } from "@/components/Pagina";
 import { Selo } from "@/components/Selo";
 import { Tabela } from "@/components/Tabela";
 import { nomeDoRegime, resumoDaCarteira, type Cliente } from "@/lib/clientes";
+import { naOrdem, SITUACOES_DO_CLIENTE, valorComSinal, type Prioridades } from "@/lib/diagnostico";
 import { useDados } from "@/lib/useDados";
 import type { Listagem } from "@/lib/workflows";
 
 export function Carteira() {
   const consulta = useDados<Cliente[]>("/clientes");
-  const clientes = consulta.estado === "pronto" ? consulta.dados : [];
+  // Sem diagnóstico aprovado (ou se a consulta falhar), a lista segue por nome.
+  const aprovadas = useDados<{ prioridades: Prioridades | null }>("/carteira/prioridades");
+  const prioridades = aprovadas.estado === "pronto" ? aprovadas.dados.prioridades : null;
+  const impactos = new Map(prioridades?.clientes.map((c) => [c.cliente_id, c]));
+  const clientes = naOrdem(consulta.estado === "pronto" ? consulta.dados : [], prioridades);
   const primeiro = clientes.find((c) => c.dados_faltando);
   // Se a lista de workflows falhar, a Carteira segue sem esta seção: ela não depende dela.
   const andamentos = useDados<Listagem>("/workflows");
@@ -52,7 +57,11 @@ export function Carteira() {
         ) : (
           <Secao titulo="Clientes">
             <p className="nota">
-              O impacto da reforma em reais ainda não é calculado: depende do motor de cálculo e das regras conferidas pelo contador. Por enquanto, a lista mostra o que falta para a análise.
+              {prioridades ? (
+                <>Na ordem do <Link to={`/workflows/${prioridades.andamento_id}`}>diagnóstico aprovado</Link>. O impacto é uma estimativa para seis meses.</>
+              ) : (
+                <>Em ordem de nome. Para estimar o impacto e saber por quem começar, faça o <Link to="/workflows">diagnóstico da carteira</Link>.</>
+              )}
             </p>
             <Tabela
               legenda="Clientes e situação dos dados"
@@ -61,6 +70,9 @@ export function Carteira() {
               colunas={[
                 { cabecalho: "Cliente", celula: (c) => <><Link to={`/clientes/${c.id}`}>{c.nome}</Link> {c.sem_estimativa ? <Selo tom="antigo">Sem estimativa</Selo> : null}</> },
                 { cabecalho: "Regime", celula: (c) => nomeDoRegime(c.regime) },
+                ...(prioridades
+                  ? [{ cabecalho: "Impacto estimado", celula: (c: Cliente) => { const i = impactos.get(c.id); return i ? `${SITUACOES_DO_CLIENTE[i.situacao].rotulo}${i.valor === null ? "" : `: ${valorComSinal(i.valor)}`}` : "Fora do último diagnóstico"; } }]
+                  : []),
                 { cabecalho: "Próximo passo", celula: (c) => c.proximo_passo },
               ]}
             />

@@ -227,3 +227,28 @@ input[type="file"] { padding: 9px 12px; }
 .empresa-escolha input { width: 24px; height: 24px; min-height: 0; accent-color: var(--azul); flex: none; }
 @media (max-width: 720px) { .assistente-etapas { flex-direction: row; overflow-x: auto; padding: 10px; } .assistente-etapa { flex: none; } }
 .mensagens { display: contents; }
+
+/* Diagnóstico da carteira */
+.regimes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px; }
+.regimes li { flex: 1 1 170px; min-height: 130px; border-radius: 16px; padding: 20px; background: #d6dcf8; display: flex; flex-direction: column; justify-content: space-between; font-weight: 600; }
+.regimes li:first-child { background: var(--azul); color: var(--branco); }
+.regimes strong { font-size: 48px; line-height: 1; }
+.opcao { font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #b9bcc7; background: var(--branco); color: var(--tinta); cursor: pointer; }
+.opcao[aria-pressed="true"] { border-color: var(--tinta); background: #ffe84a; }
+.perguntas-carteira { margin: 0; }
+.perguntas-carteira .pergunta { justify-content: space-between; background: #f4f4f1; border-radius: 14px; padding: 16px 20px; }
+.perguntas-carteira .pergunta > span:first-child { flex: 1 1 260px; }
+.impactos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.impacto { background: #f4f4f1; border-radius: 14px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+.impacto p { margin: 0; }
+.impacto-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.impacto-nome { flex: 1 1 210px; }
+.impacto-barra { flex: 2 1 220px; }
+.impacto-valor { flex: 0 0 130px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.impacto-prazo { flex: 1 1 110px; font-size: 14px; }
+.impacto summary { cursor: pointer; font-size: 14px; min-height: 28px; }
+.memoria { font-size: 14px; overflow-wrap: anywhere; }
+.posicao { flex: none; width: 30px; font-size: 24px; font-weight: 700; color: var(--azul); }
+.prioridade-nome { flex: 1 1 220px; min-width: 0; }
+.prioridade-nome .dica { display: block; }
+.botao[aria-disabled="true"] { opacity: 0.45; cursor: default; }

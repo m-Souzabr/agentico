@@ -13,9 +13,9 @@ export AGENTICO_ARQUIVOS_DIR="${AGENTICO_ARQUIVOS_DIR:-$PWD/.agentico-arquivos}"
 [[ -x .venv/bin/python ]] || "${PYTHON:-python3}" -m venv .venv
 # Só reinstala quando um pyproject muda.
 marca=".venv/.dependencias"
-atual="$(cat services/{banco,leitores,api}/pyproject.toml | cksum)"
+atual="$(cat services/{banco,leitores,calculo,api}/pyproject.toml | cksum)"
 if [[ "$(cat "$marca" 2>/dev/null || true)" != "$atual" ]]; then
-  .venv/bin/python -m pip install -q -e services/banco -e services/leitores -e services/api
+  .venv/bin/python -m pip install -q -e services/banco -e services/leitores -e services/calculo -e services/api
   echo "$atual" > "$marca"
 fi
 [[ -d node_modules/vite ]] || npm ci

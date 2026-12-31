@@ -42,7 +42,7 @@ export type EtapaDoAndamento = {
 export type PerguntaDoAndamento = {
   chave: string;
   rotulo: string;
-  formato: "texto" | "regime" | "mes" | "data";
+  formato: "texto" | "regime" | "mes" | "data" | "comprador";
   resposta: string | null;
   respondida_por: string | null;
   respondida_em: string | null;

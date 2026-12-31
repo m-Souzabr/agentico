@@ -1,14 +1,12 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useParams } from "react-router";
+import { Anotacoes, DeOndeVeio } from "@/components/Andamento";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
 import { Selo } from "@/components/Selo";
-import { enviarJson, ErroDaApi } from "@/lib/api";
-import { nomeDoPeriodo, TIPOS } from "@/lib/clientes";
-import { useSessao } from "@/lib/sessao";
+import { useAcao, useAcompanhar, type Acao } from "@/lib/useAcao";
 import { useDados } from "@/lib/useDados";
 import {
-  algumaRodando,
   dataEHora,
   DECISOES,
   ESTADOS_DA_ETAPA,
@@ -21,34 +19,9 @@ import {
   type EtapaDoAndamento,
   type PerguntaDoAndamento,
 } from "@/lib/workflows";
+import { Diagnostico } from "./Diagnostico";
 
 const UUID = /^[0-9a-f-]{36}$/i;
-const INTERVALO_DA_CONSULTA_MS = 2000;
-
-type Acao = (caminho: string, corpo?: unknown) => Promise<boolean>;
-
-/** Roda uma ação do andamento, mostra o erro do servidor e pede a tela de novo. */
-function useAcao(aoMudar: () => void) {
-  const { expirar } = useSessao();
-  const [erro, setErro] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
-  const executar: Acao = async (caminho, corpo) => {
-    setErro(null);
-    setOcupado(true);
-    try {
-      await enviarJson(caminho, corpo);
-      aoMudar();
-      return true;
-    } catch (e) {
-      if (e instanceof ErroDaApi && e.status === 401) expirar();
-      else setErro(e instanceof ErroDaApi ? e.message : "Não foi possível concluir");
-      return false;
-    } finally {
-      setOcupado(false);
-    }
-  };
-  return { executar, erro, ocupado, limparErro: () => setErro(null) };
-}
 
 function Pergunta({ a, p, acao, ocupado }: { a: Andamento; p: PerguntaDoAndamento; acao: Acao; ocupado: boolean }) {
   const [editando, setEditando] = useState(p.resposta === null);
@@ -163,53 +136,6 @@ function EtapaItem({ a, e, acao, ocupado }: { a: Andamento; e: EtapaDoAndamento;
   );
 }
 
-function DeOndeVeio({ a }: { a: Andamento }) {
-  return (
-    <Secao titulo="De onde veio">
-      <p className="nota">Os arquivos e as regras da tabela fiscal (com a versão) que cada etapa usou.</p>
-      {a.etapas
-        .filter((e) => e.quem === "agente")
-        .map((e) => (
-          <div key={e.numero} className="origem">
-            <h3>
-              Etapa {e.numero}: {e.titulo}
-            </h3>
-            {e.estado !== "concluida" && e.arquivos.length === 0 && e.regras.length === 0 ? (
-              <p className="nota">Esta etapa ainda não rodou.</p>
-            ) : e.arquivos.length === 0 && e.regras.length === 0 ? (
-              <p className="nota">Nenhum arquivo nem regra fiscal usados nesta etapa.</p>
-            ) : (
-              <>
-                {e.arquivos.length > 0 ? (
-                  <ul className="lista-simples" aria-label={`Arquivos usados na etapa ${e.numero}`}>
-                    {e.arquivos.map((f, i) => (
-                      <li key={f.id ?? i}>
-                        {f.nome}
-                        {f.tipo ? ` · ${TIPOS[f.tipo] ?? f.tipo}` : ""}
-                        {f.competencia ? ` · ${nomeDoPeriodo(f.competencia)}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {e.regras.length > 0 ? (
-                  <ul className="lista-simples" aria-label={`Regras fiscais usadas na etapa ${e.numero}`}>
-                    {e.regras.map((r) => (
-                      <li key={`${r.tributo}-${r.chave}`}>
-                        {r.tributo} · {r.chave} · versão <code>{r.versao}</code>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="nota">Nenhuma regra fiscal usada nesta etapa.</p>
-                )}
-              </>
-            )}
-          </div>
-        ))}
-    </Secao>
-  );
-}
-
 function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: boolean }) {
   const [texto, setTexto] = useState("");
   const aprovado = a.estado === "aprovado";
@@ -316,23 +242,8 @@ function Cabecalho({ a, children }: { a: Pick<Andamento, "titulo" | "cliente_nom
 }
 
 function Tela({ a, recarregar }: { a: Andamento; recarregar: () => void }) {
-  const navegar = useNavigate();
   const { executar, erro, ocupado } = useAcao(recarregar);
-  const [anotacoes, setAnotacoes] = useState(a.anotacoes);
-  const [salvo, setSalvo] = useState(false);
-  const rodando = algumaRodando(a);
-  useEffect(() => {
-    if (!rodando) return;
-    const relogio = setInterval(recarregar, INTERVALO_DA_CONSULTA_MS);
-    return () => clearInterval(relogio);
-  }, [rodando, recarregar]);
-  async function salvar(sair: boolean) {
-    setSalvo(false);
-    if (await executar(`/workflows/${a.id}/salvar`, { anotacoes })) {
-      if (sair) navegar("/workflows");
-      else setSalvo(true);
-    }
-  }
+  useAcompanhar(a, recarregar);
   const s = SITUACOES[a.situacao];
   return (
     <>
@@ -367,34 +278,7 @@ function Tela({ a, recarregar }: { a: Andamento; recarregar: () => void }) {
         ) : null}
         <DeOndeVeio a={a} />
         <Aprovacao a={a} acao={executar} ocupado={ocupado} />
-        <Secao titulo="Anotações">
-          <form
-            className="formulario"
-            aria-label="Anotações do andamento"
-            onSubmit={(ev) => {
-              ev.preventDefault();
-              void salvar(false);
-            }}
-          >
-            <label>
-              Para você ou para quem continuar
-              <textarea value={anotacoes} onChange={(ev) => setAnotacoes(ev.target.value)} rows={4} maxLength={5000} />
-            </label>
-            {salvo ? (
-              <p role="status" className="campo-ok">
-                Salvo
-              </p>
-            ) : null}
-            <div className="grupo">
-              <button type="submit" className="botao botao-contorno" disabled={ocupado}>
-                Salvar
-              </button>
-              <button type="button" className="botao botao-principal" disabled={ocupado} onClick={() => void salvar(true)}>
-                Salvar e sair
-              </button>
-            </div>
-          </form>
-        </Secao>
+        <Anotacoes a={a} acao={executar} ocupado={ocupado} />
       </div>
     </>
   );
@@ -437,5 +321,6 @@ export function Workflow() {
       </>
     );
   }
-  return <Tela key={consulta.dados.id} a={consulta.dados} recarregar={recarregar} />;
+  const Conteudo = consulta.dados.workflow === "diagnostico" ? Diagnostico : Tela;
+  return <Conteudo key={consulta.dados.id} a={consulta.dados} recarregar={recarregar} />;
 }
