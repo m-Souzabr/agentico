@@ -163,7 +163,6 @@ input[type="file"] { padding: 9px 12px; }
 .parecer-corpo { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; }
 .parecer-lateral { flex: 1 1 280px; border-left: 1px solid var(--linha); padding: 28px 24px; display: flex; flex-direction: column; gap: 18px; }
 .parecer-lateral h2 { font-size: 15px; font-weight: 700; }
-.parecer-topo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 16px 32px; border-bottom: 1px solid var(--linha); }
 .parecer-heroi { background: var(--azul); color: var(--branco); padding: 36px 32px; display: flex; flex-direction: column; gap: 10px; }
 .parecer-heroi h1 { font-size: 36px; line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; max-width: 24ch; }
 .parecer-heroi p { font-size: 17px; max-width: 60ch; }
@@ -172,7 +171,6 @@ input[type="file"] { padding: 9px 12px; }
 .parecer-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 20px 32px; padding: 8px 32px 32px; }
 .parecer-md { margin: 0; flex: 1; background: var(--tinta); color: #f4f4f1; padding: 32px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--fonte-mono); font-size: 14px; line-height: 1.75; }
 .aviso-revisar { background: var(--amarelo); color: var(--tinta); padding: 14px 32px; font-weight: 600; }
-.abas { display: flex; flex-wrap: wrap; gap: 10px; }
 .validade { height: 10px; border-radius: 5px; background: #d6dcf8; }
 .validade > div { height: 10px; border-radius: 5px; background: var(--azul-barra); }
 .barras-h { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -202,15 +200,6 @@ input[type="file"] { padding: 9px 12px; }
 .conferencias { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 
 /* Importar clientes do Domínio */
-.assistente { flex: 1; display: flex; flex-wrap: wrap; align-items: stretch; }
-.assistente > .conteudo { flex: 999 1 560px; min-width: 0; gap: 22px; }
-.assistente-etapas { flex: 1 1 224px; background: #f4f4f1; padding: 22px 14px; display: flex; flex-direction: column; gap: 4px; }
-.assistente-etapa { font: inherit; font-weight: 500; color: var(--tinta); text-align: left; border: 2px solid transparent; background: transparent; cursor: pointer; min-height: 60px; padding: 8px 10px; border-radius: 12px; display: flex; align-items: center; gap: 12px; }
-.assistente-etapa .etapa-numero { flex: none; }
-.assistente-etapa .dica { display: block; }
-.assistente-etapa[aria-current="step"] { background: var(--branco); border-color: var(--azul); font-weight: 700; }
-.assistente-etapa[aria-current="step"] .etapa-numero { background: var(--azul); }
-.assistente-rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--linha); }
 .lado-a-lado { display: flex; flex-wrap: wrap; gap: 16px; }
 .lado-a-lado > * { flex: 1 1 280px; min-width: 0; }
 .no-dominio { background: #f4f4f1; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
@@ -225,7 +214,6 @@ input[type="file"] { padding: 9px 12px; }
 .empresa-escolha { flex: 2 1 240px; flex-direction: row; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; }
 .empresa-escolha .dica { display: block; }
 .empresa-escolha input { width: 24px; height: 24px; min-height: 0; accent-color: var(--azul); flex: none; }
-@media (max-width: 720px) { .assistente-etapas { flex-direction: row; overflow-x: auto; padding: 10px; } .assistente-etapa { flex: none; } }
 .mensagens { display: contents; }
 
 /* Diagnóstico da carteira */
@@ -252,3 +240,30 @@ input[type="file"] { padding: 9px 12px; }
 .prioridade-nome { flex: 1 1 220px; min-width: 0; }
 .prioridade-nome .dica { display: block; }
 .botao[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+
+/* Trilha, abas e passo a passo */
+[hidden] { display: none !important; }
+.trilha ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 14px; font-weight: 600; }
+.trilha li + li::before { content: "›"; margin-right: 8px; }
+.trilha a, .trilha a:hover { color: inherit; }
+.cabecalho .trilha { margin-bottom: -12px; }
+.abas, .aba-painel { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.abas-lista { display: flex; gap: 4px; overflow-x: auto; border-bottom: 2px solid var(--linha); }
+.aba { font: inherit; font-weight: 600; flex: none; min-height: 48px; padding: 0 16px; background: transparent; color: var(--tinta-suave); border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.aba:hover { color: var(--tinta); }
+.aba[aria-selected="true"] { color: var(--azul); border-bottom-color: var(--azul); }
+.aba:focus-visible { outline-offset: -3px; }
+.aba-contador { font-size: 12px; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--azul-fundo); color: var(--tinta); }
+.passos ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.passos li { display: flex; }
+.passo { font: inherit; font-weight: 600; color: var(--tinta); text-align: left; width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--linha); border-top: 4px solid var(--linha); border-radius: 10px; background: var(--branco); display: flex; align-items: center; gap: 10px; }
+button.passo { cursor: pointer; }
+.passo .etapa-numero { flex: none; }
+.passo .dica { display: block; }
+.passo-feito .passo { border-top-color: var(--azul-barra); }
+.passo[aria-current="step"] { border-color: var(--azul); background: var(--azul-fundo); }
+.passo[aria-current="step"] .etapa-numero { background: var(--azul); }
+.passos-rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding-top: 18px; border-top: 1px solid var(--linha); }
+
+/* O botão da etapa ocupa só o que precisa */
+.etapa > .botao { align-self: flex-start; }

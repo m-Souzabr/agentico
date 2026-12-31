@@ -59,6 +59,8 @@ beforeEach(() => {
   });
 });
 const abrir = (caminho: string) => render(<MemoryRouter initialEntries={[caminho]}><App /></MemoryRouter>);
+const irParaAba = async (nome: RegExp) => fireEvent.click(await screen.findByRole("tab", { name: nome }));
+const irParaPasso = async (nome: RegExp) => fireEvent.click(within(await screen.findByRole("navigation", { name: "Etapas" })).getByRole("button", { name: nome }));
 const clicar = (nome: string | RegExp) => act(async () => fireEvent.click(screen.getByRole("button", { name: nome })));
 
 describe("regras da tela", () => {
@@ -88,6 +90,7 @@ describe("página Workflows", () => {
     const retomar = await screen.findByRole("link", { name: "Simulação do cliente" });
     expect(retomar.getAttribute("href")).toBe(`/workflows/${ID}`);
     expect(screen.getByText("2 de 4: Analisar")).toBeTruthy();
+    await irParaAba(/^Começar/);
     expect(screen.getAllByRole("button", { name: /^Começar/ })).toHaveLength(5);
     const cartao = screen.getByRole("form", { name: "Conferência de CBS e IBS" });
     expect(within(cartao).getAllByRole("listitem")).toHaveLength(4);
@@ -133,15 +136,25 @@ describe("página Workflows", () => {
 });
 
 describe("página do andamento", () => {
-  it("mostra as quatro etapas, quem faz cada uma e destaca a atual", async () => {
+  it("mostra um passo por vez, começando pelo atual, com quem faz cada um", async () => {
     abrir(`/workflows/${ID}`);
-    const lista = await screen.findByRole("list", { name: "Etapas do workflow" });
-    const itens = within(lista).getAllByRole("listitem", {}).filter((li) => li.className.startsWith("etapa "));
-    expect(itens).toHaveLength(4);
-    expect(within(itens[0]!).getByText("Trabalho do agente")).toBeTruthy();
-    expect(within(itens[2]!).getByText("Decisão do contador")).toBeTruthy();
-    expect(within(itens[3]!).getByText("Aprovação do contador")).toBeTruthy();
-    expect(itens[0]!.getAttribute("aria-current")).toBe("step");
+    const passos = within(await screen.findByRole("navigation", { name: "Etapas" })).getAllByRole("button");
+    expect(passos).toHaveLength(4);
+    expect(passos[0]!.getAttribute("aria-current")).toBe("step");
+    const etapaAberta = () => within(screen.getByRole("list", { name: "Etapas do workflow" }));
+    expect(etapaAberta().getByText("Trabalho do agente")).toBeTruthy();
+    await clicar("Próxima etapa");
+    await clicar("Próxima etapa");
+    expect(etapaAberta().getByText("Decisão do contador")).toBeTruthy();
+    await irParaPasso(/Aprovar o parecer/);
+    expect(etapaAberta().getByText("Aprovação do contador")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Próxima etapa" })).toBeNull();
+  });
+
+  it("a trilha volta para a lista de workflows", async () => {
+    abrir(`/workflows/${ID}`);
+    const trilha = await screen.findByRole("navigation", { name: "Você está em" });
+    expect(within(trilha).getByRole("link", { name: "Workflows" }).getAttribute("href")).toBe("/workflows");
   });
 
   it("executa a etapa do agente e atualiza", async () => {
@@ -173,6 +186,7 @@ describe("página do andamento", () => {
     rotas[`GET /api/workflows/${ID}`] = { corpo: andamento({ perguntas: [{ chave: "receita_12m", rotulo: "Receita bruta dos últimos 12 meses", formato: "texto", resposta: null, respondida_por: null, respondida_em: null }] }) };
     rotas[`POST /api/workflows/${ID}/perguntas/receita_12m`] = { corpo: {} };
     abrir(`/workflows/${ID}`);
+    await irParaAba(/^Perguntas/);
     const campo = await screen.findByRole("textbox", { name: "Receita bruta dos últimos 12 meses" });
     fireEvent.change(campo, { target: { value: "1200000" } });
     await clicar("Salvar resposta");
@@ -182,6 +196,7 @@ describe("página do andamento", () => {
   it("'De onde veio' mostra arquivos e a versão da tabela fiscal de cada etapa", async () => {
     rotas[`GET /api/workflows/${ID}`] = { corpo: PRONTO() };
     abrir(`/workflows/${ID}`);
+    await irParaAba(/De onde veio/);
     const arquivos = await screen.findByRole("list", { name: "Arquivos usados na etapa 1" });
     expect(within(arquivos).getByText(/balancete\.xlsx · Balancete · fevereiro de 2027/)).toBeTruthy();
     const regras = screen.getByRole("list", { name: "Regras fiscais usadas na etapa 2" });
@@ -192,6 +207,7 @@ describe("página do andamento", () => {
   it("salvar e sair guarda as anotações e volta para a lista", async () => {
     rotas[`POST /api/workflows/${ID}/salvar`] = { corpo: {} };
     abrir(`/workflows/${ID}`);
+    await irParaAba(/Anotações/);
     fireEvent.change(await screen.findByLabelText("Para você ou para quem continuar"), { target: { value: "Falta o balancete" } });
     await clicar("Salvar e sair");
     expect(await screen.findByRole("heading", { level: 1, name: "Workflows" })).toBeTruthy();
@@ -210,6 +226,7 @@ describe("página do andamento", () => {
 describe("aprovação do contador", () => {
   it("bloqueada, mostra o motivo na tela e o botão fica desligado", async () => {
     abrir(`/workflows/${ID}`);
+    await irParaPasso(/Aprovar o parecer/);
     const aviso = await screen.findByText("Ainda não dá para aprovar:");
     expect(aviso.closest("div")?.textContent).toContain("A etapa 1 (Reunir os arquivos do cliente) ainda não foi concluída");
     const botao = screen.getByRole("button", { name: "Aprovar" }) as HTMLButtonElement;
@@ -278,6 +295,7 @@ describe("Carteira", () => {
       { id: "x", workflow: "revisao_notas", titulo: "Revisão das notas", cliente_id: CLIENTE.id, cliente_nome: "Padaria", estado: "em_andamento", situacao: "em_andamento", etapa_atual: 1, etapa_titulo: "Ler", atualizado_em: "2026-12-30T19:00:00+00:00" },
     ] } };
     abrir("/");
+    await irParaAba(/^Aguardando aprovação/);
     const lista = await screen.findByRole("list", { name: "Workflows aguardando aprovação" });
     expect(within(lista).getAllByRole("listitem")).toHaveLength(1);
     expect(within(lista).getByRole("link", { name: "Simulação do cliente" }).getAttribute("href")).toBe(`/workflows/${ID}`);

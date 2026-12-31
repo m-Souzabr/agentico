@@ -1,7 +1,9 @@
+import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { itensMenu } from "@/design/menu";
+import { Abas } from "./Abas";
 import { BarraDivergente } from "./BarraDivergente";
 import { Carregando, Erro, Vazio } from "./Estado";
 import { Filtro } from "./Filtro";
@@ -91,5 +93,24 @@ describe("Filtro", () => {
     const html = renderToStaticMarkup(<Filtro rotulo="Ganham" ativo aoEscolher={() => {}} />);
     expect(html).toContain('type="button"');
     expect(html).toContain('aria-pressed="true"');
+  });
+});
+
+describe("Abas", () => {
+  const abas = [
+    { id: "a", rotulo: "Primeira", conteudo: <input aria-label="campo" /> },
+    { id: "b", rotulo: "Segunda", conteudo: <p>dois</p> },
+  ];
+
+  it("troca pelo clique e pelas setas, sem apagar o que foi digitado", () => {
+    render(<MemoryRouter><Abas rotulo="Teste" abas={abas} /></MemoryRouter>);
+    const [primeira, segunda] = screen.getAllByRole("tab") as [HTMLElement, HTMLElement];
+    fireEvent.change(screen.getByLabelText("campo"), { target: { value: "x" } });
+    fireEvent.click(segunda);
+    expect(segunda.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel").textContent).toBe("dois");
+    fireEvent.keyDown(segunda, { key: "ArrowRight" });
+    expect(primeira.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByLabelText<HTMLInputElement>("campo").value).toBe("x");
   });
 });

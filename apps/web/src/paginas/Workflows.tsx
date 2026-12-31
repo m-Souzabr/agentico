@@ -1,3 +1,4 @@
+import { Abas } from "@/components/Abas";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
@@ -80,18 +81,26 @@ export function Workflows() {
   return (
     <>
       <title>Workflows · Agentico</title>
-      <CabecalhoPagina titulo="Workflows" />
+      <CabecalhoPagina titulo="Workflows" trilha={[{ rotulo: "Workflows" }]} />
       <div className="conteudo">
         {lista.estado === "carregando" ? (
           <Carregando texto="Carregando os workflows" />
         ) : lista.estado === "erro" ? (
           <Erro titulo="Não foi possível carregar os workflows" detalhe={lista.mensagem} />
         ) : (
-          <>
+          <Abas
+            rotulo="Workflows"
+            inicial={abertos.length > 0 ? "andamento" : "comecar"}
+            abas={[
+              {
+                id: "andamento",
+                rotulo: "Em andamento",
+                contador: abertos.length,
+                conteudo: (
             <Secao titulo="Em andamento">
               {abertos.length === 0 ? (
                 <Vazio titulo="Nenhum workflow em andamento">
-                  <p className="nota">Escolha um dos cinco abaixo para começar.</p>
+                  <p className="nota">Escolha um dos cinco na aba Começar.</p>
                 </Vazio>
               ) : (
                 <Tabela
@@ -111,6 +120,12 @@ export function Workflows() {
                 />
               )}
             </Secao>
+                ),
+              },
+              {
+                id: "comecar",
+                rotulo: "Começar",
+                conteudo: (
             <Secao titulo="Começar um workflow">
               <ul className="cartoes-workflow">
                 {lista.dados.catalogo.map((w) => (
@@ -121,7 +136,13 @@ export function Workflows() {
                 Cada um tem quatro etapas: {QUEM.agente.toLowerCase()} e {QUEM.contador.toLowerCase()}. A última é sempre a aprovação do contador responsável.
               </p>
             </Secao>
-            {aprovados.length > 0 ? (
+                ),
+              },
+              {
+                id: "aprovados",
+                rotulo: "Aprovados",
+                contador: aprovados.length,
+                conteudo: aprovados.length > 0 ? (
               <Secao titulo="Aprovados">
                 <Tabela
                   legenda="Workflows aprovados"
@@ -134,8 +155,12 @@ export function Workflows() {
                   ]}
                 />
               </Secao>
-            ) : null}
-          </>
+                ) : (
+                  <Vazio titulo="Nenhum workflow aprovado ainda" />
+                ),
+              },
+            ]}
+          />
         )}
       </div>
     </>

@@ -126,7 +126,7 @@ describe("páginas", () => {
     abrir(`/pareceres/${PARECER.id}`);
     expect(await screen.findByText("Fora do DAS sobra mais.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Baixar .md" }).getAttribute("href")).toBe(`/api/pareceres/${PARECER.id}/arquivo`);
-    fireEvent.click(screen.getByRole("link", { name: "Arquivo .md" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Arquivo .md" }));
     await waitFor(() => expect(screen.getByLabelText("Conteúdo do arquivo .md").textContent).toContain("## Conclusão"));
   });
 

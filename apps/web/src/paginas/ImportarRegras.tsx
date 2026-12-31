@@ -1,3 +1,5 @@
+import { Abas } from "@/components/Abas";
+import { Passos } from "@/components/Passos";
 import { useState, type ChangeEvent } from "react";
 import { BotaoLink } from "@/components/Botao";
 import { Vazio } from "@/components/Estado";
@@ -12,10 +14,10 @@ type Resultado = { cadastradas: Regra[]; ja_existiam: Regra[]; diferentes: Regra
 const COLUNAS = "tributo;chave;valor;unidade;vigencia_inicio;vigencia_fim;norma;descricao";
 /** Só o cabeçalho: nenhum valor fiscal mora no código. O BOM faz o Excel abrir como UTF-8. */
 const MODELO = `data:text/csv;charset=utf-8,${encodeURIComponent(`\ufeff${COLUNAS}\r\n`)}`;
-const GRUPOS: [keyof Resultado, string][] = [
-  ["diferentes", "Já existem com outro conteúdo: nada mudou nelas"],
-  ["cadastradas", "Cadastradas agora, falta revisar"],
-  ["ja_existiam", "Já existiam iguais"],
+const GRUPOS: [keyof Resultado, string, string][] = [
+  ["diferentes", "Já existem com outro conteúdo: nada mudou nelas", "Diferentes"],
+  ["cadastradas", "Cadastradas agora, falta revisar", "Cadastradas"],
+  ["ja_existiam", "Já existiam iguais", "Já existiam"],
 ];
 
 const dataBr = (iso: string) => iso.split("-").reverse().join("/");
@@ -64,6 +66,7 @@ function Envio() {
 
   return (
     <div className="conteudo">
+      <Passos atual={resultado ? 2 : 0} passos={[{ nome: "Preparar a planilha", feito: resultado !== null }, { nome: "Enviar", feito: resultado !== null }, { nome: "Revisar no painel" }]} />
       <Secao titulo="Envie a planilha de regras">
         <p className="nota">
           CSV em UTF-8, separado por ponto e vírgula, com vírgula no decimal e datas em dia/mês/ano. A unidade é
@@ -104,7 +107,13 @@ function Envio() {
           </div>
         ) : null}
       </div>
-      {resultado ? GRUPOS.map(([grupo, titulo]) => (resultado[grupo].length ? <Grupo key={grupo} titulo={titulo} regras={resultado[grupo]} /> : null)) : null}
+      {resultado && GRUPOS.some(([g]) => resultado[g].length) ? (
+        <Abas
+          rotulo="Resultado da importação"
+          parametro="grupo"
+          abas={GRUPOS.filter(([g]) => resultado[g].length).map(([g, titulo, curto]) => ({ id: g, rotulo: curto, contador: resultado[g].length, conteudo: <Grupo titulo={titulo} regras={resultado[g]} /> }))}
+        />
+      ) : null}
     </div>
   );
 }
@@ -114,7 +123,7 @@ export function ImportarRegras() {
   return (
     <>
       <title>Importar regras · Agentico</title>
-      <CabecalhoPagina titulo="Importar regras fiscais" />
+      <CabecalhoPagina titulo="Importar regras fiscais" trilha={[{ rotulo: "Importar regras" }]} />
       {usuario?.papel === "usuario" ? (
         <div className="conteudo">
           <Vazio titulo="Só o administrador e o contador responsável cadastram regras">

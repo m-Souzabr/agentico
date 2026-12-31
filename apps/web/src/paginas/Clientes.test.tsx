@@ -35,6 +35,7 @@ beforeEach(() => {
 });
 
 const abrir = (caminho: string) => render(<MemoryRouter initialEntries={[caminho]}><App /></MemoryRouter>);
+const irParaAba = async (nome: string) => fireEvent.click(await screen.findByRole("tab", { name: nome }));
 const comTamanho = (bytes: number) => Object.defineProperty(new File(["x"], "a.xml"), "size", { value: bytes });
 
 describe("validação dos formulários", () => {
@@ -72,6 +73,7 @@ describe("página Clientes", () => {
     rotas["POST /api/clientes"] = { status: 201, corpo: { id: ID } };
     abrir("/clientes");
     await screen.findByRole("heading", { name: "1 cliente tem dados faltando" });
+    await irParaAba("Adicionar");
     fireEvent.change(screen.getByLabelText("Nome do cliente"), { target: { value: " Serra Fina " } });
     fireEvent.change(screen.getByLabelText(/^CNPJ/), { target: { value: "11.222.333/0001-81" } });
     fireEvent.change(screen.getByLabelText("Regime"), { target: { value: "simples" } });
@@ -84,6 +86,7 @@ describe("página Clientes", () => {
   it("CNPJ inválido é recusado antes de ir ao servidor", async () => {
     abrir("/clientes");
     await screen.findByRole("heading", { name: "1 cliente tem dados faltando" });
+    await irParaAba("Adicionar");
     fireEvent.change(screen.getByLabelText("Nome do cliente"), { target: { value: "X" } });
     fireEvent.change(screen.getByLabelText(/^CNPJ/), { target: { value: "11.222.333/0001-80" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Cadastrar cliente" })));
@@ -95,6 +98,7 @@ describe("página Clientes", () => {
     rotas["POST /api/clientes"] = { status: 409, corpo: { detail: "Já existe um cliente com este CNPJ" } };
     abrir("/clientes");
     await screen.findByRole("heading", { name: "1 cliente tem dados faltando" });
+    await irParaAba("Adicionar");
     fireEvent.change(screen.getByLabelText("Nome do cliente"), { target: { value: "X" } });
     fireEvent.change(screen.getByLabelText(/^CNPJ/), { target: { value: "11222333000181" } });
     expect(screen.getByLabelText<HTMLInputElement>(/^CNPJ/).value).toBe("11.222.333/0001-81");
@@ -116,6 +120,7 @@ describe("página do cliente", () => {
   it("mostra situação, arquivos (com baixar pela API) e notas", async () => {
     abrir(`/clientes/${ID}`);
     expect(await screen.findByRole("heading", { level: 1, name: "Serra Fina" })).toBeTruthy();
+    await irParaAba("Arquivos");
     const baixar = await screen.findByRole("link", { name: "balancete.xlsx" });
     expect(baixar.getAttribute("href")).toBe(`/api/clientes/${ID}/documentos/d1/arquivo`);
     expect(screen.getByText("Próximo passo: Enviar os XML das notas")).toBeTruthy();
@@ -135,7 +140,7 @@ describe("página do cliente", () => {
   it("envia o arquivo com CSRF e atualiza a lista", async () => {
     rotas[`POST /api/clientes/${ID}/documentos`] = { status: 201, corpo: {} };
     abrir(`/clientes/${ID}`);
-    await screen.findByRole("link", { name: "balancete.xlsx" });
+    await irParaAba("Enviar arquivos");
     const formulario = screen.getByRole("form", { name: "Enviar arquivo" });
     fireEvent.change(formulario.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [new File(["x"], "razao.xlsx")] } });
     fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "razao" } });
@@ -156,7 +161,7 @@ describe("página do cliente", () => {
       },
     };
     abrir(`/clientes/${ID}`);
-    await screen.findByRole("link", { name: "balancete.xlsx" });
+    await irParaAba("Enviar arquivos");
     const formulario = screen.getByRole("form", { name: "Importar notas e SPED" });
     fireEvent.change(formulario.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [new File(["<x/>"], "a.xml")] } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Importar arquivos" })));
@@ -168,7 +173,7 @@ describe("página do cliente", () => {
   it("falha na importação aparece como erro, sem relatório", async () => {
     rotas[`POST /api/clientes/${ID}/importacao`] = { status: 413, corpo: { detail: "Arquivos grandes demais" } };
     abrir(`/clientes/${ID}`);
-    await screen.findByRole("link", { name: "balancete.xlsx" });
+    await irParaAba("Enviar arquivos");
     const formulario = screen.getByRole("form", { name: "Importar notas e SPED" });
     fireEvent.change(formulario.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [new File(["<x/>"], "a.xml")] } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Importar arquivos" })));

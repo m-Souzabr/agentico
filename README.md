@@ -27,6 +27,8 @@ interface: em produção quem atende é o Django.
 `apps/web` reproduz o protótipo: menu lateral de seis páginas (Carteira, Notícias, Workflows, Clientes,
 Pareceres, Domínio) com a página atual marcada, componentes reutilizáveis (botões, filtros, tabela, barra de
 impacto, faixa de destaque) e os estados carregando, vazio e erro. Veja todos em `/design`.
+Cada página tem uma trilha (`Trilha`), as informações são separadas em abas (`Abas`, guardadas no endereço) e os
+fluxos em etapas usam o passo a passo (`Passos`).
 Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.
 
 ### Página Domínio

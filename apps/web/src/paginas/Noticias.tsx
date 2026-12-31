@@ -44,7 +44,7 @@ export function Noticias() {
   return (
     <>
       <title>Notícias · Agentico</title>
-      <CabecalhoPagina titulo="Notícias da reforma" data={pronto ? frasesDaLeitura(pronto.leitura) : undefined} />
+      <CabecalhoPagina trilha={[{ rotulo: "Notícias" }]} titulo="Notícias da reforma" data={pronto ? frasesDaLeitura(pronto.leitura) : undefined} />
       <div className="conteudo">
         {consulta.estado === "carregando" ? (
           <Carregando texto="Carregando as notícias" />

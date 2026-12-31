@@ -41,6 +41,7 @@ describe("página Domínio", () => {
     expect(screen.getAllByText("Faltando")).toHaveLength(2);
     expect(screen.getByText(/não entra no Domínio, não guarda a sua senha/)).toBeTruthy();
     expect(screen.getByText("Clique em Salvar como Excel.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Como salvar no Domínio" }));
     fireEvent.click(screen.getByRole("button", { name: "PDF" }));
     expect(screen.getByText("Clique em Salvar em PDF.")).toBeTruthy();
     expect(screen.getByText(/Em PDF, o app lê só o balancete/)).toBeTruthy();

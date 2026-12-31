@@ -1,5 +1,8 @@
+import { Abas } from "@/components/Abas";
+import { Passos } from "@/components/Passos";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
+import { Botao } from "@/components/Botao";
 import { Anotacoes, DeOndeVeio } from "@/components/Andamento";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
@@ -234,7 +237,7 @@ function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: bo
 
 function Cabecalho({ a, children }: { a: Pick<Andamento, "titulo" | "cliente_nome"> & Partial<Andamento>; children?: ReactNode }) {
   return (
-    <CabecalhoPagina titulo={a.titulo}>
+    <CabecalhoPagina titulo={a.titulo} trilha={[{ rotulo: "Workflows", href: "/workflows" }, { rotulo: a.titulo }]}>
       <p className="cabecalho-data">{a.cliente_nome ?? "Toda a carteira"}</p>
       {children}
     </CabecalhoPagina>
@@ -245,6 +248,10 @@ function Tela({ a, recarregar }: { a: Andamento; recarregar: () => void }) {
   const { executar, erro, ocupado } = useAcao(recarregar);
   useAcompanhar(a, recarregar);
   const s = SITUACOES[a.situacao];
+  const atual = a.etapas.findIndex((e) => e.estado !== "concluida");
+  const [passo, setPasso] = useState(() => (atual < 0 ? a.etapas.length - 1 : atual));
+  const etapa = a.etapas[passo]!;
+  const semResposta = a.perguntas.filter((p) => p.resposta === null).length;
   return (
     <>
       <title>{`${a.titulo} · Agentico`}</title>
@@ -259,26 +266,56 @@ function Tela({ a, recarregar }: { a: Andamento; recarregar: () => void }) {
             {erro}
           </p>
         ) : null}
-        <Secao titulo="Etapas">
-          <ol className="etapas" aria-label="Etapas do workflow">
-            {a.etapas.map((e) => (
-              <EtapaItem key={e.numero} a={a} e={e} acao={executar} ocupado={ocupado} />
-            ))}
-          </ol>
-        </Secao>
-        {a.perguntas.length > 0 ? (
-          <Secao titulo="O que o agente não achou nos arquivos">
-            <p className="nota">O agente só pergunta o que não encontrou nos arquivos do cliente. Mudar uma resposta depois de aprovado pede nova aprovação.</p>
-            <ul className="lista-simples perguntas">
-              {a.perguntas.map((p) => (
-                <Pergunta key={`${p.chave}-${p.resposta ?? ""}`} a={a} p={p} acao={executar} ocupado={ocupado} />
-              ))}
-            </ul>
-          </Secao>
-        ) : null}
-        <DeOndeVeio a={a} />
-        <Aprovacao a={a} acao={executar} ocupado={ocupado} />
-        <Anotacoes a={a} acao={executar} ocupado={ocupado} />
+        <Abas
+          rotulo="Andamento"
+          abas={[
+            {
+              id: "etapas",
+              rotulo: "Passo a passo",
+              conteudo: (
+                <>
+                  <Passos
+                    atual={passo}
+                    aoEscolher={setPasso}
+                    passos={a.etapas.map((e) => ({ nome: e.titulo, dica: e.aprovacao ? "Aprovação" : e.quem === "agente" ? "Agente" : "Decisão sua", feito: e.estado === "concluida" }))}
+                  />
+                  {semResposta > 0 ? (
+                    <p className="aviso-fonte">
+                      O agente precisa de {semResposta === 1 ? "1 resposta" : `${semResposta} respostas`}. <Link to="?aba=perguntas">Responder</Link>
+                    </p>
+                  ) : null}
+                  <ol className="etapas" aria-label="Etapas do workflow" start={etapa.numero}>
+                    <EtapaItem key={etapa.numero} a={a} e={etapa} acao={executar} ocupado={ocupado} />
+                  </ol>
+                  {etapa.aprovacao ? <Aprovacao a={a} acao={executar} ocupado={ocupado} /> : null}
+                  <div className="passos-rodape">
+                    {passo > 0 ? <Botao variante="contorno" onClick={() => setPasso(passo - 1)}>Voltar</Botao> : <span />}
+                    {passo < a.etapas.length - 1 ? <Botao variante={etapa.estado === "concluida" ? "principal" : "contorno"} onClick={() => setPasso(passo + 1)}>Próxima etapa</Botao> : null}
+                  </div>
+                </>
+              ),
+            },
+            ...(a.perguntas.length > 0
+              ? [{
+                  id: "perguntas",
+                  rotulo: "Perguntas",
+                  contador: semResposta,
+                  conteudo: (
+                    <Secao titulo="O que o agente não achou nos arquivos">
+                      <p className="nota">O agente só pergunta o que não encontrou nos arquivos do cliente. Mudar uma resposta depois de aprovado pede nova aprovação.</p>
+                      <ul className="lista-simples perguntas">
+                        {a.perguntas.map((p) => (
+                          <Pergunta key={`${p.chave}-${p.resposta ?? ""}`} a={a} p={p} acao={executar} ocupado={ocupado} />
+                        ))}
+                      </ul>
+                    </Secao>
+                  ),
+                }]
+              : []),
+            { id: "origem", rotulo: "De onde veio", conteudo: <DeOndeVeio a={a} /> },
+            { id: "anotacoes", rotulo: "Anotações", conteudo: <Anotacoes a={a} acao={executar} ocupado={ocupado} /> },
+          ]}
+        />
       </div>
     </>
   );

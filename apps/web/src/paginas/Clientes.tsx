@@ -1,3 +1,4 @@
+import { Abas } from "@/components/Abas";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BotaoLink } from "@/components/Botao";
@@ -102,8 +103,16 @@ export function Clientes() {
   return (
     <>
       <title>Clientes · Agentico</title>
-      <CabecalhoPagina titulo={faltando > 0 ? `${faltando} ${faltando === 1 ? "cliente tem" : "clientes têm"} dados faltando` : "Clientes"} />
+      <CabecalhoPagina trilha={[{ rotulo: "Clientes" }]} titulo={faltando > 0 ? `${faltando} ${faltando === 1 ? "cliente tem" : "clientes têm"} dados faltando` : "Clientes"} />
       <div className="conteudo">
+        <Abas
+          rotulo="Clientes"
+          abas={[
+            {
+              id: "lista",
+              rotulo: "Meus clientes",
+              conteudo: (
+                <>
         <form key={busca} role="search" className="busca" action={buscar}>
           <label>
             <span className="so-leitor">Buscar cliente por nome ou CNPJ</span>
@@ -119,7 +128,7 @@ export function Clientes() {
           <Erro titulo="Não foi possível carregar os clientes" detalhe={consulta.mensagem} />
         ) : clientes.length === 0 ? (
           <Vazio titulo={busca ? "Nenhum cliente encontrado" : "Nenhum cliente cadastrado"}>
-            <p className="nota">{busca ? "Tente outro nome ou CNPJ." : "Cadastre o primeiro cliente abaixo."}</p>
+            <p className="nota">{busca ? "Tente outro nome ou CNPJ." : "Cadastre o primeiro cliente na aba Adicionar."}</p>
           </Vazio>
         ) : (
           <Tabela
@@ -136,6 +145,14 @@ export function Clientes() {
             ]}
           />
         )}
+                </>
+              ),
+            },
+            {
+              id: "adicionar",
+              rotulo: "Adicionar",
+              conteudo: (
+                <>
         <Secao titulo="Importar do Domínio">
           <p className="nota">Traga a relação de empresas e os balancetes de uma vez. O app confere e você escolhe quem entra.</p>
           <div>
@@ -145,6 +162,11 @@ export function Clientes() {
         <Secao titulo="Cadastrar cliente">
           <FormularioCliente />
         </Secao>
+                </>
+              ),
+            },
+          ]}
+        />
       </div>
     </>
   );

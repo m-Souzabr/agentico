@@ -1,3 +1,4 @@
+import { Abas } from "@/components/Abas";
 import { Link } from "react-router";
 import { BotaoLink } from "@/components/Botao";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
@@ -33,17 +34,14 @@ export function Carteira() {
         ) : null}
       </CabecalhoPagina>
       <div className="conteudo">
-        {aguardando.length > 0 ? (
-          <Secao titulo="Aguardando aprovação">
-            <ul className="lista-simples" aria-label="Workflows aguardando aprovação">
-              {aguardando.map((a) => (
-                <li key={a.id}>
-                  <Link to={`/workflows/${a.id}`}>{a.titulo}</Link> · {a.cliente_nome ?? "toda a carteira"}
-                </li>
-              ))}
-            </ul>
-          </Secao>
-        ) : null}
+        <Abas
+          rotulo="Carteira"
+          abas={[
+            {
+              id: "clientes",
+              rotulo: "Clientes",
+              conteudo: (
+                <>
         {consulta.estado === "carregando" ? (
           <Carregando texto="Carregando a carteira" />
         ) : consulta.estado === "erro" ? (
@@ -52,7 +50,7 @@ export function Carteira() {
           <Vazio titulo="Nenhum cliente na carteira ainda">
             <p className="nota">Cadastre os clientes para o app mostrar o que a reforma muda para cada um.</p>
             <BotaoLink href="/clientes/importar">Importar do Domínio</BotaoLink>
-            <BotaoLink href="/clientes" variante="contorno">Adicionar clientes</BotaoLink>
+            <BotaoLink href="/clientes?aba=adicionar" variante="contorno">Adicionar clientes</BotaoLink>
           </Vazio>
         ) : (
           <Secao titulo="Clientes">
@@ -77,10 +75,34 @@ export function Carteira() {
               ]}
             />
             <div className="grupo">
-              <BotaoLink href="/clientes" variante="contorno">Adicionar clientes</BotaoLink>
+              <BotaoLink href="/clientes?aba=adicionar" variante="contorno">Adicionar clientes</BotaoLink>
             </div>
           </Secao>
         )}
+                </>
+              ),
+            },
+            {
+              id: "aprovacao",
+              rotulo: "Aguardando aprovação",
+              contador: aguardando.length,
+              conteudo:
+                aguardando.length > 0 ? (
+                  <Secao titulo="Aguardando aprovação">
+                    <ul className="lista-simples" aria-label="Workflows aguardando aprovação">
+                      {aguardando.map((a) => (
+                        <li key={a.id}>
+                          <Link to={`/workflows/${a.id}`}>{a.titulo}</Link> · {a.cliente_nome ?? "toda a carteira"}
+                        </li>
+                      ))}
+                    </ul>
+                  </Secao>
+                ) : (
+                  <Vazio titulo="Nada esperando a sua aprovação" />
+                ),
+            },
+          ]}
+        />
       </div>
     </>
   );

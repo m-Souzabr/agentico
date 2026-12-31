@@ -1,4 +1,7 @@
-import { Link, useParams, useSearchParams } from "react-router";
+import { Secao } from "@/components/Pagina";
+import { Abas } from "@/components/Abas";
+import { Trilha } from "@/components/Trilha";
+import { Link, useParams } from "react-router";
 import { BotaoLink } from "@/components/Botao";
 import { BarrasHorizontais } from "@/components/BarrasHorizontais";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
@@ -8,7 +11,6 @@ import { useDados } from "@/lib/useDados";
 
 export function Parecer() {
   const { id = "" } = useParams();
-  const [parametros] = useSearchParams();
   const consulta = useDados<ParecerCompleto>(`/pareceres/${encodeURIComponent(id)}`);
   if (consulta.estado === "carregando") return <Carregando texto="Abrindo o parecer" />;
   if (consulta.estado === "erro") {
@@ -19,16 +21,25 @@ export function Parecer() {
       </Vazio>
     );
   }
-  return <ParecerAberto p={consulta.dados} md={parametros.get("ver") === "md"} />;
+  return <ParecerAberto p={consulta.dados} />;
 }
 
-function ParecerAberto({ p, md }: { p: ParecerCompleto; md: boolean }) {
+function ParecerAberto({ p }: { p: ParecerCompleto }) {
   const id = p.id;
   const lido = lerParecer(p.conteudo_md);
   const barras = barrasDoResultado(lido.resultado);
   const s = situacaoDoParecer(p);
   const pct = percentualDaValidade(p.aprovado_em, p.validade, new Date());
-  const aba = (ativa: boolean) => ({ className: `botao ${ativa ? "botao-escuro" : "botao-contorno"}`, "aria-current": ativa ? ("page" as const) : undefined });
+  const itens = (lista: readonly { rotulo: string; valor?: string | null }[]) => (
+    <ul className="lista-simples">
+      {lista.map((i) => (
+        <li key={i.rotulo}>
+          {i.rotulo}
+          {i.valor ? `: ${i.valor}` : ""}
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <>
       <title>{`${p.titulo} · Agentico`}</title>
@@ -37,82 +48,71 @@ function ParecerAberto({ p, md }: { p: ParecerCompleto; md: boolean }) {
           Uma regra usada nesta análise mudou. Revise antes de usar com o cliente.
         </p>
       ) : null}
-      <div className="parecer-topo">
-        <p className="nota">
-          <Link to={`/clientes/${p.cliente_id}`}>{p.cliente_nome}</Link> / {p.titulo}
-        </p>
-        <nav aria-label="Formato do parecer" className="abas">
-          <Link to={`/pareceres/${id}`} {...aba(!md)}>
-            Visual
-          </Link>
-          <Link to={`/pareceres/${id}?ver=md`} {...aba(md)}>
-            Arquivo .md
-          </Link>
-        </nav>
-      </div>
+      <section className="parecer-heroi">
+        <Trilha itens={[{ rotulo: "Pareceres", href: "/pareceres" }, { rotulo: p.cliente_nome, href: `/clientes/${p.cliente_id}` }, { rotulo: p.titulo }]} />
+        <h1>{p.titulo}</h1>
+        {lido.conclusao ? <p>{lido.conclusao}</p> : null}
+      </section>
       <div className="parecer">
-        <div className="parecer-corpo">
-          {md ? (
-            <pre className="parecer-md" tabIndex={0} aria-label="Conteúdo do arquivo .md">
-              {p.conteudo_md}
-            </pre>
-          ) : (
-            <>
-              <section className="parecer-heroi">
-                <h1>{p.titulo}</h1>
-                {lido.conclusao ? <p>{lido.conclusao}</p> : null}
-              </section>
-              {!lido.temEstrutura ? (
-                <section className="parecer-bloco">
-                  <p className="nota">Este parecer não segue o modelo em blocos. Veja o texto completo na aba Arquivo .md.</p>
-                </section>
-              ) : null}
-              {barras.length > 0 ? (
-                <section className="parecer-bloco">
-                  <h2>Resultado</h2>
-                  <BarrasHorizontais barras={barras} />
-                  <p className="nota">Valores do parecer aprovado, sem recálculo.</p>
-                </section>
-              ) : lido.resultado.length > 0 ? (
-                <section className="parecer-bloco">
-                  <h2>Resultado</h2>
-                  <ul className="lista-simples">
-                    {lido.resultado.map((i) => (
-                      <li key={i.rotulo}>
-                        {i.rotulo}
-                        {i.valor ? `: ${i.valor}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-              <div className="parecer-grade">
-                {lido.premissas.length > 0 ? (
-                  <section className="parecer-bloco" style={{ padding: 0 }}>
-                    <h2>Premissas</h2>
-                    <ul className="lista-simples">
-                      {lido.premissas.map((i) => (
-                        <li key={i.rotulo}>
-                          {i.rotulo}
-                          {i.valor ? `: ${i.valor}` : ""}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ) : null}
-                {lido.condicoes.length > 0 ? (
-                  <section className="parecer-bloco" style={{ padding: 0 }}>
-                    <h2>O que muda o resultado</h2>
-                    <ul className="lista-simples">
-                      {lido.condicoes.map((c) => (
-                        <li key={c}>{c}</li>
-                      ))}
-                    </ul>
-                  </section>
-                ) : null}
-              </div>
-            </>
-          )}
+        <div className="parecer-corpo conteudo">
+          <Abas
+            rotulo="Parecer"
+            parametro="ver"
+            abas={[
+              {
+                id: "resultado",
+                rotulo: "Resultado",
+                conteudo: (
+                  <>
+                    {!lido.temEstrutura ? <p className="nota">Este parecer não segue o modelo em blocos. Veja o texto completo na aba Arquivo .md.</p> : null}
+                    {barras.length > 0 ? (
+                      <>
+                        <BarrasHorizontais barras={barras} />
+                        <p className="nota">Valores do parecer aprovado, sem recálculo.</p>
+                      </>
+                    ) : lido.resultado.length > 0 ? (
+                      itens(lido.resultado)
+                    ) : null}
+                  </>
+                ),
+              },
+              {
+                id: "premissas",
+                rotulo: "Premissas e condições",
+                conteudo: (
+                  <>
+                    <Secao titulo="Premissas">{lido.premissas.length > 0 ? itens(lido.premissas) : <p className="nota">Nenhuma premissa registrada.</p>}</Secao>
+                    {lido.condicoes.length > 0 ? (
+                      <Secao titulo="O que muda o resultado">{itens(lido.condicoes.map((c) => ({ rotulo: c })))}</Secao>
+                    ) : null}
+                  </>
+                ),
+              },
+              {
+                id: "fontes",
+                rotulo: "Fontes e regras",
+                conteudo: (
+                  <>
+                    <Secao titulo="Fontes">{itens(p.fontes.map((x) => ({ rotulo: x })))}</Secao>
+                    <Secao titulo="Versão das regras">
+                      <ul className="lista-simples">
+                        {p.regras.length ? p.regras.map((r) => <li key={r.versao}>{rotuloDaRegra(r)}</li>) : <li>Nenhuma regra registrada</li>}
+                      </ul>
+                    </Secao>
+                  </>
+                ),
+              },
+              {
+                id: "md",
+                rotulo: "Arquivo .md",
+                conteudo: (
+                  <pre className="parecer-md" tabIndex={0} aria-label="Conteúdo do arquivo .md">
+                    {p.conteudo_md}
+                  </pre>
+                ),
+              },
+            ]}
+          />
         </div>
         <aside className="parecer-lateral" aria-label="Sobre esta análise">
           <div>
@@ -133,20 +133,6 @@ function ParecerAberto({ p, md }: { p: ParecerCompleto; md: boolean }) {
           <div>
             <h2>Aprovador</h2>
             <p>{p.aprovador ?? "—"}</p>
-          </div>
-          <div>
-            <h2>Fontes</h2>
-            <ul className="lista-simples">
-              {p.fontes.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h2>Versão das regras</h2>
-            <ul className="lista-simples">
-              {p.regras.length ? p.regras.map((r) => <li key={r.versao}>{rotuloDaRegra(r)}</li>) : <li>Nenhuma regra registrada</li>}
-            </ul>
           </div>
           {p.versoes.length > 1 ? (
             <div>
