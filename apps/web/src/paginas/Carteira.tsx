@@ -69,7 +69,17 @@ export function Carteira() {
                 { cabecalho: "Cliente", celula: (c) => <><Link to={`/clientes/${c.id}`}>{c.nome}</Link> {c.sem_estimativa ? <Selo tom="antigo">Sem estimativa</Selo> : null}</> },
                 { cabecalho: "Regime", celula: (c) => nomeDoRegime(c.regime) },
                 ...(prioridades
-                  ? [{ cabecalho: "Impacto estimado", celula: (c: Cliente) => { const i = impactos.get(c.id); return i ? `${SITUACOES_DO_CLIENTE[i.situacao].rotulo}${i.valor === null ? "" : `: ${valorComSinal(i.valor)}`}` : "Fora do último diagnóstico"; } }]
+                  ? [{
+                      cabecalho: "Impacto estimado",
+                      valor: true,
+                      celula: (c: Cliente) => {
+                        const i = impactos.get(c.id);
+                        if (!i) return "Fora do último diagnóstico";
+                        const { rotulo } = SITUACOES_DO_CLIENTE[i.situacao];
+                        // Espaço fixo depois de R$: o valor não quebra no meio quando a coluna aperta.
+                        return i.valor === null ? rotulo : `${rotulo}: ${valorComSinal(i.valor).replace("R$ ", "R$\u00a0")}`;
+                      },
+                    }]
                   : []),
                 { cabecalho: "Próximo passo", celula: (c) => c.proximo_passo },
               ]}

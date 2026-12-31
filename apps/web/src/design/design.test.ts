@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contraste } from "./contraste";
 import { formatarVariacao } from "./moeda";
 import { itemAtual, itensMenu } from "./menu";
-import { cores, paresDeTexto } from "./tokens";
+import { paresDeTexto, temas } from "./tokens";
 
 describe("contraste", () => {
   it("calcula os extremos de referência", () => {
@@ -10,8 +11,19 @@ describe("contraste", () => {
     expect(contraste("#FFFFFF", "#FFFFFF")).toBe(1);
   });
 
-  it.each(paresDeTexto)("%s passa de 4,5:1", (_nome, texto, fundo) => {
-    expect(contraste(cores[texto], cores[fundo])).toBeGreaterThanOrEqual(4.5);
+  describe.each(Object.entries(temas))("tema %s", (_tema, cores) => {
+    it.each(paresDeTexto)("%s passa de 4,5:1", (_nome, texto, fundo) => {
+      expect(contraste(cores[texto], cores[fundo])).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  it("o CSS usa os mesmos valores dos tokens", () => {
+    const css = readFileSync("src/estilo.css", "utf8");
+    const bloco = (inicio: string) => css.slice(css.indexOf(inicio), css.indexOf("\n}", css.indexOf(inicio)));
+    const declaradas = (texto: string) => Object.fromEntries([...texto.matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]!.toUpperCase()]));
+    const claro = { ...declaradas(bloco("/* Marca")), ...declaradas(bloco("/* Tema claro")) };
+    expect(claro).toMatchObject(temas.claro);
+    expect({ ...claro, ...declaradas(bloco("/* Tema escuro")) }).toMatchObject(temas.escuro);
   });
 });
 

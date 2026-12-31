@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
@@ -74,7 +74,7 @@ describe("Tabela e barra", () => {
   it("tem legenda, cabeçalhos de coluna e títulos de linha", () => {
     expect(html).toContain("<caption");
     expect(html).toContain('scope="col"');
-    expect(html).toContain('<th scope="row">A</th>');
+    expect(html).toMatch(/<th[^>]*scope="row"[^>]*>A<\/th>/);
   });
 
   it("a barra tem descrição textual e respeita o lado do valor", () => {
@@ -102,15 +102,16 @@ describe("Abas", () => {
     { id: "b", rotulo: "Segunda", conteudo: <p>dois</p> },
   ];
 
-  it("troca pelo clique e pelas setas, sem apagar o que foi digitado", () => {
+  it("troca pelo clique e pelas setas, sem apagar o que foi digitado", async () => {
     render(<MemoryRouter><Abas rotulo="Teste" abas={abas} /></MemoryRouter>);
     const [primeira, segunda] = screen.getAllByRole("tab") as [HTMLElement, HTMLElement];
     fireEvent.change(screen.getByLabelText("campo"), { target: { value: "x" } });
     fireEvent.click(segunda);
     expect(segunda.getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tabpanel").textContent).toBe("dois");
+    segunda.focus();
     fireEvent.keyDown(segunda, { key: "ArrowRight" });
-    expect(primeira.getAttribute("aria-selected")).toBe("true");
+    await waitFor(() => expect(primeira.getAttribute("aria-selected")).toBe("true"));
     expect(screen.getByLabelText<HTMLInputElement>("campo").value).toBe("x");
   });
 });

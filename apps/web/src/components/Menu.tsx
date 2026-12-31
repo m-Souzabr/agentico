@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { itemAtual, itensMenu } from "@/design/menu";
 import { useSessao } from "@/lib/sessao";
+import { useTema } from "@/lib/tema";
 
 export function MenuView({ caminho, painel = false, sair, saindo = false, falhou = false }: { caminho: string; painel?: boolean; sair?: () => void; saindo?: boolean; falhou?: boolean }) {
   const atual = itemAtual(caminho);
+  const [tema, alternarTema] = useTema();
   return (
     <nav aria-label="Principal" className="menu">
       {itensMenu.map((item) => {
@@ -21,6 +23,9 @@ export function MenuView({ caminho, painel = false, sair, saindo = false, falhou
       <div className="menu-rodape">
         {painel ? <Link to="/regras/importar">Regras</Link> : null}
         {painel ? <a href="/admin/">Painel</a> : null}
+        <button type="button" onClick={alternarTema}>
+          {tema === "escuro" ? "Tema claro" : "Tema escuro"}
+        </button>
         {sair ? (
           <button type="button" onClick={sair} disabled={saindo}>
             Sair

@@ -1,5 +1,6 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export type Aba = { id: string; rotulo: string; contador?: number; conteudo: ReactNode };
 
@@ -21,40 +22,22 @@ export function Abas({ rotulo, abas, parametro = "aba", inicial }: { rotulo: str
       { replace: true },
     );
   }
-  function teclar(e: KeyboardEvent<HTMLDivElement>) {
-    const i = abas.findIndex((a) => a.id === ativa);
-    const destino = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: abas.length - 1 }[e.key];
-    if (destino === undefined) return;
-    e.preventDefault();
-    const proxima = abas[(destino + abas.length) % abas.length]!;
-    escolher(proxima.id);
-    document.getElementById(`aba-${parametro}-${proxima.id}`)?.focus();
-  }
   return (
-    <div className="abas">
-      <div role="tablist" aria-label={rotulo} className="abas-lista" onKeyDown={teclar}>
+    <Tabs value={ativa} onValueChange={escolher}>
+      <TabsList aria-label={rotulo}>
         {abas.map((a) => (
-          <button
-            key={a.id}
-            id={`aba-${parametro}-${a.id}`}
-            type="button"
-            role="tab"
-            className="aba"
-            aria-selected={a.id === ativa}
-            aria-controls={`painel-${parametro}-${a.id}`}
-            tabIndex={a.id === ativa ? 0 : -1}
-            onClick={() => escolher(a.id)}
-          >
+          // O Radix troca no mousedown; o onClick cobre leitores de tela que só disparam o clique.
+          <TabsTrigger key={a.id} value={a.id} onClick={() => a.id !== ativa && escolher(a.id)}>
             {a.rotulo}
-            {a.contador ? <span className="aba-contador">{a.contador}</span> : null}
-          </button>
+            {a.contador ? <span className="min-w-5.5 rounded-full bg-accent px-1.5 text-xs text-foreground tabular-nums">{a.contador}</span> : null}
+          </TabsTrigger>
         ))}
-      </div>
+      </TabsList>
       {abas.map((a) => (
-        <div key={a.id} id={`painel-${parametro}-${a.id}`} role="tabpanel" aria-labelledby={`aba-${parametro}-${a.id}`} className="aba-painel" hidden={a.id !== ativa}>
+        <TabsContent key={a.id} value={a.id} forceMount hidden={a.id !== ativa} className="flex min-w-0 animate-in flex-col gap-4.5 duration-200 fade-in-0">
           {a.conteudo}
-        </div>
+        </TabsContent>
       ))}
-    </div>
+    </Tabs>
   );
 }
