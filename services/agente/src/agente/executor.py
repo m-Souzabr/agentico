@@ -32,11 +32,14 @@ class ExecucaoInvalida(Exception):
 
 @dataclass(frozen=True)
 class Contexto:
-    """O que uma ferramenta recebe. O cliente é o da execução, fixado pelo servidor."""
+    """O que uma ferramenta recebe. O cliente é o da execução, fixado pelo servidor.
+
+    Sem cliente, a pergunta é geral, do escritório.
+    """
 
     conexao: psycopg.Connection
     usuario: Usuario
-    cliente_id: UUID
+    cliente_id: UUID | None
     execucao_id: UUID
 
     def sessao(self) -> AbstractContextManager[psycopg.Connection]:
@@ -89,7 +92,7 @@ class Resultado:
 class _Execucao:
     id: UUID
     escritorio_id: UUID
-    cliente_id: UUID
+    cliente_id: UUID | None
     estado: str
     custo: Decimal
     teto: Decimal
@@ -241,12 +244,12 @@ def iniciar_execucao(
     conexao: psycopg.Connection,
     usuario: Usuario,
     *,
-    cliente_id: UUID,
+    cliente_id: UUID | None,
     workflow: str,
     pergunta: str,
     config: Configuracao,
 ) -> UUID:
-    """Cria a execução ligada a um único cliente, escolhido pelo servidor."""
+    """Cria a execução ligada a um único cliente, escolhido pelo servidor, ou a nenhum."""
     exigir(usuario, Acao.USAR)
     with abrir_sessao(conexao, usuario.escritorio_id, cliente_id):
         linha = conexao.execute(
@@ -365,6 +368,16 @@ def decidir_aprovacao(
     pausa = _processar(ctx, ex, pedido["restantes"], registro, config)
     if pausa is not None:
         return
+
+
+def marcar_falha(
+    conexao: psycopg.Connection, usuario: Usuario, execucao_id: UUID, motivo: str
+) -> None:
+    """Para quem roda a execução em segundo plano: a queda fica registrada e a tela sabe."""
+    ex = _carregar(conexao, usuario, execucao_id)
+    if ex.estado == EM_ANDAMENTO:
+        _registrar(conexao, ex, "erro", {"mensagem": motivo})
+        _estado(conexao, ex, "falhou")
 
 
 def historico(

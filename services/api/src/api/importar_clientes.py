@@ -123,7 +123,7 @@ def _do_faturamento(nome: str, conteudo: bytes, f: Faturamento) -> ArquivoParaIm
     )  # fmt: skip
 
 
-def _ler(nome: str, conteudo: bytes) -> ArquivoParaImportar:
+def ler_arquivo(nome: str, conteudo: bytes) -> ArquivoParaImportar:
     if len(conteudo) > MAX_BYTES_POR_ARQUIVO:
         raise ArquivoInvalido("O arquivo passa de 10 MB.")
     if conteudo[:5] == b"%PDF-":
@@ -273,7 +273,7 @@ def arquivos(request: Request, importacao_id: UUID) -> Response:
         for enviado in enviados:
             nome = enviado.name or "sem-nome"
             try:
-                lido = _ler(nome, enviado.read(MAX_BYTES_POR_ARQUIVO + 1))
+                lido = ler_arquivo(nome, enviado.read(MAX_BYTES_POR_ARQUIVO + 1))
                 importacoes.incluir_arquivo(con, configuracao().armazenamento, u, importacao_id, lido)
                 con.commit()
             except (ArquivoInvalido, ImportacaoInvalida) as erro:

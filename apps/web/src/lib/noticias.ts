@@ -6,7 +6,11 @@ export type Noticia = {
   publicada_em: string;
   assunto: string | null;
   fonte: string;
+  /** Leitura do app, à parte do texto da Receita. */
+  temas?: { nome: string; providencia: string }[];
 };
+
+export type ClienteAfetado = { id: string; nome: string; motivos: string[] };
 
 export type RespostaDeNoticias = {
   noticias: Noticia[];

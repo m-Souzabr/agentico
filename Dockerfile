@@ -14,8 +14,9 @@ ENV PYTHONUNBUFFERED=1 AGENTICO_AMBIENTE=producao AGENTICO_INTERFACE_DIR=/app/in
 COPY services/banco services/banco
 COPY services/leitores services/leitores
 COPY services/calculo services/calculo
+COPY services/agente services/agente
 COPY services/api services/api
-RUN pip install --no-cache-dir "./services/banco[s3]" ./services/leitores ./services/calculo ./services/api
+RUN pip install --no-cache-dir "./services/banco[s3]" ./services/leitores ./services/calculo ./services/agente ./services/api
 COPY --from=interface /app/apps/web/dist interface
 RUN useradd --system agentico
 USER agentico

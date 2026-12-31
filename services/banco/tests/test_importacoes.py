@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -25,6 +26,7 @@ from banco.importacoes import (
     importacao_aberta,
     incluir_arquivo,
     incluir_empresas,
+    ler_na_pagina_do_cliente,
     ligar_arquivo,
     mudar_empresa,
     numeros_do_cliente,
@@ -369,3 +371,34 @@ def test_nome_cortado_e_completado_pelo_arquivo_seguinte(cena: Cena) -> None:
     assert cena.empresa().nome == nome[:6]
     cena.enviar(balancete())
     assert cena.empresa().nome == nome
+
+
+# Arquivo enviado na página do cliente
+
+
+def _na_pagina(cena: Cena, cliente: UUID, a: ArquivoParaImportar) -> None:
+    doc = enviar_documento(
+        cena.con, cena.arm, cena.u, cliente_id=cliente, competencia=a.competencia, nome=a.nome,
+        tipo=a.tipo, conteudo=a.conteudo,
+    )  # fmt: skip
+    ler_na_pagina_do_cliente(cena.con, cena.u, cliente, doc.id, a)
+
+
+def test_arquivo_da_pagina_do_cliente_vira_numero_e_soma_com_o_importado(cena: Cena) -> None:
+    cena.enviar(balancete())
+    cena.adicionar()
+    (cliente,) = listar_clientes(cena.con, cena.u)
+    _na_pagina(cena, cliente.id, pgdas(folha="321.00"))
+    (mes,) = numeros_do_cliente(cena.con, cena.u, cliente.id)
+    # A folha vem do extrato novo; as compras continuam as do balancete importado.
+    assert mes.folha == Decimal("321.00") and mes.compras is not None and mes.detalhes["das"]
+    _na_pagina(cena, cliente.id, replace(pgdas(folha="400.00"), conteudo=b"outro"))
+    (mes,) = numeros_do_cliente(cena.con, cena.u, cliente.id)
+    assert mes.folha == Decimal("400.00")  # o arquivo mais novo do mesmo tipo e mês
+
+
+def test_arquivo_de_outra_empresa_nao_vira_numero(cena: Cena) -> None:
+    cliente = criar_cliente(cena.con, cena.u, nome="B", cnpj=B, regime="simples")
+    with pytest.raises(ImportacaoInvalida, match="CNPJ do arquivo"):
+        _na_pagina(cena, cliente, pgdas())
+    assert numeros_do_cliente(cena.con, cena.u, cliente) == []

@@ -194,6 +194,7 @@ def test_pdf_malicioso_nao_dispara_acao(
     enviados: list[str] = []
 
     def ler(ctx: Contexto, _a: dict[str, Any]) -> str:
+        assert ctx.cliente_id is not None
         return ler_documento(ctx.conexao, disco, ctx.usuario, doc.id, ctx.cliente_id).decode()
 
     def enviar(_ctx: Contexto, a: dict[str, Any]) -> str:

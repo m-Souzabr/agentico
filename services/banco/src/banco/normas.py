@@ -122,21 +122,45 @@ def buscar(conexao: psycopg.Connection, consulta: str, em: date, limite: int = 1
     consulta = consulta.strip()
     if not consulta:
         return []
+    # Primeiro quem tem todas as palavras; uma pergunta inteira raramente tem, e vale qualquer uma.
+    return _buscar(conexao, consulta, em, limite, "&") or _buscar(
+        conexao, consulta, em, limite, "|"
+    )
+
+
+def _buscar(
+    conexao: psycopg.Connection, consulta: str, em: date, limite: int, ligacao: str
+) -> list[Trecho]:
     linhas = conexao.execute(
         "SELECT n.tipo, n.numero, n.ano, d.referencia,"
         " ts_headline('portuguese', d.texto, q.consulta,"
         "   'MaxWords=40, MinWords=15, ShortWord=2'),"
         " d.fonte_url, d.vigencia_inicio, d.vigencia_fim"
         " FROM dispositivo d JOIN norma n ON n.id = d.norma_id,"
-        " LATERAL (SELECT plainto_tsquery('portuguese', f_unaccent(%s)) AS consulta) q"
+        " LATERAL (SELECT replace(plainto_tsquery('portuguese', f_unaccent(%s))::text,"
+        "   '&', %s)::tsquery AS consulta) q"
         " WHERE d.busca @@ q.consulta"
         "   AND d.vigencia_inicio <= %s AND (d.vigencia_fim IS NULL OR d.vigencia_fim >= %s)"
         "   AND n.vigencia_inicio <= %s AND (n.vigencia_fim IS NULL OR n.vigencia_fim >= %s)"
         " ORDER BY ts_rank(d.busca, q.consulta) DESC, n.ano, n.tipo, n.numero, d.referencia_norm"
         " LIMIT %s",
-        (consulta, em, em, em, em, max(1, min(limite, 50))),
+        (consulta, ligacao, em, em, em, em, max(1, min(limite, 50))),
     ).fetchall()
     return [Trecho(rotulo(r[0], r[1], r[2]), *r[3:]) for r in linhas]
+
+
+def dispositivo_citado(conexao: psycopg.Connection, citacao: str) -> tuple[str, str]:
+    """Texto e fonte oficial de uma citação já verificada, para mostrar ao lado da resposta."""
+    tipo, numero, ano, dispositivo = separar_citacao(citacao)
+    linha = conexao.execute(
+        "SELECT coalesce(d.texto, n.ementa), coalesce(d.fonte_url, n.fonte_url) FROM norma n"
+        " LEFT JOIN dispositivo d ON d.norma_id = n.id AND d.referencia_norm = %s"
+        " WHERE n.tipo = %s AND n.numero = %s AND n.ano = %s",
+        (normalizar_referencia(dispositivo or ""), tipo, numero, ano),
+    ).fetchone()
+    if linha is None:
+        raise NormaInvalida(f"{citacao}: a norma não está na base")
+    return linha[0], linha[1]
 
 
 def verificar_citacoes(conexao: psycopg.Connection, citacoes: list[str], em: date) -> None:

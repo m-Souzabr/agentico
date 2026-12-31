@@ -215,6 +215,19 @@
   .barra-neg { background: var(--laranja); border-radius: 4px 0 0 4px; }
 
 
+  /* Análise, tarefas e assistente */
+  .motivos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; white-space: normal; min-width: 220px; }
+  .tarefa { display: flex; flex-direction: column; gap: 4px; white-space: normal; min-width: 220px; max-width: 60ch; }
+  .texto-livre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 70ch; }
+  .mensagem-pronta { margin: 0; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--muted); font-family: var(--fonte); white-space: pre-wrap; max-width: 70ch; }
+  .link { font: inherit; padding: 0; border: 0; background: transparent; color: var(--link); text-decoration: underline; text-align: left; cursor: pointer; }
+  .decisoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .decisoes label { flex-direction: row; align-items: flex-start; gap: 12px; padding: 6px 0; }
+  .decisoes input { width: 24px; height: 24px; min-height: 0; flex: none; accent-color: var(--azul); }
+  .decisoes .dica { display: block; }
+  .leitura-do-app { border-left: 4px solid var(--azul-claro); padding: 4px 0 4px 14px; max-width: 70ch; }
+  summary { cursor: pointer; font-weight: 600; font-size: 14px; min-height: 32px; align-content: center; }
+
   /* Celular: o menu fecha num botão no topo */
   @media (max-width: 860px) {
     .app { flex-direction: column; }
@@ -385,6 +398,22 @@
     .dark .menu { border-right: 0; border-bottom: 1px solid var(--border); }
     .dark .cabecalho h1 { font-size: 26px; }
     .dark .login-frase { min-height: 320px; font-size: 24px; }
+  }
+}
+
+/* Relatório impresso ou salvo em PDF: todas as abas abertas, sem menu nem botões, sempre no claro */
+@media print {
+  .dark { color-scheme: light; --background: #ffffff; --foreground: #15181e; --card: #ffffff; --muted: #f4f4f1; --muted-foreground: #565b68; --border: #dcdde2; --link: #2a3fb8; }
+  .menu, .pular, .trilha, [data-slot="button"], [data-slot="tabs-list"], .linhas-fundo, .credito-foto { display: none !important; }
+  .dark .cabecalho { background: none; }
+}
+@layer components {
+  @media print {
+    .parecer [data-slot="tabs-content"][hidden] { display: flex !important; }
+    .parecer-em-blocos .parecer-md { display: none; }
+    .parecer { display: block; }
+    .parecer-lateral { border-left: 0; }
+    .secao { break-inside: avoid; }
   }
 }
 

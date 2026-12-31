@@ -1,3 +1,4 @@
+import { Abas } from "@/components/Abas";
 import { Acoes } from "@/components/Acoes";
 import { Botao } from "@/components/Botao";
 import { Selo } from "@/components/Selo";
@@ -7,6 +8,7 @@ import { Link, useParams } from "react-router";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { GradeDeArquivos } from "@/components/GradeDeArquivos";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
+import { ImpactoDoCliente, OrientacoesDoCliente, PerfilDoCliente, TarefasDoCliente } from "@/components/TrabalhoDoCliente";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { chamar, ErroDaApi } from "@/lib/api";
 import { formatarCnpj } from "@/lib/cnpj";
@@ -127,6 +129,7 @@ function ResultadoDaLeitura({ r }: { r: ResultadoDoEnvio }) {
   return (
     <div role="status" className="resultado-importacao">
       <h3>{resumoDoEnvio(r)}</h3>
+      {r.aviso ? <p className="aviso-fonte">{r.aviso}</p> : null}
       {r.conferencias.length > 0 ? (
         <ul className="lista-simples">
           {r.conferencias.map((c) => (
@@ -198,7 +201,10 @@ function FormularioEnvio({ clienteId, aoEnviar }: { clienteId: string; aoEnviar:
       const r = await chamar(`/clientes/${clienteId}/${rota}`, { method: "POST", body: corpo });
       if (emLote) setRelatorio((await r.json()) as Relatorio);
       else if (doDominio) setLeitura((await r.json()) as ResultadoDoEnvio);
-      else setOk(`${arquivos[0]!.name} enviado`);
+      else {
+        const { aviso } = (await r.json()) as { aviso?: string | null };
+        setOk(aviso ?? `${arquivos[0]!.name} enviado`);
+      }
       campo.value = "";
       aoEnviar();
     });
@@ -393,6 +399,11 @@ export function Cliente() {
         </p>
       </CabecalhoPagina>
       <div className="conteudo">
+        <Abas rotulo="Cliente" abas={[
+          { id: "geral", rotulo: "Visão geral", conteudo: (<>
+        <Secao titulo="Impacto estimado">
+          <ImpactoDoCliente clienteId={id} versao={versao} />
+        </Secao>
         <Secao titulo="Workflows">
           <WorkflowsDoCliente clienteId={id} />
         </Secao>
@@ -402,6 +413,9 @@ export function Cliente() {
             <div><dt>XML das notas</dt><dd><Selo tom={c.tem_xml ? "ok" : "revisar"}>{situacao(c.tem_xml)}</Selo></dd></div>
             <div><dt>Próximo passo</dt><dd>{c.proximo_passo}</dd></div>
           </dl>
+        </Secao>
+        <Secao titulo="Perfil para a análise">
+          <PerfilDoCliente key={id} c={c} aoMudar={atualizar} />
         </Secao>
         <Secao titulo="Arquivos">
           <div className="grupo">
@@ -429,6 +443,10 @@ export function Cliente() {
             />
           )}
         </Secao>
+          </>) },
+          { id: "tarefas", rotulo: "Tarefas", conteudo: <TarefasDoCliente c={c} /> },
+          { id: "orientacoes", rotulo: "Orientações", conteudo: <OrientacoesDoCliente clienteId={id} /> },
+        ]} />
       </div>
     </>
   );

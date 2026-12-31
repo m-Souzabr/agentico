@@ -1,25 +1,61 @@
 import { Abas } from "@/components/Abas";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { Efeito, Motivos } from "@/components/Analise";
 import { BotaoLink } from "@/components/Botao";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
+import { Filtro } from "@/components/Filtro";
 import { CabecalhoPagina, Destaque, Secao } from "@/components/Pagina";
 import { Selo } from "@/components/Selo";
 import { Tabela } from "@/components/Tabela";
-import { nomeDoRegime, resumoDaCarteira, type Cliente } from "@/lib/clientes";
+import { MOTIVOS, TIPOS_DE_MOTIVO, tituloDaCarteira, type AnaliseDaCarteira } from "@/lib/analise";
+import { nomeDoPeriodo, nomeDoRegime, resumoDaCarteira, type Cliente } from "@/lib/clientes";
 import { useDados } from "@/lib/useDados";
 import type { Listagem } from "@/lib/workflows";
+
+function ClientesPorPrioridade({ analise }: { analise: AnaliseDaCarteira }) {
+  const [parametros, setParametros] = useSearchParams();
+  const filtro = TIPOS_DE_MOTIVO.find((t) => t === parametros.get("filtro"));
+  const maximo = Math.max(...analise.clientes.map((c) => Math.abs(Number(c.valor ?? 0))), 1);
+  const visiveis = analise.clientes.filter((c) => !filtro || c.motivos.some((m) => m.tipo === filtro));
+  return (
+    <>
+      <p className="nota">
+        Estimativa para o semestre que começa em {nomeDoPeriodo(analise.periodo)}, com os dados de hoje. Azul paga menos, laranja paga mais. O contador confirma antes de usar com o cliente.
+      </p>
+      <div className="grupo" role="group" aria-label="Filtrar clientes">
+        <Filtro rotulo={`Todos (${analise.clientes.length})`} ativo={!filtro} aoEscolher={() => setParametros({})} />
+        {TIPOS_DE_MOTIVO.filter((t) => analise.totais[t] > 0).map((t) => (
+          <Filtro key={t} rotulo={`${MOTIVOS[t].filtro} (${analise.totais[t]})`} ativo={filtro === t} aoEscolher={() => setParametros({ filtro: t })} />
+        ))}
+      </div>
+      <Tabela
+        legenda="Clientes por prioridade"
+        linhas={visiveis}
+        chave={(c) => c.cliente_id}
+        colunas={[
+          { cabecalho: "Cliente", celula: (c) => <Link to={`/clientes/${c.cliente_id}`}>{c.nome}</Link> },
+          { cabecalho: "Regime", celula: (c) => nomeDoRegime(c.regime) },
+          { cabecalho: "Efeito no semestre", valor: true, celula: (c) => <Efeito a={c} maximo={maximo} /> },
+          { cabecalho: "O que olhar", celula: (c) => <Motivos motivos={c.motivos} /> },
+        ]}
+      />
+    </>
+  );
+}
 
 export function Carteira() {
   const consulta = useDados<Cliente[]>("/clientes");
   const clientes = consulta.estado === "pronto" ? consulta.dados : [];
   const primeiro = clientes.find((c) => c.dados_faltando);
-  // Se a lista de workflows falhar, a Carteira segue sem esta seção: ela não depende dela.
+  // Se a análise ou a lista de workflows falhar, a Carteira segue com a lista simples.
+  const consultaDaAnalise = useDados<AnaliseDaCarteira>("/carteira/analise");
+  const analise = consultaDaAnalise.estado === "pronto" ? consultaDaAnalise.dados : null;
   const andamentos = useDados<Listagem>("/workflows");
   const aguardando = andamentos.estado === "pronto" ? andamentos.dados.andamentos.filter((a) => a.situacao === "aguardando_aprovacao") : [];
   return (
     <>
       <title>Carteira · Agentico</title>
-      <CabecalhoPagina titulo={consulta.estado === "pronto" ? resumoDaCarteira(clientes) : "Carteira"}>
+      <CabecalhoPagina titulo={(analise && tituloDaCarteira(analise)) ?? (consulta.estado === "pronto" ? resumoDaCarteira(clientes) : "Carteira")}>
         {primeiro ? (
           <Destaque
             chamada="Comece por aqui"
@@ -49,7 +85,7 @@ export function Carteira() {
           </Vazio>
         ) : (
           <Secao titulo="Clientes">
-            <Tabela
+            {analise ? <ClientesPorPrioridade analise={analise} /> : <Tabela
               legenda="Clientes e situação dos dados"
               linhas={clientes}
               chave={(c) => c.id}
@@ -58,7 +94,8 @@ export function Carteira() {
                 { cabecalho: "Regime", celula: (c) => nomeDoRegime(c.regime) },
                 { cabecalho: "Próximo passo", celula: (c) => c.proximo_passo },
               ]}
-            />
+            />}
+            {consultaDaAnalise.estado === "erro" ? <p role="status" className="aviso-fonte">Não foi possível calcular a análise agora. A lista mostra só a situação dos dados.</p> : null}
             <div className="grupo">
               <BotaoLink href="/clientes?aba=adicionar" variante="contorno">Adicionar clientes</BotaoLink>
             </div>

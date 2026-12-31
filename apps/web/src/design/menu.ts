@@ -7,6 +7,7 @@ export const gruposMenu: readonly GrupoMenu[] = [
     titulo: "Acompanhar",
     itens: [
       { rotulo: "Carteira", href: "/", icone: "M3 4h18v16H3zM3 10h18M9 10v10" },
+      { rotulo: "Tarefas", href: "/tarefas", icone: "M4 6l2 2 3-3M4 12l2 2 3-3M4 18l2 2 3-3M13 7h7M13 13h7M13 19h7" },
       { rotulo: "Notícias", href: "/noticias", icone: "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12.5h6M7.5 16h4" },
     ],
   },
@@ -20,6 +21,7 @@ export const gruposMenu: readonly GrupoMenu[] = [
   {
     titulo: "Analisar e entregar",
     itens: [
+      { rotulo: "Assistente", href: "/assistente", icone: "M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5" },
       { rotulo: "Workflows", href: "/workflows", icone: "M7.5 6H12a4 4 0 0 1 4 4M7.5 18H12a4 4 0 0 0 4-4M2.5 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M16.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M2.5 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" },
       { rotulo: "Pareceres", href: "/pareceres", icone: "M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5" },
     ],

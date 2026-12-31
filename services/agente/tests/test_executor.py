@@ -21,6 +21,7 @@ from agente.executor import (
     executar,
     historico,
     iniciar_execucao,
+    marcar_falha,
 )
 from agente.modelo import ChamadaFerramenta, Precos, RespostaModelo
 
@@ -437,3 +438,29 @@ def test_instrucao_para_citar_so_da_base_existe() -> None:
     from agente.normas import INSTRUCOES_NORMAS
 
     assert "buscar_normas" in INSTRUCOES_NORMAS and "Nunca cite de memória" in INSTRUCOES_NORMAS
+
+
+def test_pergunta_geral_nao_tem_cliente_e_a_queda_fica_registrada(
+    conexao: psycopg.Connection, analista: Usuario, clientes: tuple[UUID, UUID]
+) -> None:
+    ex = iniciar_execucao(
+        conexao, analista, cliente_id=None, workflow="assistente", pergunta="oi", config=_config()
+    )
+    vistos: list[UUID | None] = []
+
+    def ver(ctx: Contexto, _: dict[str, Any]) -> str:
+        vistos.append(ctx.cliente_id)
+        return "ok"
+
+    f = Ferramenta("ver", "Vê.", {"properties": {}}, ver)
+    modelo = ModeloRoteirizado(_chama("1", "ver"), _fala("pronto"))
+    r = executar(conexao, analista, ex, config=_config(), modelo=modelo, ferramentas=[f])
+    assert r.texto == "pronto" and vistos == [None]
+    with abrir_sessao(conexao, analista.escritorio_id, clientes[0]):  # presa a um cliente, não vê
+        assert conexao.execute("SELECT 1 FROM execucao").fetchone() is None
+    outra = iniciar_execucao(
+        conexao, analista, cliente_id=None, workflow="assistente", pergunta="oi", config=_config()
+    )
+    marcar_falha(conexao, analista, outra, "caiu")
+    assert list(historico(conexao, analista, outra))[-1] == ("erro", {"mensagem": "caiu"})
+

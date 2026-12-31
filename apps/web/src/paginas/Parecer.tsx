@@ -2,11 +2,12 @@ import { Button } from "@/components/ui/button";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
 import { Abas } from "@/components/Abas";
 import { Link, useParams } from "react-router";
-import { BotaoLink } from "@/components/Botao";
+import { Botao, BotaoLink } from "@/components/Botao";
 import { BarrasHorizontais } from "@/components/BarrasHorizontais";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { Selo } from "@/components/Selo";
 import { barrasDoResultado, dataPorExtenso, lerParecer, percentualDaValidade, rotuloDaRegra, situacaoDoParecer, textoDaValidade, type ParecerCompleto } from "@/lib/pareceres";
+import { useComecarWorkflow } from "@/lib/useComecarWorkflow";
 import { useDados } from "@/lib/useDados";
 
 export function Parecer() {
@@ -35,6 +36,7 @@ export function Parecer() {
 
 function ParecerAberto({ p }: { p: ParecerCompleto }) {
   const id = p.id;
+  const { erro, enviando, comecar } = useComecarWorkflow();
   const lido = lerParecer(p.conteudo_md);
   const barras = barrasDoResultado(lido.resultado);
   const s = situacaoDoParecer(p);
@@ -60,7 +62,7 @@ function ParecerAberto({ p }: { p: ParecerCompleto }) {
       <CabecalhoPagina titulo={p.titulo} trilha={[{ rotulo: "Pareceres", href: "/pareceres" }, { rotulo: p.cliente_nome, href: `/clientes/${p.cliente_id}` }, { rotulo: p.titulo }]}>
         {lido.conclusao ? <p className="parecer-conclusao">{lido.conclusao}</p> : null}
       </CabecalhoPagina>
-      <div className="parecer">
+      <div className={lido.temEstrutura ? "parecer parecer-em-blocos" : "parecer"}>
         <div className="parecer-corpo conteudo">
           <Abas
             rotulo="Parecer"
@@ -80,6 +82,9 @@ function ParecerAberto({ p }: { p: ParecerCompleto }) {
                     ) : lido.resultado.length > 0 ? (
                       itens(lido.resultado)
                     ) : null}
+                    {lido.outras.map((o) => (
+                      <Secao key={o.titulo} titulo={o.titulo}>{itens(o.itens)}</Secao>
+                    ))}
                   </>
                 ),
               },
@@ -152,12 +157,11 @@ function ParecerAberto({ p }: { p: ParecerCompleto }) {
             </div>
           ) : null}
           <div className="grupo" style={{ flexDirection: "column", marginTop: 6 }}>
-            <Button asChild><a href={`/api/pareceres/${id}/arquivo`}>Baixar .md</a></Button>
-            <Button asChild variant="outline"><span role="link" aria-disabled="true" aria-describedby="ainda-nao">Usar em uma conversa</span></Button>
-            <Button asChild variant="outline"><span role="link" aria-disabled="true" aria-describedby="ainda-nao">Refazer simulação</span></Button>
-            <p id="ainda-nao" className="nota">
-              Esses dois botões ficam ativos quando a conversa e o motor de cálculo entrarem.
-            </p>
+            <Botao onClick={() => window.print()}>Imprimir ou salvar em PDF</Botao>
+            <Button asChild variant="outline"><a href={`/api/pareceres/${id}/arquivo`}>Baixar .md</a></Button>
+            <BotaoLink href={`/assistente?cliente=${p.cliente_id}`} variante="contorno">Perguntar ao assistente</BotaoLink>
+            <Botao variante="contorno" disabled={enviando} onClick={() => void comecar("simulacao", p.cliente_id)}>Refazer simulação</Botao>
+            {erro ? <p role="alert" className="campo-erro">{erro}</p> : null}
           </div>
         </aside>
       </div>

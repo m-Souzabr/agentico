@@ -73,7 +73,7 @@ class Definicao:
 
 
 def _quatro_etapas(
-    reunir: str, analisar: str, conferir: str, aprovar: str, entra_com: str
+    reunir: str, analisar: str, conferir: str, aprovar: str, entra_com: str = ""
 ) -> tuple[Etapa, ...]:
     return (
         Etapa(1, reunir, "agente"),
@@ -96,7 +96,6 @@ CATALOGO: dict[str, Definicao] = {
                 "Simular o regime atual e o regular",
                 "Conferir as premissas e o resultado",
                 "Aprovar o parecer",
-                "#35",
             ),
             (
                 Entrada("regime", "Regime tributário do cliente", "cliente.regime", "regime"),
@@ -112,7 +111,7 @@ CATALOGO: dict[str, Definicao] = {
                     "notas",
                     se_faltar="Importe os XML das notas na página do cliente",
                 ),
-                Entrada("receita_12m", "Receita bruta dos últimos 12 meses", "pergunta"),
+                Entrada("periodo", "Primeiro mês do semestre analisado", "pergunta", "mes"),
             ),
         ),
         Definicao(
@@ -125,7 +124,6 @@ CATALOGO: dict[str, Definicao] = {
                 "Apontar as correções de classificação",
                 "Decidir cada correção",
                 "Aprovar as correções",
-                "#72",
             ),
             (
                 Entrada(
@@ -168,7 +166,6 @@ CATALOGO: dict[str, Definicao] = {
                 "Montar as tarefas e o comunicado",
                 "Ajustar as tarefas e o comunicado",
                 "Aprovar o plano",
-                "#71",
             ),
             (
                 Entrada(
@@ -287,6 +284,15 @@ class ContextoEtapa:
 
 Executor = Callable[[ContextoEtapa], Resultado]
 _EXECUTORES: dict[tuple[str, int], Executor] = {}
+
+
+# O que a aprovação produz (parecer, tarefas). Roda na mesma transação: se falha, nada é aprovado.
+AoAprovar = Callable[[psycopg.Connection, Usuario, Andamento, list[EtapaAndamento]], None]
+_AO_APROVAR: dict[str, AoAprovar] = {}
+
+
+def ao_aprovar(workflow: str, entregar: AoAprovar) -> None:
+    _AO_APROVAR[workflow] = entregar
 
 
 def registrar_etapa(workflow: str, numero: int, executor: Executor) -> None:
@@ -568,6 +574,13 @@ def responder(
         )
         if atual[0] != texto and (atual[0] is not None or a.estado == "aprovado"):
             _premissa_mudou(con, usuario, a, f"Resposta alterada: {entrada.rotulo}")
+            # O que foi calculado e conferido usou a resposta antiga: precisa ser refeito.
+            con.execute(
+                "UPDATE workflow_etapa SET estado = 'pendente', concluida_em = NULL,"
+                " concluida_por = NULL WHERE andamento_id = %s AND estado = 'concluida'",
+                (andamento_id,),
+            )
+
 
 def salvar(
     con: psycopg.Connection,
@@ -582,8 +595,8 @@ def salvar(
     if anotacoes is not None and len(anotacoes) > 5000:
         raise WorkflowInvalido("As anotações são longas demais")
     if premissas is not None:
-        if len(premissas) > 30 or any(
-            len(k) > 60 or len(str(v)) > 300 for k, v in premissas.items()
+        if len(premissas) > 250 or any(
+            len(k) > 60 or len(str(v)) > 4000 for k, v in premissas.items()
         ):
             raise WorkflowInvalido("As premissas são grandes demais")
         premissas = {str(k): str(v) for k, v in premissas.items()}
@@ -624,6 +637,11 @@ def _reabrir(con: psycopg.Connection, andamento_id: UUID) -> None:
     con.execute(
         "UPDATE workflow_andamento SET estado = 'em_andamento', atualizado_em = now()"
         " WHERE id = %s",
+        (andamento_id,),
+    )
+    # O parecer que saiu daqui continua guardado, mas pede revisão.
+    con.execute(
+        "UPDATE artefato SET estado = 'revisar' WHERE andamento_id = %s AND estado = 'aprovado'",
         (andamento_id,),
     )
     con.execute(
@@ -817,7 +835,8 @@ def aprovar(con: psycopg.Connection, usuario: Usuario, andamento_id: UUID) -> No
     exigir(usuario, Acao.APROVAR)
     with _escopo(con, usuario):
         a = _carregar(con, andamento_id, travar=True)
-        motivos = motivos_para_nao_aprovar(a, _etapas(con, a), _perguntas(con, a))
+        etapas = _etapas(con, a)
+        motivos = motivos_para_nao_aprovar(a, etapas, _perguntas(con, a))
         if motivos:
             raise EstadoIncompativel("Ainda não dá para aprovar: " + "; ".join(motivos))
         con.execute(
@@ -832,6 +851,8 @@ def aprovar(con: psycopg.Connection, usuario: Usuario, andamento_id: UUID) -> No
             (usuario.id, andamento_id),
         )
         _registrar(con, usuario, a, "aprovado", "", a.versao_premissas)
+        if entregar := _AO_APROVAR.get(a.workflow):
+            entregar(con, usuario, a, etapas)
 
 
 def devolver(
@@ -920,6 +941,16 @@ def _documentos(con: psycopg.Connection, cliente_id: UUID, tipo: str) -> list[di
         {"id": str(i), "nome": n, "tipo": t, "competencia": c.isoformat(), "hash": h}
         for i, n, t, c, h in linhas
     ]
+
+
+def dados_da_etapa(con: psycopg.Connection, andamento_id: UUID, numero: int) -> dict[str, Any]:
+    """O resultado guardado de uma etapa anterior, para a seguinte continuar dele."""
+    dados: dict[str, Any] = _escalar(
+        con,
+        "SELECT resultado FROM workflow_etapa WHERE andamento_id = %s AND numero = %s",
+        (andamento_id, numero),
+    )
+    return dados
 
 
 def reunir_dados(ctx: ContextoEtapa) -> Resultado:

@@ -617,7 +617,7 @@ def _guardar_arquivos(
 def _guardar_meses(
     con: psycopg.Connection,
     usuario: Usuario,
-    importacao_id: UUID,
+    importacao_id: UUID | None,
     cliente_id: UUID,
     meses: Sequence[Mes],
 ) -> None:
@@ -638,7 +638,11 @@ def _guardar_meses(
 
 
 # O que prova que alguém já trabalhou no cliente depois da entrada: tabela e coluna de quando.
+# Tarefa que o app abriu sozinho não conta.
 _TRABALHO = (("documento", "criado_em"), ("nota_fiscal", "importado_em"),
+             ("orientacao", "criado_em"),
+             ("(SELECT * FROM tarefa WHERE chave IS NULL OR chave LIKE 'checklist:%%')",
+              "criado_em"),
              ("workflow_andamento", "criado_em"), ("artefato", "criado_em"),
              ("execucao", "criado_em"), ("regra", "criado_em"),
              ("cliente_mes", "criado_em"))  # fmt: skip
@@ -689,6 +693,71 @@ def desfazer(con: psycopg.Connection, usuario: Usuario, importacao_id: UUID) -> 
         )
 
 
+# Arquivo enviado na página do cliente
+
+
+def ler_na_pagina_do_cliente(
+    con: psycopg.Connection,
+    usuario: Usuario,
+    cliente_id: UUID,
+    documento_id: UUID,
+    arquivo: ArquivoParaImportar,
+) -> None:
+    """Guarda o que foi lido de um arquivo enviado na página do cliente e refaz os números dele.
+
+    Junta com o que veio das importações; para o mesmo tipo e mês, vale o arquivo mais novo.
+    """
+    exigir(usuario, Acao.USAR)
+    with abrir_sessao(con, usuario.escritorio_id):
+        cliente = con.execute("SELECT cnpj FROM cliente WHERE id = %s", (cliente_id,)).fetchone()
+        if cliente is None:
+            raise ImportacaoInvalida("Cliente não encontrado")
+        if arquivo.cnpj is None or cnpj_mod.normalizar(arquivo.cnpj) != cliente[0]:
+            raise ImportacaoInvalida("O CNPJ do arquivo não é o deste cliente")
+        con.execute(
+            "INSERT INTO cliente_leitura (documento_id, escritorio_id, cliente_id, nome, tipo,"
+            " competencia, dados) VALUES (%s, %s, %s, %s, %s, %s, %s)"
+            " ON CONFLICT (documento_id) DO NOTHING",
+            (documento_id, usuario.escritorio_id, cliente_id, arquivo.nome[:200], arquivo.tipo,
+             arquivo.competencia, Jsonb(arquivo.dados)),
+        )  # fmt: skip
+        lidos = [
+            Arquivo(linha[0], None, *linha[1:])
+            for linha in con.execute(
+                "SELECT id, nome, tipo, competencia, '', dados FROM ("
+                " SELECT a.id, a.nome, a.tipo, a.competencia, a.dados, i.adicionada_em AS em"
+                "  FROM importacao_arquivo a JOIN importacao_empresa e ON e.id = a.empresa_id"
+                "  JOIN importacao i ON i.id = a.importacao_id"
+                "  WHERE e.cliente_id = %(c)s AND i.estado = 'adicionada'"
+                " UNION ALL SELECT documento_id, nome, tipo, competencia, dados, criado_em"
+                "  FROM cliente_leitura WHERE cliente_id = %(c)s) x ORDER BY em",
+                {"c": cliente_id},
+            )
+        ]
+        respostas = {
+            (cliente[0], r[0], r[1]): r[2]
+            for r in con.execute(
+                "SELECT codigo, nome, resposta FROM conta_resposta WHERE cnpj = %s", (cliente[0],)
+            )
+        }
+        validos = {(a.tipo, a.competencia): a for a in lidos}
+        con.execute(
+            "DELETE FROM cliente_mes WHERE cliente_id = %s AND importacao_id IS NULL",
+            (cliente_id,),
+        )
+        meses = _meses(list(validos.values()), cliente[0], respostas)
+        _guardar_meses(con, usuario, None, cliente_id, [_com_duvidas(m) for m in meses])
+
+
+def _com_duvidas(mes: Mes) -> Mes:
+    """Aqui ninguém responde sobre a conta duvidosa: ela fica fora da receita, com aviso."""
+    abertas = ", ".join(f"{d.codigo} {d.nome}" for d in mes.duvidas if d.resposta is None)
+    if not abertas:
+        return mes
+    aviso = f"Contas fora da receita, por dúvida se são venda: {abertas}."
+    return replace(mes, avisos=[*mes.avisos, aviso])
+
+
 @dataclass(frozen=True)
 class NumerosDoMes:
     competencia: date
@@ -705,6 +774,6 @@ def numeros_do_cliente(
     with abrir_sessao(con, usuario.escritorio_id, cliente_id):
         linhas = con.execute(
             "SELECT DISTINCT ON (competencia) competencia, receita, compras, folha, detalhes"
-            " FROM cliente_mes ORDER BY competencia, criado_em DESC"
+            " FROM cliente_mes ORDER BY competencia, criado_em DESC, importacao_id NULLS FIRST"
         ).fetchall()
     return [NumerosDoMes(*linha) for linha in linhas]

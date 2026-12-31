@@ -9,10 +9,12 @@ from uuid import UUID
 import psycopg
 from banco import workflows as wf
 from banco.autenticacao import Usuario
+from banco.tarefas import TarefaInvalida
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from api import etapas as _etapas  # noqa: F401  (liga o trabalho das etapas)
 from api.acesso import conexao
 from api.configuracao import configuracao
 from api.rest import Erro
@@ -30,6 +32,9 @@ def _traduzir(rota: Callable[..., Response]) -> Callable[..., Response]:
             con.rollback()
             raise Erro(404, "Workflow não encontrado") from None
         except wf.WorkflowInvalido as e:
+            con.rollback()
+            raise Erro(422, str(e)) from None
+        except TarefaInvalida as e:
             con.rollback()
             raise Erro(422, str(e)) from None
         except wf.EstadoIncompativel as e:

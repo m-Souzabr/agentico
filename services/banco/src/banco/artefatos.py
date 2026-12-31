@@ -61,6 +61,7 @@ def criar_artefato(  # noqa: PLR0913
     execucao_id: UUID | None = None,
     grupo_id: UUID | None = None,
     normas: list[str] | None = None,
+    andamento_id: UUID | None = None,
 ) -> Artefato:
     """Cria um rascunho. Com `grupo_id`, é uma nova versão de uma análise existente."""
     if competencia.day != 1:
@@ -81,12 +82,13 @@ def criar_artefato(  # noqa: PLR0913
             versao = linha[0] + 1
         novo = conexao.execute(
             "INSERT INTO artefato (escritorio_id, cliente_id, execucao_id, grupo_id, versao,"
-            " titulo, conteudo_md, competencia, fontes, validade)"
-            " VALUES (%s, %s, %s, COALESCE(%s, gen_random_uuid()), %s, %s, %s, %s, %s, %s)"
+            " titulo, conteudo_md, competencia, fontes, validade, andamento_id)"
+            " VALUES (%s, %s, %s, COALESCE(%s, gen_random_uuid()), %s, %s, %s, %s, %s, %s, %s)"
             " RETURNING id",
             (
                 usuario.escritorio_id, cliente_id, execucao_id, grupo_id, versao, titulo,
                 conteudo_md, competencia, json.dumps(fontes), validade,
+                andamento_id,
             ),
         ).fetchone()  # fmt: skip
         assert novo is not None
@@ -135,6 +137,32 @@ def aprovar_artefato(conexao: psycopg.Connection, usuario: Usuario, artefato_id:
             (usuario.id, artefato_id),
         )
     return obter_artefato(conexao, usuario, artefato_id)
+
+
+def publicar_do_andamento(  # noqa: PLR0913
+    conexao: psycopg.Connection,
+    usuario: Usuario,
+    *,
+    andamento_id: UUID,
+    cliente_id: UUID,
+    titulo: str,
+    conteudo_md: str,
+    competencia: date,
+    fontes: list[str],
+    regras: list[Regra],
+    validade: date | None,
+) -> Artefato:
+    """O parecer de um workflow aprovado. Aprovar de novo o mesmo andamento gera nova versão."""
+    with abrir_sessao(conexao, usuario.escritorio_id, cliente_id):
+        anterior = conexao.execute(
+            "SELECT grupo_id FROM artefato WHERE andamento_id = %s LIMIT 1", (andamento_id,)
+        ).fetchone()
+    novo = criar_artefato(
+        conexao, usuario, cliente_id=cliente_id, titulo=titulo, conteudo_md=conteudo_md,
+        competencia=competencia, fontes=fontes, regras=regras, validade=validade,
+        grupo_id=anterior[0] if anterior else None, andamento_id=andamento_id,
+    )  # fmt: skip
+    return aprovar_artefato(conexao, usuario, novo.id)
 
 
 def artefatos_reutilizaveis(

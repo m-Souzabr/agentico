@@ -149,8 +149,9 @@ jobs:
             services/api/pyproject.toml
             services/banco/pyproject.toml
             services/calculo/pyproject.toml
+            services/agente/pyproject.toml
             services/leitores/pyproject.toml
-      - run: pip install -e ../banco -e ../leitores -e ../calculo -e ".[dev]"
+      - run: pip install -e ../banco -e ../leitores -e ../calculo -e ../agente -e ".[dev]"
       - run: ruff check .
       - run: mypy
       - run: pytest

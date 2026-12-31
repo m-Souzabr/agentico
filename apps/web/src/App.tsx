@@ -3,6 +3,7 @@ import { Botao, BotaoLink } from "@/components/Botao";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { Menu } from "@/components/Menu";
 import { SessaoProvider, useSessao } from "@/lib/sessao";
+import { Assistente } from "@/paginas/Assistente";
 import { Carteira } from "@/paginas/Carteira";
 import { Cliente } from "@/paginas/Cliente";
 import { Clientes } from "@/paginas/Clientes";
@@ -13,6 +14,7 @@ import { Login } from "@/paginas/Login";
 import { Noticias } from "@/paginas/Noticias";
 import { Parecer } from "@/paginas/Parecer";
 import { Pareceres } from "@/paginas/Pareceres";
+import { Tarefas } from "@/paginas/Tarefas";
 import { Workflow } from "@/paginas/Workflow";
 import { Workflows } from "@/paginas/Workflows";
 
@@ -60,6 +62,8 @@ export function App() {
         <Route path="/login" element={<Login />} />
         <Route element={<Protegido />}>
           <Route index element={<Carteira />} />
+          <Route path="/tarefas" element={<Tarefas />} />
+          <Route path="/assistente" element={<Assistente />} />
           <Route path="/noticias" element={<Noticias />} />
           <Route path="/workflows" element={<Workflows />} />
           <Route path="/workflows/:id" element={<Workflow />} />

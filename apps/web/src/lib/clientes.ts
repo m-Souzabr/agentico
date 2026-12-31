@@ -3,6 +3,7 @@ export type Cliente = {
   nome: string;
   cnpj: string | null;
   regime: string | null;
+  compradores?: string | null;
   n_documentos: number;
   ultima_competencia: string | null;
   tem_balancete: boolean;

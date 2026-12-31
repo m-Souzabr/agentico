@@ -7,6 +7,7 @@ import { Botao, BotaoLink } from "@/components/Botao";
 import { Anotacoes, DeOndeVeio } from "@/components/Andamento";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
+import { ResultadoDaEtapa } from "@/components/ResultadoDaEtapa";
 import { Selo } from "@/components/Selo";
 import { useAcao, useAcompanhar, type Acao } from "@/lib/useAcao";
 import { useDados } from "@/lib/useDados";
@@ -113,6 +114,7 @@ function EtapaItem({ a, e, acao, ocupado }: { a: Andamento; e: EtapaDoAndamento;
           {e.nota ? `. Nota: ${e.nota}` : ""}
         </p>
       ) : null}
+      {e.numero === 2 || e.numero === 3 ? <ResultadoDaEtapa a={a} acao={acao} ocupado={ocupado} /> : null}
       {podeExecutar(a, e) ? (
         <Acoes>
           <Botao disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/etapas/${e.numero}/executar`)}>
@@ -145,6 +147,13 @@ function EtapaItem({ a, e, acao, ocupado }: { a: Andamento; e: EtapaDoAndamento;
   );
 }
 
+/** O que a aprovação produziu, por workflow. */
+const ENTREGA: Record<string, string> = {
+  simulacao: "O relatório do cliente está nos pareceres.",
+  revisao_notas: "O parecer da revisão e a tarefa de correção foram criados.",
+  plano_acao: "As tarefas foram abertas e o comunicado ficou registrado no cliente.",
+};
+
 function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: boolean }) {
   const [texto, setTexto] = useState("");
   const aprovado = a.estado === "aprovado";
@@ -158,7 +167,8 @@ function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: bo
       {aprovado ? (
         <p role="status" className="aviso-fonte">
           Aprovado por {a.etapas[3]?.concluida_por}
-          {a.etapas[3]?.concluida_em ? ` em ${dataEHora(a.etapas[3].concluida_em)}` : ""}. O resultado pode ser exportado.
+          {a.etapas[3]?.concluida_em ? ` em ${dataEHora(a.etapas[3].concluida_em)}` : ""}. {ENTREGA[a.workflow] ?? "O resultado pode ser exportado."}{" "}
+          <Link to={a.workflow === "plano_acao" ? "/tarefas" : "/pareceres"}>{a.workflow === "plano_acao" ? "Ver as tarefas" : "Ver os pareceres"}</Link>
         </p>
       ) : bloqueio.length > 0 ? (
         <div id={ajuda} className="aviso-fonte">
@@ -308,7 +318,7 @@ function Tela({ a, recarregar }: { a: Andamento; recarregar: () => void }) {
                   contador: semResposta,
                   conteudo: (
                     <Secao titulo="O que o agente não achou nos arquivos">
-                      <p className="nota">O agente só pergunta o que não encontrou nos arquivos do cliente. Mudar uma resposta depois de aprovado pede nova aprovação.</p>
+                      <p className="nota">O agente só pergunta o que não encontrou nos arquivos do cliente. Mudar uma resposta faz as etapas rodarem de novo e, se já estava aprovado, pede nova aprovação.</p>
                       <ul className="lista-simples perguntas">
                         {a.perguntas.map((p) => (
                           <Pergunta key={`${p.chave}-${p.resposta ?? ""}`} a={a} p={p} acao={executar} ocupado={ocupado} />

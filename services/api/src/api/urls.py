@@ -1,6 +1,6 @@
 from django.urls import include, path, re_path
 
-from api import importar_clientes, views, workflows
+from api import assistente, importar_clientes, trabalho, views, workflows
 from api.painel.admin import painel
 
 rotas = [
@@ -16,6 +16,15 @@ rotas = [
     path("clientes/<uuid:cliente_id>/importacao", views.importacao),
     path("clientes/<uuid:cliente_id>/dominio", views.dominio),
     path("clientes/<uuid:cliente_id>/notas", views.notas),
+    path("clientes/<uuid:cliente_id>/perfil", views.perfil),
+    path("clientes/<uuid:cliente_id>/analise", trabalho.analise_do_cliente),
+    path("clientes/<uuid:cliente_id>/checklist", trabalho.checklist),
+    path("clientes/<uuid:cliente_id>/orientacoes", trabalho.orientacoes),
+    path("carteira/analise", trabalho.analise_da_carteira),
+    path("tarefas", trabalho.tarefas),
+    path("tarefas/<uuid:tarefa_id>", trabalho.tarefa),
+    path("assistente", assistente.perguntas),
+    path("assistente/<uuid:execucao_id>", assistente.pergunta),
     path("importacoes", importar_clientes.lista),
     path("importacoes/<uuid:importacao_id>/empresas", importar_clientes.empresas),
     path("importacoes/<uuid:importacao_id>/empresas/<uuid:empresa_id>", importar_clientes.empresa),
@@ -39,6 +48,7 @@ rotas = [
     path("workflows/<uuid:andamento_id>/devolver", workflows.devolver),
     path("workflows/<uuid:andamento_id>/desfazer", workflows.desfazer),
     path("noticias", views.noticias),
+    path("noticias/<uuid:noticia_id>/clientes", trabalho.clientes_da_noticia),
     path("pareceres", views.pareceres),
     path("pareceres/<uuid:parecer_id>", views.parecer),
     path("pareceres/<uuid:parecer_id>/arquivo", views.parecer_md),

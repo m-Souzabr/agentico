@@ -9,6 +9,8 @@ export type ResultadoDoEnvio = {
   tipo: string;
   lido: boolean;
   motivo?: string;
+  /** O arquivo foi guardado, mas os números dele não entraram na análise. */
+  aviso?: string | null;
   linhas?: number;
   conferencias: Conferencia[];
   erros: ErroDeLinha[];

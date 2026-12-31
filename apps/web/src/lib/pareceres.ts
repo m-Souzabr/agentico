@@ -23,7 +23,7 @@ export type ParecerCompleto = Omit<ParecerResumo, "estado"> & {
 };
 
 export type Item = { rotulo: string; valor: string };
-export type ParecerLido = { conclusao: string | null; premissas: Item[]; resultado: Item[]; condicoes: string[]; temEstrutura: boolean };
+export type ParecerLido = { conclusao: string | null; premissas: Item[]; resultado: Item[]; condicoes: string[]; outras: { titulo: string; itens: Item[] }[]; temEstrutura: boolean };
 
 const semAcento = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
@@ -43,18 +43,22 @@ function itens(linhas: string[]): Item[] {
   });
 }
 
+const BLOCOS = new Set(["conclusao", "premissas", "resultado", "quando rever"]);
+
 /**
- * Lê o texto aprovado do parecer em blocos (Conclusão, Premissas, Resultado, Quando rever).
+ * Lê o texto aprovado do parecer em blocos (Conclusão, Premissas, Resultado, Quando rever e as demais seções em lista).
  * Só reorganiza o que está escrito: não calcula nem corrige nenhum número.
  */
 export function lerParecer(md: string): ParecerLido {
   const secoes = new Map<string, string[]>();
+  const titulos = new Map<string, string>();
   let atual: string[] | null = null;
   for (const linha of tirarCabecalho(md.split(/\r?\n/))) {
     const h = /^##\s+(.+?)\s*#*\s*$/.exec(linha);
     if (h) {
       atual = [];
       secoes.set(semAcento(h[1]!), atual);
+      titulos.set(semAcento(h[1]!), h[1]!);
     } else if (/^#\s/.test(linha)) {
       atual = null;
     } else atual?.push(linha);
@@ -67,7 +71,8 @@ export function lerParecer(md: string): ParecerLido {
   const premissas = itens(secoes.get("premissas") ?? []);
   const resultado = itens(secoes.get("resultado") ?? []);
   const condicoes = itens(secoes.get("quando rever") ?? []).map((i) => (i.valor ? `${i.rotulo}: ${i.valor}` : i.rotulo));
-  return { conclusao, premissas, resultado, condicoes, temEstrutura: Boolean(conclusao || premissas.length || resultado.length || condicoes.length) };
+  const outras = [...secoes].filter(([chave]) => !BLOCOS.has(chave)).map(([chave, linhas]) => ({ titulo: titulos.get(chave)!, itens: itens(linhas) })).filter((s) => s.itens.length > 0);
+  return { conclusao, premissas, resultado, condicoes, outras, temEstrutura: Boolean(conclusao || premissas.length || resultado.length || condicoes.length) };
 }
 
 const MONETARIO = /^([-−–]?)\s*R\$\s*(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?$/;

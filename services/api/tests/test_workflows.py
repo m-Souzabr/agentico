@@ -81,6 +81,7 @@ def cena(amb: Ambiente, monkeypatch: pytest.MonkeyPatch) -> Cena:
             regras=[{"tributo": "CBS", "chave": "aliquota", "versao": "r1"}],
         ),
     )
+    monkeypatch.delitem(wf._AO_APROVAR, "simulacao")  # o que a aprovação produz está em test_etapas
     return Cena(amb)
 
 
@@ -88,7 +89,7 @@ def _pronta_para_aprovar(cena: Cena) -> str:
     cena.dados()
     a = cena.comecar()
     cena.amb.http.post(
-        f"/workflows/{a}/perguntas/receita_12m", json={"resposta": "1200000"}, headers=cena.joao
+        f"/workflows/{a}/perguntas/periodo", json={"resposta": "2027-07"}, headers=cena.joao
     )
     cena.rodar(a, 1)
     cena.rodar(a, 2)
@@ -144,7 +145,7 @@ def test_etapa_do_agente_roda_em_segundo_plano_e_mostra_de_onde_veio(cena: Cena)
     cena.dados()
     a = cena.comecar()
     cena.amb.http.post(
-        f"/workflows/{a}/perguntas/receita_12m", json={"resposta": "1.200.000"}, headers=cena.joao
+        f"/workflows/{a}/perguntas/periodo", json={"resposta": "2027-07"}, headers=cena.joao
     )
     r = cena.rodar(a, 1)  # no ar, a resposta vem antes de a tarefa terminar; aqui ela já terminou
     e1 = r["etapas"][0]
@@ -164,21 +165,24 @@ def test_agente_so_pergunta_o_que_nao_achou(cena: Cena) -> None:
     assert d["etapas"][0]["resultado"]["pendencias"] == [
         "Envie o balancete na página do cliente",
         "Importe os XML das notas na página do cliente",
-        "Responda: Receita bruta dos últimos 12 meses",
+        "Responda: Primeiro mês do semestre analisado",
     ]
     assert [p["chave"] for p in d["perguntas"]] == [
-        "receita_12m"
+        "periodo"
     ]  # o regime já está no cadastro: não pergunta
 
 
 def test_etapa_sem_executor_diz_qual_tarefa_entrega(cena: Cena) -> None:
     cena.dados()
-    a = cena.comecar("revisao_notas")
+    a = cena.comecar("conferencia")
+    cena.amb.http.post(
+        f"/workflows/{a}/perguntas/competencia", json={"resposta": "2027-02"}, headers=cena.joao
+    )
     cena.rodar(a, 1)
     r = cena.amb.http.post(f"/workflows/{a}/etapas/2/executar", headers=cena.joao)
     assert r.status_code == 202
     e2 = r.json()["etapas"][1]
-    assert (e2["estado"], e2["erro"]) == ("indisponivel", "Esta etapa entra com a tarefa #72")
+    assert (e2["estado"], e2["erro"]) == ("indisponivel", "Esta etapa entra com a tarefa #56")
 
 
 def test_respostas_com_formato_errado_voltam_com_a_mensagem(cena: Cena) -> None:
@@ -271,7 +275,7 @@ def test_mudar_premissa_depois_de_aprovado_pede_nova_aprovacao(cena: Cena) -> No
 def test_tarefa_interrompida_e_retomada_quando_o_escritorio_abre_o_app(cena: Cena) -> None:
     cena.dados()
     a = cena.comecar()
-    cena.amb.http.post(f"/workflows/{a}/perguntas/receita_12m", json={"resposta": "1"}, headers=cena.joao)
+    cena.amb.http.post(f"/workflows/{a}/perguntas/periodo", json={"resposta": "2027-07"}, headers=cena.joao)
     cena.rodar(a, 1)
     cena.amb.config.executar_em_segundo_plano = lambda tarefa: None  # o servidor cai antes de rodar
     r = cena.amb.http.post(f"/workflows/{a}/etapas/2/executar", headers=cena.joao)

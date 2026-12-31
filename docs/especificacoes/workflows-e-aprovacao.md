@@ -23,10 +23,19 @@ e saber que nada saiu sem a sua aprovação.
 - A Carteira lista o que está **aguardando aprovação**.
 - `exigir_aprovado` é o trava que qualquer exportação ou envio deve chamar antes de sair.
 
+## O que cada workflow faz e entrega (`api.etapas`)
+| Workflow | Etapa 2 | O contador decide | A aprovação produz |
+| --- | --- | --- | --- |
+| Simulação | análise do cliente no semestre pedido | se o resultado serve | parecer "Impacto da reforma tributária", válido até o fim do semestre |
+| Revisão das notas | itens com CST, cClassTrib ou NCM com problema | item a item, corrigir ou manter | parecer da revisão e tarefa de correção |
+| Plano de ação | tarefas e comunicado propostos | quais tarefas ficam e o texto do comunicado | tarefas abertas e orientação registrada |
+
+Tudo é produzido na mesma transação da aprovação. Mudar uma **resposta** desfaz as etapas já concluídas, porque o
+cálculo usou a resposta antiga. Desfazer a aprovação marca o parecer como "revisar". O app não envia nada ao cliente.
+
 ## Fora do escopo
-- O **conteúdo** da etapa 2 de cada workflow. Ele entra com as tarefas #35 (simulação),
-  #56 (plano de ação), #71 (conferência) e #72 (revisão das notas), registrando um executor com
-  `registrar_etapa`. Até lá a etapa mostra "Esta etapa entra com a tarefa #N".
+- O **conteúdo** da etapa 2 da conferência de CBS e IBS (#56), que espera o leiaute oficial da apuração
+  assistida. Até lá a etapa mostra "Esta etapa entra com a tarefa #56".
 - Fila externa (Celery, Redis): fora do escopo do #100.
 - Exportar ou enviar o resultado.
 

@@ -10,7 +10,14 @@ from uuid import UUID
 import psycopg
 from banco.artefatos import ArtefatoInvalido, exportar_md, listar_pareceres, obter_parecer
 from banco.autenticacao import CredenciaisInvalidas, Papel, Usuario, entrar, sair
-from banco.clientes import Cliente, ClienteInvalido, criar_cliente, listar_clientes, obter_cliente
+from banco.clientes import (
+    Cliente,
+    ClienteInvalido,
+    criar_cliente,
+    listar_clientes,
+    mudar_perfil,
+    obter_cliente,
+)
 from banco.documentos import (
     TAMANHO_MAXIMO,
     DocumentoInvalido,
@@ -37,7 +44,9 @@ from api.acesso import CHAVE_DO_TOKEN, conexao, usuario_da_sessao
 from api.configuracao import configuracao
 from api.dominio import RELATORIOS, receber, situacao
 from api.importacao import importar
+from api.monitoramento import temas_da_noticia
 from api.noticias import atualizar_noticias
+from api.numeros import atualizar_numeros
 from api.planilha_de_regras import PlanilhaInvalida, importar_regras, ler_planilha
 from api.rest import Erro, exigir_csrf
 
@@ -56,6 +65,11 @@ class NovoCliente(serializers.Serializer[Any]):
     nome = serializers.CharField(max_length=200, allow_blank=True)
     cnpj = serializers.CharField(max_length=40, allow_blank=True)
     regime = serializers.CharField(allow_null=True, required=False, default=None)
+
+
+class Perfil(serializers.Serializer[Any]):
+    regime = serializers.CharField(allow_null=True)
+    compradores = serializers.CharField(allow_null=True)
 
 
 def _validos(modelo: type[serializers.Serializer[Any]], request: Request) -> dict[str, Any]:
@@ -85,6 +99,7 @@ def _cliente(c: Cliente) -> dict[str, Any]:
         "nome": c.nome,
         "cnpj": c.cnpj,
         "regime": c.regime,
+        "compradores": c.compradores,
         "n_documentos": c.n_documentos,
         "ultima_competencia": _data(c.ultima_competencia),
         "tem_balancete": c.tem_balancete,
@@ -198,6 +213,20 @@ def cliente(request: Request, cliente_id: UUID) -> Response:
     return Response(_cliente(_obter(conexao(request._request), _eu(request), cliente_id)))
 
 
+@api_view(["POST"])
+def perfil(request: Request, cliente_id: UUID) -> Response:
+    """Regime e quem compra do cliente: os dois mudam a análise."""
+    con, u = conexao(request._request), _eu(request)
+    _obter(con, u, cliente_id)
+    dados = _validos(Perfil, request)
+    try:
+        mudar_perfil(con, u, cliente_id, regime=dados["regime"], compradores=dados["compradores"])
+    except ClienteInvalido as erro:
+        raise Erro(422, str(erro)) from None
+    con.commit()
+    return Response(_cliente(_obter(con, u, cliente_id)))
+
+
 @api_view(["GET", "POST"])
 def documentos(request: Request, cliente_id: UUID) -> Response:
     con, u = conexao(request._request), _eu(request)
@@ -237,7 +266,13 @@ def _enviar(request: Request, con: psycopg.Connection, u: Usuario, cliente_id: U
         con.rollback()
         raise Erro(422, str(erro)) from None
     con.commit()
-    return Response({"id": str(doc.id), "nome": doc.nome, "hash_sha256": doc.hash_sha256}, status=201)
+    aviso = None
+    if tipo in ("balancete", "pgdas", "faturamento"):
+        arquivo.seek(0)
+        aviso = atualizar_numeros(con, u, cliente_id, doc.id, doc.nome, arquivo.read(), tipo)
+    return Response(
+        {"id": str(doc.id), "nome": doc.nome, "hash_sha256": doc.hash_sha256, "aviso": aviso}, status=201
+    )
 
 
 @api_view(["GET"])
@@ -466,6 +501,8 @@ def noticias(request: Request) -> Response:
                     "publicada_em": n.publicada_em.astimezone(UTC).isoformat(),
                     "assunto": n.assunto,
                     "fonte": n.fonte,
+                    # Leitura do app, separada do texto da Receita.
+                    "temas": [{"nome": t.nome, "providencia": t.providencia} for t in temas_da_noticia(n)],
                 }
                 for n in lista
             ],

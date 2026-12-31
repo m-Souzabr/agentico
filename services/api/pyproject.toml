@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "API do Agentico: autenticação, clientes, arquivos e pareceres sobre o banco com RLS"
 requires-python = ">=3.12"
 dependencies = [
+  "agente",
   "banco",
   "calculo",
   "leitores",

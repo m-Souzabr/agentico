@@ -16,6 +16,8 @@ from banco.documentos import DocumentoInvalido, enviar_documento, envios_por_tip
 from banco.notas import cnpj_do_cliente
 from leitores import ArquivoInvalido, RelatorioDominio, ler_relatorio
 
+from api.numeros import atualizar_numeros
+
 RELATORIOS: dict[str, str] = {
     "balancete": "Balancete",
     "razao": "Razão",
@@ -92,7 +94,7 @@ def receber(
             "motivo": "O arquivo não foi guardado. Corrija o relatório no Domínio e envie de novo",
         }
     try:
-        enviar_documento(
+        doc = enviar_documento(
             con, armazenamento, usuario, cliente_id=cliente_id, competencia=competencia,
             nome=nome, tipo=tipo, conteudo=conteudo,
         )  # fmt: skip
@@ -100,7 +102,8 @@ def receber(
     except DocumentoInvalido as erro:
         con.rollback()
         return {**resultado, "motivo": str(erro)}
-    return {**resultado, "lido": True}
+    aviso = atualizar_numeros(con, usuario, cliente_id, doc.id, nome, conteudo, tipo)
+    return {**resultado, "lido": True, "aviso": aviso}
 
 
 def situacao(
