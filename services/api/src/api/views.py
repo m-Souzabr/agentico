@@ -35,13 +35,14 @@ from rest_framework.response import Response
 
 from api.acesso import CHAVE_DO_TOKEN, conexao, usuario_da_sessao
 from api.configuracao import configuracao
+from api.dominio import RELATORIOS, receber, situacao
 from api.importacao import importar
 from api.noticias import atualizar_noticias
 from api.rest import Erro, exigir_csrf
 
 MAX_ARQUIVOS_IMPORTACAO = 200
 MAX_BYTES_IMPORTACAO = 300 * 1024 * 1024
-TIPOS_DE_DOCUMENTO = ("balancete", "pgdas", "xml", "sped", "razao", "outro")
+TIPOS_DE_DOCUMENTO = ("balancete", "pgdas", "xml", "sped", "razao", "plano", "outro")
 
 
 class Credenciais(serializers.Serializer[Any]):
@@ -259,6 +260,42 @@ def importacao(request: Request, cliente_id: UUID) -> Response:
         raise Erro(413, "Os arquivos passam de 300 MB no total")
     lidos = [(a.name or "sem-nome", a.read(TAMANHO_MAXIMO + 1)) for a in arquivos]
     return Response(importar(con, configuracao().armazenamento, u, cliente_id, lidos))
+
+
+def _competencia(texto: str | None) -> date:
+    try:
+        return date.fromisoformat(f"{texto or ''}-01")
+    except ValueError:
+        raise Erro(422, "Competência inválida: use AAAA-MM") from None
+
+
+@api_view(["GET", "POST"])
+def dominio(request: Request, cliente_id: UUID) -> Response:
+    con, u = conexao(request._request), _eu(request)
+    _obter(con, u, cliente_id)
+    if request.method == "GET":
+        return Response(situacao(con, u, cliente_id, _competencia(request.query_params.get("competencia"))))
+    arquivo = request.FILES.get("arquivo")
+    tipo = request._request.POST.get("tipo", "")
+    if arquivo is None:
+        raise Erro(422, "Escolha um arquivo")
+    if tipo not in RELATORIOS:
+        raise Erro(422, "Tipo de relatório inválido")
+    if (arquivo.size or 0) > TAMANHO_MAXIMO:
+        raise Erro(413, "O arquivo passa de 50 MB")
+    competencia = _competencia(request._request.POST.get("competencia"))
+    return Response(
+        receber(
+            con,
+            configuracao().armazenamento,
+            u,
+            cliente_id,
+            tipo=tipo,
+            competencia=competencia,
+            nome=arquivo.name or "sem-nome",
+            conteudo=arquivo.read(TAMANHO_MAXIMO + 1),
+        )  # fmt: skip
+    )
 
 
 @api_view(["GET"])

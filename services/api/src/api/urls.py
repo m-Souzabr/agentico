@@ -14,6 +14,7 @@ rotas = [
     path("clientes/<uuid:cliente_id>/documentos", views.documentos),
     path("clientes/<uuid:cliente_id>/documentos/<uuid:documento_id>/arquivo", views.baixar),
     path("clientes/<uuid:cliente_id>/importacao", views.importacao),
+    path("clientes/<uuid:cliente_id>/dominio", views.dominio),
     path("clientes/<uuid:cliente_id>/notas", views.notas),
     path("importacoes", importar_clientes.lista),
     path("importacoes/<uuid:importacao_id>/empresas", importar_clientes.empresas),

@@ -1,6 +1,7 @@
 """Leitores de arquivos fiscais estruturados."""
 
 from leitores.balancete import Balancete, Conta, Valor, ler_balancete
+from leitores.dominio import ErroDeLinha, RelatorioDominio, ler_relatorio
 from leitores.empresas import EmpresaLida, RelacaoDeEmpresas, ler_relacao_de_empresas
 from leitores.erros import ArquivoInvalido
 from leitores.faturamento import Faturamento, MesFaturado, ler_faturamento_pdf
@@ -17,4 +18,5 @@ __all__ = [
     "DocumentoSped", "Duplicada", "Escrituracao", "ItemNota", "ItemSped",
     "Lote", "NotaFiscal", "Noticia", "Problema", "ler_arquivos", "ler_efd_icms_ipi", "ler_listagem",
     "ler_nfe", "ler_rss",
+    "ErroDeLinha", "RelatorioDominio", "ler_relatorio",
 ]  # fmt: skip

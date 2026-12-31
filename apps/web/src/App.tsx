@@ -6,7 +6,7 @@ import { SessaoProvider, useSessao } from "@/lib/sessao";
 import { Carteira } from "@/paginas/Carteira";
 import { Cliente } from "@/paginas/Cliente";
 import { Clientes } from "@/paginas/Clientes";
-import { Dominio } from "@/paginas/EmBreve";
+import { Dominio } from "@/paginas/Dominio";
 import { Guia } from "@/paginas/Guia";
 import { ImportarClientes } from "@/paginas/ImportarClientes";
 import { Login } from "@/paginas/Login";
