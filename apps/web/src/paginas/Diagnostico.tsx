@@ -1,3 +1,5 @@
+import { Abas } from "@/components/Abas";
+import { Passos } from "@/components/Passos";
 import { useState, type FormEvent } from "react";
 import { Anotacoes, DeOndeVeio } from "@/components/Andamento";
 import { BarraDivergente } from "@/components/BarraDivergente";
@@ -279,28 +281,33 @@ export function Diagnostico({ a, recarregar }: { a: Andamento; recarregar: () =>
   return (
     <>
       <title>{`${a.titulo} · Agentico`}</title>
-      <CabecalhoPagina titulo={a.titulo}>
+      <CabecalhoPagina titulo={a.titulo} trilha={[{ rotulo: "Workflows", href: "/workflows" }, { rotulo: a.titulo }]}>
         <p className="cabecalho-data">Toda a carteira</p>
         <p><Selo tom={s.tom}>{s.rotulo}</Selo></p>
       </CabecalhoPagina>
-      <div className="assistente">
-        <nav className="assistente-etapas" aria-label="Etapas">
-          {a.etapas.map((e) => (
-            <button key={e.numero} type="button" className="assistente-etapa" aria-current={e.numero === etapa ? "step" : undefined} onClick={() => setEtapa(e.numero)}>
-              <span className="etapa-numero" aria-hidden="true">{e.estado === "concluida" ? "✓" : e.numero}</span>
-              <span>
-                {e.titulo}
-                <span className="dica">{e.quem === "agente" ? "Agente" : "Decisão sua"}{e.estado === "concluida" ? " · pronta" : ""}</span>
-              </span>
-            </button>
-          ))}
-        </nav>
-        <div className="conteudo">
-          {erro ? <p role="alert" className="campo-erro">{erro}</p> : null}
-          <Conteudo a={a} acao={executar} ocupado={ocupado} ir={setEtapa} />
-          <DeOndeVeio a={a} />
-          <Anotacoes a={a} acao={executar} ocupado={ocupado} />
-        </div>
+      <div className="conteudo">
+        {erro ? <p role="alert" className="campo-erro">{erro}</p> : null}
+        <Abas
+          rotulo="Diagnóstico"
+          abas={[
+            {
+              id: "etapas",
+              rotulo: "Passo a passo",
+              conteudo: (
+                <>
+                  <Passos
+                    atual={etapa - 1}
+                    aoEscolher={(i) => setEtapa(i + 1)}
+                    passos={a.etapas.map((e) => ({ nome: e.titulo, dica: `${e.quem === "agente" ? "Agente" : "Decisão sua"}${e.estado === "concluida" ? " · pronta" : ""}`, feito: e.estado === "concluida" }))}
+                  />
+                  <Conteudo a={a} acao={executar} ocupado={ocupado} ir={setEtapa} />
+                </>
+              ),
+            },
+            { id: "origem", rotulo: "De onde veio", conteudo: <DeOndeVeio a={a} /> },
+            { id: "anotacoes", rotulo: "Anotações", conteudo: <Anotacoes a={a} acao={executar} ocupado={ocupado} /> },
+          ]}
+        />
       </div>
     </>
   );

@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import { Trilha, type Migalha } from "./Trilha";
 
-export function CabecalhoPagina({ titulo, data, children }: { titulo: string; data?: string; children?: ReactNode }) {
+export function CabecalhoPagina({ titulo, data, trilha, children }: { titulo: string; data?: string; trilha?: readonly Migalha[]; children?: ReactNode }) {
   return (
     <header className="cabecalho">
+      {trilha ? <Trilha itens={trilha} /> : null}
       <div className="cabecalho-linha">
         <h1>{titulo}</h1>
         {data ? <p className="cabecalho-data">{data}</p> : null}

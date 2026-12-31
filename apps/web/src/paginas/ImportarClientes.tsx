@@ -1,3 +1,4 @@
+import { Passos } from "@/components/Passos";
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Botao, BotaoLink } from "@/components/Botao";
@@ -470,21 +471,8 @@ function Assistente({ situacao }: { situacao: Situacao }) {
   const Tela = TELAS[etapa]!;
   const proxima = ETAPAS[etapa + 1];
   return (
-    <div className="assistente">
-      <nav className="assistente-etapas" aria-label="Etapas">
-        {ETAPAS.map((e, i) => (
-          <button key={e.nome} type="button" className="assistente-etapa" aria-current={i === etapa ? "step" : undefined} onClick={() => setEtapa(i)}>
-            <span className="etapa-numero" aria-hidden="true">
-              {i + 1}
-            </span>
-            <span>
-              {e.nome}
-              <span className="dica">{e.quem}</span>
-            </span>
-          </button>
-        ))}
-      </nav>
-      <div className="conteudo">
+    <div className="conteudo">
+        <Passos atual={etapa} aoEscolher={setEtapa} passos={ETAPAS.map((e) => ({ nome: e.nome, dica: e.quem }))} />
         {mensagens}
         {!imp && ultima && etapa === 0 ? (
           <div className="aviso-fonte">
@@ -498,7 +486,7 @@ function Assistente({ situacao }: { situacao: Situacao }) {
           </div>
         ) : null}
         <Tela imp={imp} acao={acao} enviar={enviar} ocupado={ocupado} />
-        <div className="assistente-rodape">
+        <div className="passos-rodape">
           <span className="grupo">
             {etapa > 0 ? (
               <Botao variante="contorno" onClick={() => setEtapa(etapa - 1)}>
@@ -513,7 +501,6 @@ function Assistente({ situacao }: { situacao: Situacao }) {
           </span>
           {proxima ? <Botao onClick={() => setEtapa(etapa + 1)}>Continuar para {proxima.nome}</Botao> : null}
         </div>
-      </div>
     </div>
   );
 }
@@ -523,7 +510,7 @@ export function ImportarClientes() {
   return (
     <>
       <title>Adicionar clientes · Agentico</title>
-      <CabecalhoPagina titulo="Adicionar clientes">
+      <CabecalhoPagina titulo="Adicionar clientes" trilha={[{ rotulo: "Clientes", href: "/clientes" }, { rotulo: "Importar do Domínio" }]}>
         <div>
           <BotaoLink href="/clientes" variante="contorno">
             Salvar e sair

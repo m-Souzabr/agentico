@@ -1,3 +1,4 @@
+import { Abas } from "@/components/Abas";
 import { useState, type ChangeEvent } from "react";
 import { Link } from "react-router";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
@@ -135,7 +136,7 @@ export function Dominio() {
   return (
     <>
       <title>Domínio · Agentico</title>
-      <CabecalhoPagina titulo="Relatórios do Domínio">
+      <CabecalhoPagina titulo="Relatórios do Domínio" trilha={[{ rotulo: "Domínio" }]}>
         <p className="cabecalho-aviso">{AVISO_DE_ACESSO}</p>
       </CabecalhoPagina>
       <div className="conteudo">
@@ -149,7 +150,14 @@ export function Dominio() {
             <Link to="/clientes" className="botao botao-contorno">Ir para Clientes</Link>
           </Vazio>
         ) : (
-          <>
+          <Abas
+            rotulo="Relatórios do Domínio"
+            abas={[
+              {
+                id: "enviar",
+                rotulo: "Enviar relatórios",
+                conteudo: (
+                  <>
             <div className="busca">
               <label>
                 Cliente
@@ -165,6 +173,14 @@ export function Dominio() {
               </label>
             </div>
             {mesValido(mes) ? <Relatorios key={`${cliente.id}-${mes}`} cliente={cliente} mes={mes} /> : <Erro titulo="Escolha o mês dos relatórios" />}
+            <p className="nota"><Link to="?aba=salvar">Não sabe como gerar os arquivos? Veja como salvar no Domínio.</Link></p>
+                  </>
+                ),
+              },
+              {
+                id: "salvar",
+                rotulo: "Como salvar no Domínio",
+                conteudo: (
             <Secao titulo="Como salvar no Domínio">
               <div className="grupo">
                 {FORMATOS.map((f) => (
@@ -178,6 +194,12 @@ export function Dominio() {
               </ol>
               {instrucao.aviso ? <p className="nota campo-erro">{instrucao.aviso}</p> : null}
             </Secao>
+                ),
+              },
+              {
+                id: "conferencias",
+                rotulo: "O que o app confere",
+                conteudo: (
             <Secao titulo="O que o app confere na leitura">
               <ul className="lista-simples">
                 {CONFERENCIAS_AUTOMATICAS.map((c) => (
@@ -186,7 +208,10 @@ export function Dominio() {
               </ul>
               <p className="nota">Só entra na pasta do cliente o arquivo que passa em todas as conferências.</p>
             </Secao>
-          </>
+                ),
+              },
+            ]}
+          />
         )}
       </div>
     </>

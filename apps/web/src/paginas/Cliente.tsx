@@ -1,3 +1,5 @@
+import { Abas } from "@/components/Abas";
+import { BotaoLink } from "@/components/Botao";
 import { useState, type FormEvent } from "react";
 import { useParams } from "react-router";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
@@ -277,19 +279,38 @@ export function Cliente() {
   return (
     <>
       <title>{`${c.nome} · Agentico`}</title>
-      <CabecalhoPagina titulo={c.nome}>
+      <CabecalhoPagina titulo={c.nome} trilha={[{ rotulo: "Clientes", href: "/clientes" }, { rotulo: c.nome }]}>
         <p className="cabecalho-data">
           {nomeDoRegime(c.regime)} · {c.cnpj ? formatarCnpj(c.cnpj) : "sem CNPJ"}
         </p>
       </CabecalhoPagina>
       <div className="conteudo">
+        <Abas
+          rotulo="Pasta do cliente"
+          abas={[
+            {
+              id: "resumo",
+              rotulo: "Resumo",
+              conteudo: (
+                <>
         <Secao titulo="Situação dos dados">
           <ul className="lista-simples">
             <li>Balancete: {situacao(c.tem_balancete)}</li>
             <li>XML das notas: {situacao(c.tem_xml)}</li>
             <li>Próximo passo: {c.proximo_passo}</li>
           </ul>
+          <div className="grupo">
+            <BotaoLink href={`/clientes/${id}?aba=enviar`}>Enviar arquivos</BotaoLink>
+          </div>
         </Secao>
+                </>
+              ),
+            },
+            {
+              id: "arquivos",
+              rotulo: "Arquivos",
+              conteudo: (
+                <>
         <Secao titulo="Arquivos por período">
           {arquivos.estado === "carregando" ? (
             <Carregando texto="Carregando os arquivos" />
@@ -314,11 +335,19 @@ export function Cliente() {
             ))
           )}
         </Secao>
+                </>
+              ),
+            },
+            {
+              id: "notas",
+              rotulo: "Notas fiscais",
+              conteudo: (
+                <>
         <Secao titulo="Notas fiscais importadas">
           {notas.estado === "erro" ? (
             <Erro titulo="Não foi possível listar as notas" detalhe={notas.mensagem} />
           ) : lista.length === 0 ? (
-            <p className="nota">{notas.estado === "carregando" ? "Carregando as notas…" : "Nenhuma nota importada ainda. Use o formulário abaixo para enviar os XML."}</p>
+            <p className="nota">{notas.estado === "carregando" ? "Carregando as notas…" : "Nenhuma nota importada ainda. Envie os XML na aba Enviar arquivos."}</p>
           ) : (
             <>
               <p className="nota">
@@ -338,12 +367,25 @@ export function Cliente() {
             </>
           )}
         </Secao>
+                </>
+              ),
+            },
+            {
+              id: "enviar",
+              rotulo: "Enviar arquivos",
+              conteudo: (
+                <>
         <Secao titulo="Importar notas e SPED">
           <FormularioImportacao clienteId={id} aoImportar={atualizar} />
         </Secao>
         <Secao titulo="Enviar arquivo">
           <FormularioEnvio clienteId={id} aoEnviar={atualizar} />
         </Secao>
+                </>
+              ),
+            },
+          ]}
+        />
       </div>
     </>
   );
