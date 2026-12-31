@@ -45,27 +45,32 @@
   --linha-destaque: #fffbe0;
 }
 
-/* Tema escuro */
+/* Tema escuro: azul-noite, azul elétrico nas ações e ciano só no ponto do motor de IA */
 .dark {
   color-scheme: dark;
-  --background: #101218;
-  --foreground: #eceef3;
-  --card: #181b23;
-  --muted: #1d212b;
-  --muted-foreground: #a9aebc;
-  --accent: #222840;
-  --link: #9db0ff;
-  --link-hover: #c3ceff;
-  --border: #2e3340;
-  --input: #4a5062;
+  --background: #070a12;
+  --foreground: #edf1fa;
+  --card: #0e1320;
+  --muted: #121929;
+  --muted-foreground: #97a3bc;
+  --accent: #141f38;
+  --primary: #6e9bff;
+  --primary-foreground: #05070d;
+  --link: #8fb2ff;
+  --link-hover: #c3d4ff;
+  --border: #1e2739;
+  --input: #3a4763;
   --destructive: #ff8a80;
-  --success: #7ed492;
-  --menu: #161d52;
-  --azul-barra: #7d8cf0;
-  --azul-claro: #2c3a7a;
-  --laranja-claro: #6b3617;
-  --laranja-fundo: #2b1c12;
-  --linha-destaque: #2c2912;
+  --success: #5fe0a8;
+  --menu: #0a0e19;
+  --menu-suave: #8fa0c4;
+  --azul-barra: #6e9bff;
+  --azul-claro: #1c2f63;
+  --laranja-claro: #5c2f14;
+  --laranja-fundo: #241810;
+  --linha-destaque: #26220f;
+  --sinal: #3ee6e0;
+  --borda-viva: #2c3e6b;
 }
 
 @theme inline {
@@ -300,6 +305,9 @@
   /* O botão da etapa ocupa só o que precisa */
   .etapa > [data-slot="button"] { align-self: flex-start; }
 
+  /* Linhas e créditos só existem no escuro */
+  .linhas-fundo, .credito-foto { display: none; }
+
   .dark .parecer-md { border-color: var(--input); }
 .dark .parecer-md { border-width: 1px; border-style: solid; }
 .menu-rodape > button:hover { text-decoration: underline; }
@@ -343,6 +351,48 @@
     .acoes, .acoes-lado { flex-direction: column-reverse; align-items: stretch; width: 100%; }
     .acoes-fim { margin-left: 0; }
   }
+}
+
+/* Tema escuro: fotos, linhas de fundo e superfícies */
+@layer components {
+  .dark .menu { border-right: 1px solid var(--border); }
+  .dark .menu-marca { font-size: 21px; font-weight: 800; }
+  .dark .menu-item[aria-current="page"] { background: var(--accent); color: var(--branco); box-shadow: inset 0 0 0 1px var(--borda-viva); }
+  .dark .menu-item[aria-current="page"] svg { color: var(--amarelo); }
+
+  .dark .linhas-fundo { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; fill: none; }
+  .linhas-fundo path { stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .linhas-fundo path { stroke: var(--borda-viva); opacity: 0.7; }
+  .linhas-fundo .no { opacity: 1; stroke: var(--sinal); stroke-width: 9; stroke-linecap: round; }
+
+  /* O texto fica no lado esquerdo, onde a foto está quase toda coberta */
+  .dark .cabecalho { position: relative; isolation: isolate; overflow: hidden; max-width: none; padding-top: 36px; padding-bottom: 12px; border-bottom: 1px solid var(--border); background: linear-gradient(90deg, #070a12 30%, rgb(7 10 18 / 45%)), url("./design/fotos/congresso-entardecer.jpg") center 82% / cover; }
+  .dark .cabecalho > :not(svg) { max-width: 1116px; }
+  .dark .cabecalho h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; }
+  .dark .credito-foto { display: block; font-size: 12px; color: var(--muted-foreground); }
+  .dark .cabecalho > .credito-foto { max-width: none; text-align: right; }
+
+  .dark .destaque, .dark .noticia-destaque { background: rgb(14 19 32 / 90%); color: var(--foreground); border: 1px solid var(--borda-viva); }
+  .dark .destaque-chamada, .dark .noticia-chamada { color: var(--amarelo); }
+  .dark .noticia-destaque a, .dark .noticia-destaque .noticia-fonte { color: var(--link); }
+
+  .dark .login-frase { position: relative; isolation: isolate; overflow: hidden; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 20px; background: linear-gradient(180deg, rgb(7 10 18 / 25%), rgb(7 10 18 / 72%) 55%, #070a12), url("./design/fotos/congresso-lua.jpg") 40% center / cover; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; }
+  .dark .login-frase > p { max-width: 18ch; }
+  .dark .login-frase > .credito-foto { max-width: none; font-weight: 400; letter-spacing: 0; }
+  .dark .login-cartao { background: var(--card); }
+
+  @media (max-width: 860px) {
+    .dark .menu { border-right: 0; border-bottom: 1px solid var(--border); }
+    .dark .cabecalho h1 { font-size: 26px; }
+    .dark .login-frase { min-height: 320px; font-size: 24px; }
+  }
+}
+
+/* Fora de camada para valer sobre as classes do botão */
+.dark .destaque [data-slot="button"] { background: var(--primary); color: var(--primary-foreground); }
+
+/* Quem pede menos movimento vê só os trilhos parados */
+@media (prefers-reduced-motion: reduce) {
 }
 
 @media (prefers-reduced-motion: reduce) {

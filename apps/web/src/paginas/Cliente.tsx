@@ -1,5 +1,4 @@
 import { Acoes } from "@/components/Acoes";
-import { Abas } from "@/components/Abas";
 import { Botao } from "@/components/Botao";
 import { Selo } from "@/components/Selo";
 import { Tabela } from "@/components/Tabela";
@@ -394,14 +393,9 @@ export function Cliente() {
         </p>
       </CabecalhoPagina>
       <div className="conteudo">
-        <Abas
-          rotulo="Pasta do cliente"
-          abas={[
-            {
-              id: "resumo",
-              rotulo: "Resumo",
-              conteudo: (
-                <>
+        <Secao titulo="Workflows">
+          <WorkflowsDoCliente clienteId={id} />
+        </Secao>
         <Secao titulo="Situação dos dados">
           <dl className="linhas">
             <div><dt>Balancete</dt><dd><Selo tom={c.tem_balancete ? "ok" : "revisar"}>{situacao(c.tem_balancete)}</Selo></dd></div>
@@ -409,17 +403,6 @@ export function Cliente() {
             <div><dt>Próximo passo</dt><dd>{c.proximo_passo}</dd></div>
           </dl>
         </Secao>
-        <Secao titulo="Workflows">
-          <WorkflowsDoCliente clienteId={id} />
-        </Secao>
-                </>
-              ),
-            },
-            {
-              id: "arquivos",
-              rotulo: "Arquivos",
-              conteudo: (
-                <>
         <Secao titulo="Arquivos">
           <div className="grupo">
             <EnviarArquivos clienteId={id} aoEnviar={atualizar} />
@@ -446,11 +429,6 @@ export function Cliente() {
             />
           )}
         </Secao>
-                </>
-              ),
-            },
-          ]}
-        />
       </div>
     </>
   );

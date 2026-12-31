@@ -37,8 +37,7 @@ beforeEach(() => {
 const abrir = (caminho: string) => render(<MemoryRouter initialEntries={[caminho]}><App /></MemoryRouter>);
 const irParaAba = async (nome: string) => fireEvent.click(await screen.findByRole("tab", { name: nome }));
 const abrirEnvio = async () => {
-  await irParaAba("Arquivos");
-  fireEvent.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Enviar arquivos" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Enviar arquivos" }));
 };
 const comTamanho = (bytes: number) => Object.defineProperty(new File(["x"], "a.xml"), "size", { value: bytes });
 
@@ -124,7 +123,6 @@ describe("página do cliente", () => {
   it("mostra situação e arquivos (com baixar pela API), sem aba de notas", async () => {
     abrir(`/clientes/${ID}`);
     expect(await screen.findByRole("heading", { level: 1, name: "Serra Fina" })).toBeTruthy();
-    await irParaAba("Arquivos");
     const baixar = await screen.findByRole("link", { name: "balancete.xlsx" });
     expect(baixar.getAttribute("href")).toBe(`/api/clientes/${ID}/documentos/d1/arquivo`);
     expect(screen.getByText("Próximo passo").nextElementSibling?.textContent).toBe("Enviar os XML das notas");

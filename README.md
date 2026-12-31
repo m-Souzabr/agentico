@@ -1,5 +1,7 @@
 # Agentico
 
+Uma plataforma de inteligência tributária para escritórios contábeis, que utiliza IA para interpretar a Reforma Tributária, identificar impactos na carteira de clientes e transformar informações em ações práticas.
+
 App que responde: o que a reforma tributária muda para cada cliente do escritório e o que fazer a respeito. O plano completo está na issue #1.
 
 ## Estrutura
@@ -33,7 +35,7 @@ fluxos em etapas usam o passo a passo (`Passos`).
 Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.
 
 ### Relatórios do Domínio
-Balancete, razão e plano de contas são enviados na página do cliente, aba "Arquivos", botão "Enviar arquivos". O app não entra no
+Balancete, razão e plano de contas são enviados na página do cliente, seção "Arquivos" (abaixo de "Workflows"), botão "Enviar arquivos". O app não entra no
 Domínio nem guarda a senha: a troca é por arquivo. `leitores.dominio` lê o arquivo, e `api.dominio` confere
 empresa (CNPJ do cliente), período, débito igual a crédito e cada linha; só o arquivo que passa em tudo entra na
 pasta do cliente, e os erros vêm explicados por linha. O balancete em Excel (.xls ou .xlsx) usa o leitor conferido
