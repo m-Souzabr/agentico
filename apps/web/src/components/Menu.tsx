@@ -19,6 +19,7 @@ export function MenuView({ caminho, painel = false, sair, saindo = false, falhou
         );
       })}
       <div className="menu-rodape">
+        {painel ? <Link to="/regras/importar">Regras</Link> : null}
         {painel ? <a href="/admin/">Painel</a> : null}
         {sair ? (
           <button type="button" onClick={sair} disabled={saindo}>

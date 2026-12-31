@@ -107,3 +107,22 @@ def test_um_erro_na_planilha_nao_grava_nada(amb: Ambiente, tmp_path: Path) -> No
     with pytest.raises(CommandError, match="Não há acesso"):
         _importar(tmp_path, "outro@x.com", BOA)
     assert _regras(amb, esc) == []
+
+
+def test_pela_pagina_so_o_painel_cadastra_e_um_erro_nao_grava_nada(amb: Ambiente) -> None:
+    esc = amb.escritorio("A")
+    amb.usuario(esc, "c@x.com", Papel.CONTADOR_RESPONSAVEL)
+    amb.usuario(esc, "u@x.com")
+
+    def enviar(email: str, *linhas: str) -> tuple[int, dict[str, object]]:
+        arquivo = {"arquivo": ("regras.csv", _csv(*linhas))}
+        r = amb.http.post("/regras/importacao", headers=amb.entrar(email), files=arquivo)
+        return r.status_code, r.json()
+
+    assert enviar("u@x.com", BOA)[0] == 403
+    status, corpo = enviar("c@x.com", BOA, SEM_FIM.replace("2;", "dois;"))
+    assert status == 422 and "linha 3" in str(corpo["detail"])
+    assert _regras(amb, esc) == []
+    status, corpo = enviar("c@x.com", BOA)
+    assert status == 200 and len(corpo["cadastradas"]) == 1  # type: ignore[arg-type]
+    assert [r[4] for r in _regras(amb, esc)] == [None]
