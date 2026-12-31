@@ -1,9 +1,11 @@
 """Lê os relatórios salvos no Domínio (balancete, razão e plano de contas) em Excel ou texto.
 
-ATENÇÃO: o leiaute das colunas é suposto: ainda não há relatório real do Domínio no repositório.
-O leitor reconhece as colunas pelo nome do cabeçalho (sem acento nem caixa) e aceita as linhas de
-cabeçalho do relatório (empresa, CNPJ, período) acima da tabela. Ao chegar um arquivo real, os
-sinônimos de `_COLUNAS` e os padrões de `_CNPJ`/`_PERIODO` são o que se ajusta.
+O balancete em Excel com as colunas do Domínio é lido por `leitores.balancete`, conferido com
+arquivos reais. ATENÇÃO: nos outros casos (razão, plano de contas e balancete em texto ou com
+outras colunas) o leiaute é suposto. O leitor reconhece as colunas pelo nome do cabeçalho (sem
+acento nem caixa) e aceita as linhas de cabeçalho do relatório (empresa, CNPJ, período) acima da
+tabela. Ao chegar um arquivo real, os sinônimos de `_COLUNAS` e os padrões de `_CNPJ`/`_PERIODO`
+são o que se ajusta.
 """
 
 import io
@@ -14,7 +16,9 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from leitores.balancete import ler_linhas
 from leitores.erros import ArquivoInvalido
+from leitores.planilha import abrir_planilha, achar_cnpj
 
 TIPOS = ("balancete", "razao", "plano")
 MAX_BYTES = 50 * 1024 * 1024
@@ -33,6 +37,9 @@ _COLUNAS: dict[str, tuple[str, ...]] = {
     "conta_credito": ("conta credito", "conta creditada", "creditar", "cred"),
     "valor": ("valor", "valor do lancamento"),
 }
+_COLUNAS_DO_DOMINIO = {
+    "codigo", "descricao da conta", "saldo anterior", "debito", "credito", "saldo atual",
+}  # fmt: skip
 _CNPJ = re.compile(r"(\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2})")
 _PERIODO = re.compile(
     r"(\d{2})/(\d{2})/(\d{4})\s*(?:a|à|ate|até|-)\s*(\d{2})/(\d{2})/(\d{4})", re.IGNORECASE
@@ -168,6 +175,8 @@ def _identificacao(linhas: list[list[Any]], relatorio: RelatorioDominio) -> None
         texto = " ".join(_como_texto(c) for c in linha if c is not None)
         if relatorio.cnpj is None and (m := _CNPJ.search(texto)):
             relatorio.cnpj = re.sub(r"\D", "", m.group(1))
+        if relatorio.cnpj is None and "cnpj" in _sem_acento(texto).replace(".", ""):
+            relatorio.cnpj = achar_cnpj(texto)  # o CNPJ novo pode ter letras
         if relatorio.empresa is None and (m := _EMPRESA.search(texto)):
             relatorio.empresa = re.split(r"\s{2,}|\s*CNPJ", m.group(1))[0].strip() or None
         if relatorio.inicio is None:
@@ -229,6 +238,30 @@ def _ler_balancete(
     r.linhas = len(contas)
 
 
+def _no_formato_do_dominio(linhas: list[list[Any]]) -> bool:
+    return any({_sem_acento(_como_texto(c)) for c in x} >= _COLUNAS_DO_DOMINIO for x in linhas[:50])
+
+
+def _balancete_do_dominio(linhas: list[list[Any]], nome: str) -> RelatorioDominio:
+    """O mesmo leitor da importação de clientes: o nível vem do recuo, não do código da conta."""
+    lido = ler_linhas(linhas, nome)
+    topo = [c for c in lido.contas if c.nivel == 0]
+    r = RelatorioDominio(
+        tipo="balancete",
+        cnpj=lido.cnpj,
+        empresa=lido.empresa,
+        inicio=lido.inicio,
+        fim=lido.fim,
+        linhas=len(lido.contas),
+        total_debito=sum((c.debito for c in topo), Decimal(0)),
+        total_credito=sum((c.credito for c in topo), Decimal(0)),
+    )
+    for c in lido.contas:
+        if c.saldo_anterior + c.debito - c.credito != c.saldo_atual:
+            _erro(r, c.linha, f"{c.nome}: saldo anterior + débito - crédito não dá o saldo atual")
+    return r
+
+
 def _ler_razao(
     linhas: list[list[Any]], inicio: int, colunas: dict[str, int], r: RelatorioDominio
 ) -> None:
@@ -286,14 +319,17 @@ def ler_relatorio(nome: str, conteudo: bytes, tipo: str) -> RelatorioDominio:
     sufixo = nome.lower().rsplit(".", 1)[-1] if "." in nome else ""
     if sufixo == "pdf" or conteudo.startswith(b"%PDF"):
         raise ArquivoInvalido("O app ainda não lê PDF. Salve o relatório em Excel ou texto")
-    if sufixo == "xls" or conteudo.startswith(b"\xd0\xcf\x11\xe0"):
-        raise ArquivoInvalido("Excel antigo (.xls) não é lido. Salve como .xlsx")
+    excel = True
     if conteudo.startswith(b"PK"):
         linhas = _celulas_xlsx(conteudo)
+    elif conteudo.startswith(b"\xd0\xcf\x11\xe0"):
+        linhas = abrir_planilha(conteudo, "o relatório")
     elif sufixo in ("txt", "csv", "tsv", "prn"):
-        linhas = _celulas_texto(conteudo)
+        linhas, excel = _celulas_texto(conteudo), False
     else:
-        raise ArquivoInvalido("Formato não aceito. Envie .xlsx ou texto (.txt, .csv)")
+        raise ArquivoInvalido("Formato não aceito. Envie Excel (.xls, .xlsx) ou texto (.txt, .csv)")
+    if tipo == "balancete" and excel and _no_formato_do_dominio(linhas):
+        return _balancete_do_dominio(linhas, nome)
     inicio, colunas = _cabecalho(linhas)
     relatorio = RelatorioDominio(tipo=tipo)
     _identificacao(linhas[:inicio], relatorio)

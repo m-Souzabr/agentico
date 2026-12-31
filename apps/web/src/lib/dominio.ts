@@ -29,7 +29,7 @@ export type ResultadoDoEnvio = {
 
 /** O que o contador faz no Domínio para salvar cada relatório. O app só lê o arquivo. */
 export const INSTRUCOES: Record<Formato, { passos: string[]; aviso?: string }> = {
-  Excel: { passos: ["Abra o relatório no Domínio.", "Clique em Salvar como Excel.", "Dê um nome com a extensão .xlsx e salve."] },
+  Excel: { passos: ["Abra o relatório no Domínio.", "Clique em Salvar como Excel.", "Salve em .xls ou .xlsx. No balancete, marque antes Classificação e Desconsiderar zeramento."] },
   PDF: {
     passos: ["Abra o relatório no Domínio.", "Clique em Salvar em PDF.", "Escolha a pasta e salve."],
     aviso: "O app ainda não lê PDF. Para enviar, salve também em Excel ou texto.",

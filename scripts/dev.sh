@@ -41,6 +41,9 @@ AGENTICO_SENHA=desenvolvimento .venv/bin/python services/api/manage.py criar_ace
 trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 trap 'exit 130' INT TERM
 .venv/bin/uvicorn api.asgi:application --port 8000 --reload --reload-dir services &
+servidor=$!
 npm run dev -w apps/web &
+interface=$!
 echo "Abra http://localhost:3000 (na primeira vez: teste@agentico.local, senha desenvolvimento)"
-wait -n  # se um dos dois cair, derruba o outro
+# Se um dos dois cair, derruba o outro. O bash 3.2 do macOS não tem `wait -n`.
+while kill -0 "$servidor" 2>/dev/null && kill -0 "$interface" 2>/dev/null; do sleep 1; done

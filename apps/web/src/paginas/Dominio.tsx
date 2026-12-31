@@ -107,7 +107,7 @@ function Relatorios({ cliente, mes }: { cliente: Cliente; mes: string }) {
                 <span className="so-leitor">{`Enviar ${r.titulo}`}</span>
                 <input
                   type="file"
-                  accept=".xlsx,.txt,.csv,.pdf"
+                  accept=".xls,.xlsx,.txt,.csv,.pdf"
                   disabled={enviando !== null}
                   aria-label={`Enviar ${r.titulo}`}
                   onChange={(e) => void enviar(r.tipo, e)}

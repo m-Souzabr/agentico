@@ -7,6 +7,7 @@ import pytest
 from openpyxl import Workbook
 
 from leitores import ArquivoInvalido, ler_relatorio
+from tests import amostras_financeiras as amostras
 
 CABECALHO = [
     ["Empresa: Distribuidora Campo Largo Ltda", None, None, None],
@@ -98,7 +99,7 @@ def test_plano_de_contas() -> None:
     ("nome", "conteudo", "trecho"),
     [
         ("a.pdf", b"%PDF-1.4", "não lê PDF"),
-        ("a.xls", b"\xd0\xcf\x11\xe0xxxx", ".xlsx"),
+        ("a.xls", b"\xd0\xcf\x11\xe0xxxx", "abrir este arquivo .xls"),
         ("a.xlsx", b"PKlixo", "corrompido"),
         ("a.txt", b"", "vazio"),
         ("a.doc", b"abc", "Formato não aceito"),
@@ -116,3 +117,26 @@ def test_balancete_sem_colunas_de_valor_e_tipo_desconhecido() -> None:
         ler_relatorio("a.txt", b"C\xc3\xb3digo;Descri\xc3\xa7\xc3\xa3o\n1;Caixa\n", "balancete")
     with pytest.raises(ArquivoInvalido, match="desconhecido"):
         ler_relatorio("a.txt", b"x", "xml")
+
+
+@pytest.mark.parametrize("formato", [amostras.xls, amostras.xlsx])
+def test_balancete_como_o_dominio_salva(formato: Any) -> None:
+    r = ler_relatorio("bal", formato(amostras.linhas_balancete()), "balancete")
+    assert (r.cnpj, r.empresa) == ("11222333000181", "FARMÁCIA EXEMPLO LTDA")
+    assert (r.inicio, r.fim, r.linhas) == (date(2026, 10, 1), date(2026, 10, 31), 11)
+    assert r.total_debito == r.total_credito == Decimal("20200.00") and r.erros == []
+
+
+def test_balancete_do_dominio_aponta_a_conta_que_nao_fecha_e_os_totais_diferentes() -> None:
+    contas = [*amostras.CONTAS[:-1], (11, "PASSIVO", "-1000.00", "9999.00", "0.00", "9700.00")]
+    r = ler_relatorio("bal.xls", amostras.xls(amostras.linhas_balancete(contas)), "balancete")
+    assert not r.fechado
+    assert [(e.linha, "PASSIVO" in e.motivo) for e in r.erros] == [(18, True)]
+
+
+def test_razao_em_xls_e_cnpj_com_letras() -> None:
+    linhas: list[Any] = [["CNPJ: 12.ABC.345/01DE-35"], ["Período: 01/03/2027 a 31/03/2027"],
+                         ["Data", "Conta débito", "Conta crédito", "Valor"],
+                         ["31/03/2027", "118", "114", 10.0]]  # fmt: skip
+    r = ler_relatorio("razao.xls", amostras.xls(linhas), "razao")
+    assert (r.cnpj, r.linhas, r.fechado) == ("12ABC34501DE35", 1, True)
