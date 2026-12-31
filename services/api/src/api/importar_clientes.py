@@ -24,10 +24,14 @@ from leitores import (
     ArquivoInvalido,
     Balancete,
     ExtratoPgdas,
+    Faturamento,
     Valor,
     ler_balancete,
+    ler_faturamento_pdf,
     ler_pgdas_pdf,
     ler_relacao_de_empresas,
+    linhas_do_pdf,
+    tipo_do_pdf,
 )
 from rest_framework import serializers
 from rest_framework.decorators import api_view
@@ -102,14 +106,37 @@ def _do_pgdas(nome: str, conteudo: bytes, e: ExtratoPgdas) -> ArquivoParaImporta
     )  # fmt: skip
 
 
+def _do_faturamento(nome: str, conteudo: bytes, f: Faturamento) -> ArquivoParaImportar:
+    if not f.meses:
+        raise ArquivoInvalido("O relatório de faturamento não tem nenhum mês.")
+    meses = [m.mes for m in f.meses]
+    if len(set(meses)) != len(meses):
+        raise ArquivoInvalido("O relatório de faturamento traz o mesmo mês mais de uma vez.")
+    return ArquivoParaImportar(
+        nome=nome, tipo="faturamento", conteudo=conteudo, empresa=f.empresa, cnpj=f.cnpj,
+        competencia=max(meses),
+        dados={
+            "receitas": {m.mes.isoformat(): {"valor": str(m.total), "origem": f"{nome}: {m.mes:%m/%Y}"}
+                         for m in f.meses},
+            "avisos": f.avisos,
+        },
+    )  # fmt: skip
+
+
 def _ler(nome: str, conteudo: bytes) -> ArquivoParaImportar:
     if len(conteudo) > MAX_BYTES_POR_ARQUIVO:
         raise ArquivoInvalido("O arquivo passa de 10 MB.")
     if conteudo[:5] == b"%PDF-":
-        try:
+        tipo = tipo_do_pdf(linhas_do_pdf(conteudo))
+        if tipo == "pgdas":
             return _do_pgdas(nome, conteudo, ler_pgdas_pdf(conteudo))
-        except ArquivoInvalido as erro:
-            raise ArquivoInvalido(f"{erro} O balancete precisa vir em Excel.") from erro
+        if tipo == "faturamento":
+            return _do_faturamento(nome, conteudo, ler_faturamento_pdf(conteudo))
+        if tipo is None:
+            raise ArquivoInvalido(
+                "Não reconheci este PDF. Envie o balancete, o extrato do PGDAS-D ou o relatório de"
+                " faturamento."
+            )
     return _do_balancete(nome, conteudo, ler_balancete(conteudo, nome))
 
 

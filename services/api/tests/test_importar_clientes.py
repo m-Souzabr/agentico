@@ -77,7 +77,7 @@ def test_fluxo_inteiro_da_relacao_a_carteira_e_desfazer(amb: Ambiente) -> None:
 
     corpo = t.enviar(("out.xlsx", balancete()), ("lixo.xlsx", b"nada"), ("outro.pdf", b"%PDF-1.4 x"))
     motivos = {x["arquivo"]: x["motivo"] for x in corpo["recusados"]}
-    assert "Excel" in motivos["lixo.xlsx"] and "Excel" in motivos["outro.pdf"]
+    assert "Excel" in motivos["lixo.xlsx"] and "PDF" in motivos["outro.pdf"]
     empresa = corpo["importacao"]["empresas"][0]
     (mes,) = empresa["meses"]
     assert (mes["receita"], mes["compras"], mes["folha"]) == ("20000.00", "500.00", "9000.00")
@@ -177,3 +177,64 @@ def test_descartar_libera_para_comecar_outra(amb: Ambiente) -> None:
     t = Tela(amb)
     assert t.acao("descartar").json()["importacao"]["estado"] == "descartada"
     assert t.post("").json()["aberta"]["id"] != t.id
+
+
+def _pdf(textos: list[tuple[float, float, str]]) -> bytes:
+    """PDF mínimo com cada texto (x, y, texto) no seu lugar."""
+    fluxo = "\n".join(f"BT /F1 6 Tf 1 0 0 1 {x} {y} Tm ({t}) Tj ET" for x, y, t in textos).encode("cp1252")
+    objetos = [
+        b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R"
+        b" /Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(fluxo) + fluxo + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    ]  # fmt: skip
+    saida, posicoes = b"%PDF-1.4\n", []
+    for n, corpo in enumerate(objetos, start=1):
+        posicoes.append(len(saida))
+        saida += b"%d 0 obj\n" % n + corpo + b"\nendobj\n"
+    tabela = b"".join(b"%010d 00000 n \n" % p for p in posicoes)
+    return saida + (
+        b"xref\n0 6\n0000000000 65535 f \n" + tabela
+        + b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % len(saida)
+    )  # fmt: skip
+
+
+def _br(v: float) -> str:
+    return f"{abs(v):,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def test_balancete_e_faturamento_em_pdf(amb: Ambiente) -> None:
+    topo = [(0, 830, "Empresa:"), (44, 830, "FARMÁCIA EXEMPLO LTDA"), (0, 820, "C.N.P.J.:"), (44, 820, A),
+            (0, 810, "Período:"), (44, 810, "01/10/2026 - 31/10/2026"), (260, 800, "BALANCETE")]  # fmt: skip
+    tabela = [
+        (x, 760 - 10 * i, t)
+        for i, (codigo, nome, ant, deb, cre, atu) in enumerate(CONTAS)
+        for x, t in (
+            (20, str(codigo)), (40 + 2 * (len(nome) - len(nome.lstrip())), nome.strip()),
+            (300, _br(ant) + ("C" if ant < 0 else "D")), (380, _br(deb)), (450, _br(cre)),
+            (520, _br(atu) + ("C" if atu < 0 else "D")),
+        )
+    ]  # fmt: skip
+    linhas = [
+        "RELATÓRIO DE FATURAMENTO", "Empresa: FARMÁCIA EXEM", f"CNPJ: {A}",
+        "Período: 01/09/2026 a 31/10/2026",
+        "Setembro 2026 1.000,00 8.000,00 0,00 9.000,00", "Outubro 2026 2.000,00 18.000,00 0,00 20.000,00",
+        "Totais 3.000,00 26.000,00 0,00 29.000,00",
+    ]  # fmt: skip
+    t = Tela(amb)
+    corpo = t.enviar(
+        ("fat.pdf", _pdf([(40, 800 - 12 * i, x) for i, x in enumerate(linhas)])),
+        ("out.pdf", _pdf([*topo, *tabela])),
+        ("contrato.pdf", _pdf([(40, 800, "CONTRATO SOCIAL")])),
+    )
+    assert [r["arquivo"] for r in corpo["recusados"]] == ["contrato.pdf"]
+    assert "Não reconheci este PDF" in corpo["recusados"][0]["motivo"]
+    imp = corpo["importacao"]
+    assert {a["tipo"] for a in imp["arquivos"]} == {"faturamento", "balancete"}
+    (empresa,) = imp["empresas"]
+    assert empresa["nome"] == "FARMÁCIA EXEMPLO LTDA" and empresa["tem_balancete"] is True
+    setembro, outubro = empresa["meses"]
+    assert (setembro["receita"], setembro["compras"], setembro["fecha"]) == ("9000.00", None, None)
+    assert (outubro["receita"], outubro["compras"], outubro["folha"]) == ("20000.00", "500.00", "9000.00")
+    assert outubro["fecha"] is True and outubro["avisos"] == []

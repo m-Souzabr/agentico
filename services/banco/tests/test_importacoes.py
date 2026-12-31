@@ -329,3 +329,43 @@ def test_outro_escritorio_nao_ve_nem_muda(cena: Cena) -> None:
     with pytest.raises(ImportacaoNaoEncontrada):
         mudar_empresa(cena.con, intruso, cena.id, eid, escolhida=False)
     assert abrir_importacao(cena.con, intruso) != cena.id
+
+
+def faturamento(meses: dict[date, str], nome: str = "FARMÁCIA EXEM") -> ArquivoParaImportar:
+    receitas = {
+        m.isoformat(): {"valor": v, "origem": f"fat.pdf: {m:%m/%Y}"} for m, v in meses.items()
+    }
+    return ArquivoParaImportar(
+        nome="fat.pdf", tipo="faturamento", conteudo=repr(meses).encode(), empresa=nome, cnpj=A,
+        competencia=max(meses), dados={"receitas": receitas, "avisos": ["Falta o mês 08/2026."]},
+    )  # fmt: skip
+
+
+def test_faturamento_completa_os_meses_e_confere_os_outros(cena: Cena) -> None:
+    cena.enviar(faturamento({date(2026, 9, 1): "900.00", OUT: "1010.00", NOV: "1100.00"}))
+    assert cena.empresa().nome == "FARMÁCIA EXEM" and not cena.empresa().tem_balancete
+    cena.enviar(balancete())
+    e = cena.empresa()
+    setembro, outubro, novembro = e.meses
+    assert (
+        setembro.receita == Decimal("900.00") and setembro.origens["receita"] == "fat.pdf: 09/2026"
+    )
+    assert setembro.fecha is None and setembro.folha is None and setembro.avisos == []
+    assert outubro.receita == Decimal("1000.00")  # o balancete vale mais
+    assert "difere da do relatório de faturamento (diferença de R$ -10,00)" in outubro.avisos[-1]
+    assert novembro.avisos == ["Falta o mês 08/2026."]
+    cena.adicionar()
+    (cliente,) = listar_clientes(cena.con, cena.u)
+    assert [n.receita for n in numeros_do_cliente(cena.con, cena.u, cliente.id)] == [
+        Decimal("900.00"),
+        Decimal("1000.00"),
+        Decimal("1100.00"),
+    ]
+
+
+def test_nome_cortado_e_completado_pelo_arquivo_seguinte(cena: Cena) -> None:
+    nome = balancete().empresa
+    cena.enviar(faturamento({OUT: "1000.00"}, nome=nome[:6]))
+    assert cena.empresa().nome == nome[:6]
+    cena.enviar(balancete())
+    assert cena.empresa().nome == nome

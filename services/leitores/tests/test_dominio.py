@@ -98,7 +98,7 @@ def test_plano_de_contas() -> None:
 @pytest.mark.parametrize(
     ("nome", "conteudo", "trecho"),
     [
-        ("a.pdf", b"%PDF-1.4", "não lê PDF"),
+        ("a.pdf", b"%PDF-1.4", "PDF"),
         ("a.xls", b"\xd0\xcf\x11\xe0xxxx", "abrir este arquivo .xls"),
         ("a.xlsx", b"PKlixo", "corrompido"),
         ("a.txt", b"", "vazio"),

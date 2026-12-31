@@ -1,4 +1,4 @@
-"""Leitor da relação de empresas do Domínio (Excel).
+"""Leitor da relação de empresas do Domínio (Excel ou PDF).
 
 ATENÇÃO: ainda não recebemos uma relação real. As colunas são achadas pelo nome do cabeçalho; ao
 chegar o arquivo, o que se ajusta são os nomes de `_COLUNAS` e as palavras de `_regime`.
@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from leitores.erros import ArquivoInvalido
+from leitores.pdf import Linha, Pedaco, e_pdf, linhas_do_pdf
 from leitores.planilha import abrir_planilha, achar_cnpj, sem_acento
 
 TAMANHO_MAXIMO = 10 * 1024 * 1024
@@ -40,7 +41,34 @@ class RelacaoDeEmpresas:
 def ler_relacao_de_empresas(conteudo: bytes) -> RelacaoDeEmpresas:
     if len(conteudo) > TAMANHO_MAXIMO:
         raise ArquivoInvalido("O arquivo é grande demais para uma relação de empresas.")
+    if e_pdf(conteudo):
+        relacao = ler_linhas_de_empresas(_colunas_do_pdf(linhas_do_pdf(conteudo)))
+        relacao.avisos.append("A relação foi lida de um PDF: confira os nomes e os regimes.")
+        return relacao
     return ler_linhas_de_empresas(abrir_planilha(conteudo, "a relação de empresas"))
+
+
+def _colunas_do_pdf(linhas: list[Linha]) -> list[list[object]]:
+    """Põe cada texto na coluna do cabeçalho mais próxima dele na página."""
+    inicio, _ = _cabecalho([[p.texto for p in linha] for linha in linhas])
+    titulos = linhas[inicio - 1]
+
+    def coluna(p: Pedaco) -> int:
+        def distancia(i: int) -> tuple[float, float]:
+            t = titulos[i]
+            return max(t.x0 - p.x1, p.x0 - t.x1, 0.0), abs(t.x0 - p.x0)
+
+        return min(range(len(titulos)), key=distancia)
+
+    saida: list[list[object]] = [[t.texto for t in titulos]]
+    for linha in linhas[inicio:]:
+        celulas = [""] * len(titulos)
+        for p in linha:
+            i = coluna(p)
+            celulas[i] = f"{celulas[i]} {p.texto}".strip()
+        if celulas != [t.texto for t in titulos]:  # o cabeçalho se repete em cada página
+            saida.append(list(celulas))
+    return saida
 
 
 def ler_linhas_de_empresas(linhas: Sequence[Sequence[object]]) -> RelacaoDeEmpresas:

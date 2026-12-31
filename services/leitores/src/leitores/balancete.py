@@ -1,4 +1,4 @@
-"""Leitor de balancete (Excel .xls ou .xlsx, como o Domínio gera).
+"""Leitor de balancete (Excel .xls ou .xlsx, ou PDF, como o Domínio gera).
 
 Lê as contas como estão, confere que cada linha fecha (saldo anterior + débito - crédito = saldo
 atual) e identifica receita, compras e folha do mês. Não calcula imposto nenhum e não usa IA.
@@ -14,11 +14,16 @@ from datetime import date
 from decimal import Decimal
 
 from leitores.erros import ArquivoInvalido
+from leitores.pdf import e_pdf, linhas_do_pdf
 from leitores.planilha import abrir_planilha, achar_cnpj, decimal, sem_acento
 
 TAMANHO_MAXIMO = 10 * 1024 * 1024
 _PERIODO = re.compile(r"(\d{2})/(\d{2})/(\d{4})\s*-\s*(\d{2})/(\d{2})/(\d{4})")
 _ESPACOS_POR_NIVEL = 3  # o Domínio recua 3 espaços por nível da conta
+_CABECALHO = (
+    "Código", "Descrição da conta", "Saldo Anterior", "Débito", "Crédito", "Saldo Atual",
+)  # fmt: skip
+_VALOR_PDF = re.compile(r"^-?\d{1,3}(\.\d{3})*,\d{2}\s?[DC]?$")
 _RECEITA = "RECEITA BRUTA DE VENDAS E SERVICOS"
 _OUTRAS_RECEITAS = ("OUTRAS RECEITAS", "RECEITAS DIVERSAS")
 _FINANCEIRAS = ("JUROS", "RENDIMENTO", "APLICAC")  # o nome já diz que não é venda
@@ -69,8 +74,64 @@ class Balancete:
 def ler_balancete(conteudo: bytes, nome_do_arquivo: str = "balancete") -> Balancete:
     if len(conteudo) > TAMANHO_MAXIMO:
         raise ArquivoInvalido("O arquivo é grande demais para um balancete.")
+    if e_pdf(conteudo):
+        return _ler_pdf(conteudo, nome_do_arquivo)
     linhas = abrir_planilha(conteudo, "o balancete")
     return ler_linhas(linhas, nome_do_arquivo)
+
+
+def _ler_pdf(conteudo: bytes, fonte: str) -> Balancete:
+    """Monta a mesma tabela do Excel. O nível da conta vem da posição do nome na página."""
+    linhas: list[list[object]] = []
+    recuos: list[float] = []
+    contas: list[tuple[int, float]] = []  # posição em `linhas` e recuo
+    for linha in linhas_do_pdf(conteudo):
+        textos = [p.texto for p in linha]
+        valores = textos[-4:]
+        if len(linha) >= 6 and textos[0].isdigit() and all(_VALOR_PDF.match(v) for v in valores):
+            nome = linha[-5]  # com a opção Classificação, há mais uma coluna antes do nome
+            if not contas:
+                linhas.append(list(_CABECALHO))
+            contas.append((len(linhas), nome.x0))
+            linhas.append([textos[0], nome.texto, *valores])
+            if all(abs(nome.x0 - r) > 1 for r in recuos):
+                recuos.append(nome.x0)
+        elif contas or sem_acento(textos[0]).startswith("CODIGO"):
+            linhas.append([])  # cabeçalho repetido em cada página, resumo e assinaturas
+        else:
+            linhas.append(list(textos))
+    recuos.sort()
+    for i, x in contas:
+        nivel = next(n for n, r in enumerate(recuos) if abs(x - r) <= 1)
+        linhas[i][1] = " " * (_ESPACOS_POR_NIVEL * nivel) + str(linhas[i][1])
+    if not contas:
+        raise ArquivoInvalido("Não reconheci a tabela deste balancete em PDF. Envie em Excel.")
+    balancete = ler_linhas(linhas, fonte)
+    if (conta := _soma_errada(balancete.contas)) is not None:
+        raise ArquivoInvalido(
+            f"Não consegui ler este PDF com segurança: a conta {conta.codigo} {conta.nome} não é a"
+            " soma das contas dela. Envie o balancete em Excel."
+        )
+    return balancete
+
+
+def _soma_errada(contas: list[Conta]) -> Conta | None:
+    """A primeira conta que não é a soma das filhas: sinal de linha perdida ou nível trocado."""
+    for i, mae in enumerate(contas):
+        filhas = []
+        for c in contas[i + 1 :]:
+            if c.nivel <= mae.nivel:
+                break
+            if c.nivel == mae.nivel + 1:
+                filhas.append(c)
+        soma = [sum(v, Decimal(0)) for v in zip(*(_numeros(c) for c in filhas), strict=True)]
+        if filhas and soma != _numeros(mae):
+            return mae
+    return None
+
+
+def _numeros(c: Conta) -> list[Decimal]:
+    return [c.saldo_anterior, c.debito, c.credito, c.saldo_atual]
 
 
 def ler_linhas(linhas: Sequence[Sequence[object]], fonte: str = "balancete") -> Balancete:

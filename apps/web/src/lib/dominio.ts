@@ -32,7 +32,7 @@ export const INSTRUCOES: Record<Formato, { passos: string[]; aviso?: string }> =
   Excel: { passos: ["Abra o relatório no Domínio.", "Clique em Salvar como Excel.", "Salve em .xls ou .xlsx. No balancete, marque antes Classificação e Desconsiderar zeramento."] },
   PDF: {
     passos: ["Abra o relatório no Domínio.", "Clique em Salvar em PDF.", "Escolha a pasta e salve."],
-    aviso: "O app ainda não lê PDF. Para enviar, salve também em Excel ou texto.",
+    aviso: "Em PDF, o app lê só o balancete. Salve o razão e o plano de contas em Excel ou texto.",
   },
   Texto: { passos: ["Abra o relatório no Domínio.", "Clique em Salvar e escolha a pasta.", "Em Tipo, selecione texto e salve."] },
 };

@@ -40,7 +40,7 @@ export function nomeDoPeriodo(iso: string): string {
   return `${MESES[mes - 1]} de ${ano}`;
 }
 
-export const TIPOS: Record<string, string> = { balancete: "Balancete", pgdas: "Extrato do PGDAS-D", xml: "XML das notas", sped: "SPED", razao: "Razão", plano: "Plano de contas", outro: "Outro" };
+export const TIPOS: Record<string, string> = { balancete: "Balancete", pgdas: "Extrato do PGDAS-D", faturamento: "Faturamento de 12 meses", xml: "XML das notas", sped: "SPED", razao: "Razão", plano: "Plano de contas", outro: "Outro" };
 
 export function tamanhoLegivel(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

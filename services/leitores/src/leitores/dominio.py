@@ -16,7 +16,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from leitores.balancete import ler_linhas
+from leitores.balancete import Balancete, ler_balancete, ler_linhas
 from leitores.erros import ArquivoInvalido
 from leitores.planilha import abrir_planilha, achar_cnpj
 
@@ -242,9 +242,8 @@ def _no_formato_do_dominio(linhas: list[list[Any]]) -> bool:
     return any({_sem_acento(_como_texto(c)) for c in x} >= _COLUNAS_DO_DOMINIO for x in linhas[:50])
 
 
-def _balancete_do_dominio(linhas: list[list[Any]], nome: str) -> RelatorioDominio:
+def _balancete_do_dominio(lido: Balancete) -> RelatorioDominio:
     """O mesmo leitor da importação de clientes: o nível vem do recuo, não do código da conta."""
-    lido = ler_linhas(linhas, nome)
     topo = [c for c in lido.contas if c.nivel == 0]
     r = RelatorioDominio(
         tipo="balancete",
@@ -318,7 +317,9 @@ def ler_relatorio(nome: str, conteudo: bytes, tipo: str) -> RelatorioDominio:
         raise ArquivoInvalido("O arquivo passa de 50 MB")
     sufixo = nome.lower().rsplit(".", 1)[-1] if "." in nome else ""
     if sufixo == "pdf" or conteudo.startswith(b"%PDF"):
-        raise ArquivoInvalido("O app ainda não lê PDF. Salve o relatório em Excel ou texto")
+        if tipo == "balancete":
+            return _balancete_do_dominio(ler_balancete(conteudo, nome))
+        raise ArquivoInvalido("O app ainda não lê este relatório em PDF. Salve em Excel ou texto")
     excel = True
     if conteudo.startswith(b"PK"):
         linhas = _celulas_xlsx(conteudo)
@@ -329,7 +330,7 @@ def ler_relatorio(nome: str, conteudo: bytes, tipo: str) -> RelatorioDominio:
     else:
         raise ArquivoInvalido("Formato não aceito. Envie Excel (.xls, .xlsx) ou texto (.txt, .csv)")
     if tipo == "balancete" and excel and _no_formato_do_dominio(linhas):
-        return _balancete_do_dominio(linhas, nome)
+        return _balancete_do_dominio(ler_linhas(linhas, nome))
     inicio, colunas = _cabecalho(linhas)
     relatorio = RelatorioDominio(tipo=tipo)
     _identificacao(linhas[:inicio], relatorio)

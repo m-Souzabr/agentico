@@ -84,7 +84,7 @@ def test_cabecalho_sem_coluna_diz_qual() -> None:
 
 def test_arquivo_que_nao_e_excel_e_recusado() -> None:
     with pytest.raises(ArquivoInvalido, match="Excel"):
-        ler_balancete(b"%PDF-1.4 nao e excel")
+        ler_balancete(b"nada")
     with pytest.raises(ArquivoInvalido, match="grande demais"):
         ler_balancete(b"PK" + b"0" * (11 * 1024 * 1024))
 

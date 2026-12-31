@@ -110,20 +110,76 @@ def texto_faturamento(sem: tuple[str, ...] = (), total_errado: bool = False) -> 
 
 def pdf(texto: str) -> bytes:
     """PDF mínimo, uma página, só com texto."""
-    escapado = texto.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
     conteudo = ["BT /F1 9 Tf 40 800 Td 11 TL"]
-    for linha in escapado.splitlines():
-        conteudo.append(f"({linha.encode('cp1252', 'replace').decode('latin-1')}) '")
-    conteudo.append("ET")
-    fluxo = "\n".join(conteudo).encode("latin-1")
+    conteudo += [f"({_no_pdf(linha)}) '" for linha in texto.splitlines()]
+    return _montar_pdf(["\n".join([*conteudo, "ET"])])
+
+
+def pdf_com_posicoes(paginas: list[list[tuple[float, float, str]]]) -> bytes:
+    """PDF com cada texto (x, y, texto) no seu lugar, como o Domínio faz."""
+    return _montar_pdf(
+        ["\n".join(f"BT /F1 6 Tf 1 0 0 1 {x} {y} Tm ({_no_pdf(t)}) Tj ET" for x, y, t in pagina)
+         for pagina in paginas]
+    )  # fmt: skip
+
+
+def balancete_pdf(
+    contas: list[tuple[int, str, str, str, str, str]] | None = None,
+    por_pagina: int = 6,
+    classificacao: bool = False,
+) -> bytes:
+    """Como o PDF do Domínio: recuo pela posição, e linhas alternadas com o nome repetido ao fundo."""
+    todas = contas or CONTAS
+    paginas = []
+    for inicio in range(0, len(todas), por_pagina):
+        pagina: list[tuple[float, float, str]] = [
+            (0, 834, "Empresa:"), (44, 834, "FARMÁCIA EXEMPLO LTDA"), (486, 834, "Folha:"),
+            (547, 834, f"000{inicio}"), (0, 825, "C.N.P.J.:"), (44, 825, "11.222.333/0001-81"),
+            (0, 816, "Período:"), (44, 816, "01/10/2026 - 31/10/2026"), (260, 797, "BALANCETE"),
+            (1, 779, "Código"), (90, 779, "Descrição da conta"), (301, 779, "Saldo Anterior"),
+            (399, 779, "Débito"), (467, 779, "Crédito"), (523, 779, "Saldo Atual"),
+        ]  # fmt: skip
+        for i, (codigo, nome, ant, deb, cre, atu) in enumerate(todas[inicio : inicio + por_pagina]):
+            y, recuo = 768 - 9.24 * i, (len(nome) - len(nome.lstrip())) / 3 * 6.3
+            if i % 2:
+                pagina.append((0.7, y - 1.4, nome.strip()))
+            valores = [_dc(atu), _br(Decimal(cre)), _br(Decimal(deb)), _dc(ant)]
+            pagina += [(x, y, v) for x, v in zip((520, 460, 390, 306), valores, strict=True)]
+            pagina += [(21, y, str(codigo))]
+            pagina += [(45, y, f"1.{codigo}")] if classificacao else []
+            pagina += [(90 + recuo, y, nome.strip())]
+        paginas.append(pagina)
+    paginas[-1] += [
+        (100, 300, "RESUMO DO BALANCETE"), (100, 290, "CONTAS DEVEDORAS"), (306, 290, "1,00D"),
+        (390, 290, "1,00"), (460, 290, "1,00"), (520, 290, "1,00D"), (10, 20, "Sistema licenciado"),
+    ]  # fmt: skip
+    return pdf_com_posicoes(paginas)
+
+
+def _dc(valor: str) -> str:
+    n = Decimal(valor)
+    return _br(abs(n)) + ("D" if n > 0 else "C" if n < 0 else "")
+
+
+def _no_pdf(texto: str) -> str:
+    escapado = texto.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    return escapado.encode("cp1252", "replace").decode("latin-1")
+
+
+def _montar_pdf(conteudos: list[str]) -> bytes:
+    filhos = " ".join(f"{4 + 2 * i} 0 R" for i in range(len(conteudos)))
     objetos = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R "
-        b"/Resources << /Font << /F1 5 0 R >> >> >>",
-        b"<< /Length %d >>\nstream\n" % len(fluxo) + fluxo + b"\nendstream",
+        f"<< /Type /Pages /Kids [{filhos}] /Count {len(conteudos)} >>".encode(),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     ]
+    for i, conteudo in enumerate(conteudos):
+        fluxo = conteudo.encode("latin-1")
+        objetos += [
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents %d 0 R "
+            b"/Resources << /Font << /F1 3 0 R >> >> >>" % (5 + 2 * i),
+            b"<< /Length %d >>\nstream\n" % len(fluxo) + fluxo + b"\nendstream",
+        ]
     saida, posicoes = bytearray(b"%PDF-1.4\n"), []
     for n, corpo in enumerate(objetos, start=1):
         posicoes.append(len(saida))
