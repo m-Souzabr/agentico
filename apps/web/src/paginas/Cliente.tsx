@@ -1,3 +1,4 @@
+import { Acoes } from "@/components/Acoes";
 import { Abas } from "@/components/Abas";
 import { Botao, BotaoLink } from "@/components/Botao";
 import { Selo } from "@/components/Selo";
@@ -124,9 +125,11 @@ function FormularioEnvio({ clienteId, aoEnviar }: { clienteId: string; aoEnviar:
           {ok}
         </p>
       ) : null}
-      <Botao type="submit" disabled={enviando}>
-        {enviando ? "Enviando…" : "Enviar arquivo"}
-      </Botao>
+      <Acoes>
+        <Botao type="submit" disabled={enviando}>
+          {enviando ? "Enviando…" : "Enviar arquivo"}
+        </Botao>
+      </Acoes>
     </form>
   );
 }
@@ -226,9 +229,11 @@ function FormularioImportacao({ clienteId, aoImportar }: { clienteId: string; ao
             {erro}
           </p>
         ) : null}
-        <Botao type="submit" disabled={enviando}>
-          {enviando ? "Importando…" : "Importar arquivos"}
-        </Botao>
+        <Acoes>
+          <Botao type="submit" disabled={enviando}>
+            {enviando ? "Importando…" : "Importar arquivos"}
+          </Botao>
+        </Acoes>
       </form>
       {relatorio ? <ResultadoDaImportacao r={relatorio} /> : null}
     </div>

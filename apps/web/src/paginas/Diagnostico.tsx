@@ -1,3 +1,4 @@
+import { Acoes } from "@/components/Acoes";
 import { Abas } from "@/components/Abas";
 import { Passos } from "@/components/Passos";
 import { useState, type FormEvent } from "react";
@@ -63,15 +64,16 @@ function EtapaClientes({ a, acao, ocupado, ir }: Props) {
           ))}
         </ul>
       ) : null}
-      <div className="grupo">
+      <Acoes>
+        <BotaoLink href="/clientes/importar" variante="contorno">Adicionar clientes do Domínio</BotaoLink>
+        <BotaoLink href="/workflows" variante="contorno">Sair e continuar depois</BotaoLink>
         {a.estado === "aprovado" || e.estado === "em_execucao" ? null : (
           <Botao variante={pronta ? "contorno" : "principal"} disabled={ocupado} onClick={() => void rodar()}>
             {pronta ? "Atualizar a lista" : "Reunir os dados"}
           </Botao>
         )}
-        <BotaoLink href="/clientes/importar" variante="contorno">Adicionar clientes do Domínio</BotaoLink>
         {pronta ? <Botao onClick={() => ir(2)}>Continuar para Completar</Botao> : null}
-      </div>
+      </Acoes>
     </Secao>
   );
 }
@@ -105,7 +107,7 @@ function PerguntaDaCarteira({ a, p, acao, ocupado }: { a: Andamento; p: Pergunta
       >
         <label htmlFor={id}>{p.rotulo}</label>
         <input id={id} name="resposta" type="month" placeholder="AAAA-MM" defaultValue={p.resposta ?? ""} required />
-        <Botao variante="contorno" type="submit" disabled={ocupado}>Salvar período</Botao>
+        <Acoes><Botao type="submit" disabled={ocupado}>Salvar período</Botao></Acoes>
       </form>
     </li>
   );
@@ -128,9 +130,10 @@ function EtapaCompletar({ a, acao, ocupado, ir }: Props) {
           <PerguntaDaCarteira key={p.chave} a={a} p={p} acao={acao} ocupado={ocupado} />
         ))}
       </ul>
-      <div className="grupo">
+      <Acoes voltar={<Botao variante="contorno" onClick={() => ir(1)}>Voltar</Botao>}>
+        <BotaoLink href="/workflows" variante="contorno">Sair e continuar depois</BotaoLink>
         <Botao disabled={ocupado || faltam > 0} onClick={() => void calcular()}>{calculado ? "Continuar para Impacto" : "Calcular o impacto"}</Botao>
-      </div>
+      </Acoes>
     </Secao>
   );
 }
@@ -173,7 +176,7 @@ function EtapaImpacto({ a, acao, ocupado, ir }: Props) {
         ) : etapaDe(a, 3).estado === "em_execucao" ? null : (
           <>
             <p className="nota">Os dados mudaram ou o cálculo ainda não foi feito.</p>
-            <div className="grupo"><Botao disabled={ocupado} onClick={() => void rodar()}>Calcular o impacto</Botao></div>
+            <Acoes voltar={<Botao variante="contorno" onClick={() => ir(2)}>Voltar</Botao>}><Botao disabled={ocupado} onClick={() => void rodar()}>Calcular o impacto</Botao></Acoes>
           </>
         )}
       </Secao>
@@ -186,15 +189,16 @@ function EtapaImpacto({ a, acao, ocupado, ir }: Props) {
         Estimativa para seis meses a partir de {nomeDoPeriodo(r.periodo)}, em ordem de prazo e valor em jogo. Serve para escolher por quem começar; o parecer sai da simulação de cada cliente.
       </p>
       <ol className="impactos" aria-label="Impacto por cliente">{r.clientes.map((c) => <ImpactoDoCliente key={c.cliente_id} c={c} maximo={maximo} />)}</ol>
-      <div className="grupo">
+      <Acoes voltar={<Botao variante="contorno" onClick={() => ir(2)}>Voltar</Botao>}>
+        <BotaoLink href="/workflows" variante="contorno">Sair e continuar depois</BotaoLink>
         {a.estado === "aprovado" ? null : <Botao variante="contorno" disabled={ocupado} onClick={() => void rodar()}>Calcular de novo</Botao>}
         <Botao onClick={() => ir(4)}>Continuar para Prioridades</Botao>
-      </div>
+      </Acoes>
     </Secao>
   );
 }
 
-function EtapaPrioridades({ a, acao, ocupado }: Props) {
+function EtapaPrioridades({ a, acao, ocupado, ir }: Props) {
   const [motivo, setMotivo] = useState("");
   const [aviso, setAviso] = useState("");
   const ordem = ordemDe(a);
@@ -235,7 +239,7 @@ function EtapaPrioridades({ a, acao, ocupado }: Props) {
           <p role="status" className="aviso-fonte">
             Prioridades aprovadas por {etapaDe(a, 4).concluida_por}. A Carteira segue esta ordem.
           </p>
-          <div className="grupo"><BotaoLink href="/">Ir para a Carteira</BotaoLink></div>
+          <Acoes voltar={<Botao variante="contorno" onClick={() => ir(3)}>Voltar</Botao>}><BotaoLink href="/">Ir para a Carteira</BotaoLink></Acoes>
           <form
             className="formulario"
             aria-label="Desfazer a aprovação"
@@ -248,18 +252,20 @@ function EtapaPrioridades({ a, acao, ocupado }: Props) {
               Motivo para desfazer a aprovação
               <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={2000} required />
             </label>
-            <Botao variante="contorno" type="submit" disabled={ocupado || !motivo.trim()}>Desfazer</Botao>
+            <Acoes><Botao variante="contorno" type="submit" disabled={ocupado || !motivo.trim()}>Desfazer</Botao></Acoes>
           </form>
         </>
       ) : (
-        <div className="destaque">
-          <span className="destaque-texto">Ao aprovar, a Carteira passa a seguir esta ordem.</span>
-          {a.pode_aprovar ? (
-            <Botao variante="escuro" disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/aprovar`)}>Aprovar prioridades</Botao>
-          ) : (
-            <span>{a.motivos_bloqueio.length > 0 ? a.motivos_bloqueio.join("; ") : "Só o contador responsável aprova."}</span>
-          )}
-        </div>
+        <>
+          <p className="aviso-fonte">
+            Ao aprovar, a Carteira passa a seguir esta ordem.
+            {a.pode_aprovar ? null : ` ${a.motivos_bloqueio.length > 0 ? a.motivos_bloqueio.join("; ") : "Só o contador responsável aprova."}`}
+          </p>
+          <Acoes voltar={<Botao variante="contorno" onClick={() => ir(3)}>Voltar</Botao>}>
+            <BotaoLink href="/workflows" variante="contorno">Sair e continuar depois</BotaoLink>
+            {a.pode_aprovar ? <Botao disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/aprovar`)}>Aprovar prioridades</Botao> : null}
+          </Acoes>
+        </>
       )}
       {a.decisoes.length > 0 ? (
         <ul className="lista-simples" aria-label="Registro de decisões">

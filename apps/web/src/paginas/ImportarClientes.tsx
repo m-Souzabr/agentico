@@ -1,3 +1,4 @@
+import { Acoes } from "@/components/Acoes";
 import { Confirmar } from "@/components/Confirmar";
 import { Passos } from "@/components/Passos";
 import { useState, type ChangeEvent, type ReactNode } from "react";
@@ -321,7 +322,7 @@ function EtapaConferir({ imp, acao, ocupado }: PropsDaEtapa) {
   );
 }
 
-function EtapaAdicionar({ imp, acao, ocupado }: PropsDaEtapa) {
+function EtapaAdicionar({ imp }: PropsDaEtapa) {
   const lista = escolhidas(imp);
   const novos = lista.filter((e) => !e.ja_na_carteira).length;
   const comNumeros = lista.filter((e) => e.tem_balancete).length;
@@ -354,12 +355,7 @@ function EtapaAdicionar({ imp, acao, ocupado }: PropsDaEtapa) {
           </ul>
         </div>
       </div>
-      <div className="destaque">
-        <span className="destaque-texto">Ao confirmar, o app cria uma pasta por cliente e guarda os arquivos nela.</span>
-        <Botao variante="escuro" disabled={ocupado} onClick={() => void acao(`/${imp.id}/adicionar`)}>
-          Adicionar à carteira
-        </Botao>
-      </div>
+      <p className="aviso-fonte">Ao confirmar, o app cria uma pasta por cliente e guarda os arquivos nela.</p>
     </Secao>
   );
 }
@@ -377,15 +373,14 @@ function Adicionada({ imp, acao, ocupado, aoRecomecar }: { imp: Importacao; acao
         ))}
       </ul>
       <p className="nota">Desfazer tira da carteira quem entrou agora. Os arquivos originais continuam guardados.</p>
-      <div className="grupo">
-        <Confirmar titulo="Desfazer a importação?" descricao="Quem entrou agora sai da carteira. Os arquivos originais continuam guardados." confirmar="Desfazer importação" ocupado={ocupado} aoConfirmar={() => void acao(`/${imp.id}/desfazer`)}>
+      <Acoes voltar={<Confirmar titulo="Desfazer a importação?" descricao="Quem entrou agora sai da carteira. Os arquivos originais continuam guardados." confirmar="Desfazer importação" ocupado={ocupado} aoConfirmar={() => void acao(`/${imp.id}/desfazer`)}>
           Desfazer
-        </Confirmar>
-        <Botao variante="contorno" disabled={ocupado} onClick={aoRecomecar}>
+        </Confirmar>}>
+        <Botao variante="contorno" onClick={aoRecomecar}>
           Importar mais
         </Botao>
         <BotaoLink href="/">Ver a carteira</BotaoLink>
-      </div>
+      </Acoes>
     </Secao>
   );
 }
@@ -487,21 +482,34 @@ function Assistente({ situacao }: { situacao: Situacao }) {
           </div>
         ) : null}
         <Tela imp={imp} acao={acao} enviar={enviar} ocupado={ocupado} />
-        <div className="passos-rodape">
-          <span className="grupo">
-            {etapa > 0 ? (
-              <Botao variante="contorno" onClick={() => setEtapa(etapa - 1)}>
-                Voltar
-              </Botao>
-            ) : null}
-            {imp ? (
-              <Confirmar titulo="Descartar esta importação?" descricao="O que foi lido e respondido nela é descartado, e você começa de novo." confirmar="Descartar importação" ocupado={ocupado} aoConfirmar={() => void acao(`/${imp.id}/descartar`).then((ok) => ok && setEtapa(0))}>
+        <Acoes
+          voltar={
+            etapa > 0 || imp ? (
+              <>
+                {etapa > 0 ? (
+                  <Botao variante="contorno" onClick={() => setEtapa(etapa - 1)}>
+                    Voltar
+                  </Botao>
+                ) : null}
+                {imp ? (
+                  <Confirmar titulo="Descartar esta importação?" descricao="O que foi lido e respondido nela é descartado, e você começa de novo." confirmar="Descartar importação" ocupado={ocupado} aoConfirmar={() => void acao(`/${imp.id}/descartar`).then((ok) => ok && setEtapa(0))}>
                 Descartar importação
               </Confirmar>
-            ) : null}
-          </span>
+                ) : null}
+              </>
+            ) : null
+          }
+        >
+          <BotaoLink href="/clientes" variante="contorno">
+            Sair e continuar depois
+          </BotaoLink>
           {proxima ? <Botao onClick={() => setEtapa(etapa + 1)}>Continuar para {proxima.nome}</Botao> : null}
-        </div>
+          {!proxima && imp && imp.pendencias.length === 0 ? (
+            <Botao disabled={ocupado} onClick={() => void acao(`/${imp.id}/adicionar`)}>
+              Adicionar à carteira
+            </Botao>
+          ) : null}
+        </Acoes>
     </div>
   );
 }
@@ -511,13 +519,7 @@ export function ImportarClientes() {
   return (
     <>
       <title>Adicionar clientes · Agentico</title>
-      <CabecalhoPagina titulo="Adicionar clientes" trilha={[{ rotulo: "Clientes", href: "/clientes" }, { rotulo: "Importar do Domínio" }]}>
-        <div>
-          <BotaoLink href="/clientes" variante="contorno">
-            Salvar e sair
-          </BotaoLink>
-        </div>
-      </CabecalhoPagina>
+      <CabecalhoPagina titulo="Adicionar clientes" trilha={[{ rotulo: "Clientes", href: "/clientes" }, { rotulo: "Importar do Domínio" }]} />
       {consulta.estado === "pronto" ? (
         <Assistente situacao={consulta.dados} />
       ) : (

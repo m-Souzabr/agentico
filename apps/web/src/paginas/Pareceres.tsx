@@ -1,3 +1,4 @@
+import { Tabela } from "@/components/Tabela";
 import { Botao } from "@/components/Botao";
 import { Abas } from "@/components/Abas";
 import { Link, useSearchParams } from "react-router";
@@ -10,38 +11,19 @@ import { useDados } from "@/lib/useDados";
 
 function TabelaDePareceres({ lista }: { lista: readonly ParecerResumo[] }) {
   return (
-    <div className="tabela-rolagem">
-      <table className="tabela">
-        <caption className="so-leitor">Pareceres aprovados, os que pedem revisão primeiro</caption>
-        <thead>
-          <tr>
-            <th scope="col">Parecer</th>
-            <th scope="col">Cliente</th>
-            <th scope="col">Competência</th>
-            <th scope="col">Situação</th>
-            <th scope="col">Validade</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lista.map((p) => {
-            const s = situacaoDoParecer(p);
-            return (
-              <tr key={p.id} className={p.estado === "revisar" ? "destaque-linha" : undefined}>
-                <th scope="row">
-                  <Link to={`/pareceres/${p.id}`}>{p.titulo}</Link>
-                </th>
-                <td>{p.cliente_nome}</td>
-                <td>{p.competencia ? nomeDoPeriodo(p.competencia) : "—"}</td>
-                <td>
-                  <Selo tom={s.tom}>{s.rotulo}</Selo>
-                </td>
-                <td>{p.validade ? dataPorExtenso(p.validade) : "Sem validade"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <Tabela
+      legenda="Pareceres aprovados, os que pedem revisão primeiro"
+      linhas={lista}
+      chave={(p) => p.id}
+      destaque={(p) => p.estado === "revisar"}
+      colunas={[
+        { cabecalho: "Parecer", celula: (p) => <Link to={`/pareceres/${p.id}`}>{p.titulo}</Link> },
+        { cabecalho: "Cliente", celula: (p) => p.cliente_nome },
+        { cabecalho: "Competência", celula: (p) => (p.competencia ? nomeDoPeriodo(p.competencia) : "—") },
+        { cabecalho: "Situação", celula: (p) => { const s = situacaoDoParecer(p); return <Selo tom={s.tom}>{s.rotulo}</Selo>; } },
+        { cabecalho: "Validade", valor: true, celula: (p) => (p.validade ? dataPorExtenso(p.validade) : "Sem validade") },
+      ]}
+    />
   );
 }
 

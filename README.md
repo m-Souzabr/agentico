@@ -26,7 +26,8 @@ interface: em produção quem atende é o Django.
 ### Base visual
 `apps/web` usa as cores do protótipo, com tema claro e escuro. O menu lateral é agrupado por tarefa (Acompanhar,
 Reunir dados, Analisar e entregar, Configurar) e no celular abre por um botão. Os componentes vêm do shadcn/ui
-(`src/components/ui`), e toda ação que apaga dados pede confirmação. Veja os componentes em `/design`.
+(`src/components/ui`), e toda ação que apaga dados pede confirmação.
+Botões de salvar e avançar vão sempre na barra `Acoes`: voltar à esquerda, ação principal por último à direita. Veja os componentes em `/design`.
 Cada página tem uma trilha (`Trilha`), as informações são separadas em abas (`Abas`, guardadas no endereço) e os
 fluxos em etapas usam o passo a passo (`Passos`).
 Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.

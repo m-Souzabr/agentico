@@ -1,8 +1,9 @@
+import { Acoes } from "@/components/Acoes";
 import { Abas } from "@/components/Abas";
 import { Passos } from "@/components/Passos";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { Botao } from "@/components/Botao";
+import { Botao, BotaoLink } from "@/components/Botao";
 import { Anotacoes, DeOndeVeio } from "@/components/Andamento";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
@@ -64,9 +65,11 @@ function Pergunta({ a, p, acao, ocupado }: { a: Andamento; p: PerguntaDoAndament
         ) : (
           <input id={id} name="resposta" type={p.formato === "mes" ? "month" : p.formato === "data" ? "date" : "text"} defaultValue={p.resposta ?? ""} maxLength={300} required />
         )}
-        <Botao type="submit" disabled={ocupado}>
-          Salvar resposta
-        </Botao>
+        <Acoes>
+          <Botao type="submit" disabled={ocupado}>
+            Salvar resposta
+          </Botao>
+        </Acoes>
       </form>
     </li>
   );
@@ -112,10 +115,12 @@ function EtapaItem({ a, e, acao, ocupado }: { a: Andamento; e: EtapaDoAndamento;
         </p>
       ) : null}
       {podeExecutar(a, e) ? (
-        <Botao variante="contorno" disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/etapas/${e.numero}/executar`)}>
-          {rotuloDoBotaoExecutar(e)}
-          <span className="so-leitor"> etapa {e.numero}</span>
-        </Botao>
+        <Acoes>
+          <Botao disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/etapas/${e.numero}/executar`)}>
+            {rotuloDoBotaoExecutar(e)}
+            <span className="so-leitor"> etapa {e.numero}</span>
+          </Botao>
+        </Acoes>
       ) : null}
       {podeConcluir(a, e) ? (
         <form
@@ -130,9 +135,11 @@ function EtapaItem({ a, e, acao, ocupado }: { a: Andamento; e: EtapaDoAndamento;
             Nota da conferência (opcional)
             <input value={nota} onChange={(ev) => setNota(ev.target.value)} maxLength={2000} />
           </label>
-          <Botao type="submit" disabled={ocupado}>
-            Marcar como conferida
-          </Botao>
+          <Acoes>
+            <Botao type="submit" disabled={ocupado}>
+              Marcar como conferida
+            </Botao>
+          </Acoes>
         </form>
       ) : null}
     </li>
@@ -169,18 +176,18 @@ function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: bo
         <p className="nota">Tudo conferido. Nada é exportado ou enviado antes da aprovação.</p>
       )}
       {a.pode_aprovar ? (
-        <div className="grupo">
+        <Acoes>
           <Botao disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/aprovar`)}>
             Aprovar
           </Botao>
-        </div>
+        </Acoes>
       ) : !aprovado ? (
-        <div className="grupo">
+        <Acoes>
+          {bloqueio.length === 0 ? <span className="nota">Só o contador responsável aprova.</span> : null}
           <Botao disabled aria-describedby={bloqueio.length > 0 ? ajuda : undefined}>
             Aprovar
           </Botao>
-          {bloqueio.length === 0 ? <span className="nota">Só o contador responsável aprova.</span> : null}
-        </div>
+        </Acoes>
       ) : null}
       {!aprovado && a.situacao === "aguardando_aprovacao" ? (
         <form
@@ -288,10 +295,10 @@ function Tela({ a, recarregar }: { a: Andamento; recarregar: () => void }) {
                     <EtapaItem key={etapa.numero} a={a} e={etapa} acao={executar} ocupado={ocupado} />
                   </ol>
                   {etapa.aprovacao ? <Aprovacao a={a} acao={executar} ocupado={ocupado} /> : null}
-                  <div className="passos-rodape">
-                    {passo > 0 ? <Botao variante="contorno" onClick={() => setPasso(passo - 1)}>Voltar</Botao> : <span />}
+                  <Acoes voltar={passo > 0 ? <Botao variante="contorno" onClick={() => setPasso(passo - 1)}>Voltar</Botao> : null}>
+                    <BotaoLink href="/workflows" variante="contorno">Sair e continuar depois</BotaoLink>
                     {passo < a.etapas.length - 1 ? <Botao variante={etapa.estado === "concluida" ? "principal" : "contorno"} onClick={() => setPasso(passo + 1)}>Próxima etapa</Botao> : null}
-                  </div>
+                  </Acoes>
                 </>
               ),
             },

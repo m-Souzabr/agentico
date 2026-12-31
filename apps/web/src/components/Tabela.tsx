@@ -10,7 +10,7 @@ const recursos = tableFeatures({});
 const classeDa = <T,>(c: Coluna<T> | undefined) => (c?.numerica ? "text-right whitespace-nowrap tabular-nums" : c?.valor ? "tabular-nums" : undefined);
 
 /** Tabela acessível: cabeçalhos de coluna, legenda e uma coluna de títulos de linha. */
-export function Tabela<T extends object>({ legenda, colunas, linhas, chave }: { legenda: string; colunas: readonly Coluna<T>[]; linhas: readonly T[]; chave: (l: T) => string }) {
+export function Tabela<T extends object>({ legenda, colunas, linhas, chave, destaque }: { destaque?: (l: T) => boolean; legenda: string; colunas: readonly Coluna<T>[]; linhas: readonly T[]; chave: (l: T) => string }) {
   const columns: ColumnDef<typeof recursos, T>[] = colunas.map((c) => ({ id: c.cabecalho, header: c.cabecalho, cell: ({ row }) => c.celula(row.original) }));
   const tabela = useTable({ features: recursos, columns, data: linhas as T[], getRowId: chave });
   const porId = new Map(colunas.map((c) => [c.cabecalho, c]));
@@ -30,7 +30,7 @@ export function Tabela<T extends object>({ legenda, colunas, linhas, chave }: { 
       </TableHeader>
       <TableBody>
         {tabela.getRowModel().rows.map((l) => (
-          <TableRow key={l.id}>
+          <TableRow key={l.id} className={destaque?.(l.original) ? "destaque-linha" : undefined}>
             {l.getAllCells().map((celula, i) =>
               i === 0 ? (
                 <TableHead key={celula.id} scope="row">

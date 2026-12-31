@@ -1,3 +1,4 @@
+import { Acoes } from "@/components/Acoes";
 import { Botao } from "@/components/Botao";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -84,14 +85,14 @@ export function Anotacoes({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocup
             Salvo
           </p>
         ) : null}
-        <div className="grupo">
+        <Acoes>
           <Botao variante="contorno" type="submit" disabled={ocupado}>
             Salvar
           </Botao>
           <Botao disabled={ocupado} onClick={() => void salvar(true)}>
             Salvar e sair
           </Botao>
-        </div>
+        </Acoes>
       </form>
     </Secao>
   );

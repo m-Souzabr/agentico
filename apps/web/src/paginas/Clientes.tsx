@@ -1,3 +1,4 @@
+import { Acoes } from "@/components/Acoes";
 import { Abas } from "@/components/Abas";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -83,9 +84,11 @@ function FormularioCliente() {
           {erro}
         </p>
       ) : null}
-      <Botao type="submit" disabled={enviando}>
-        {enviando ? "Salvando…" : "Cadastrar cliente"}
-      </Botao>
+      <Acoes>
+        <Botao type="submit" disabled={enviando}>
+          {enviando ? "Salvando…" : "Cadastrar cliente"}
+        </Botao>
+      </Acoes>
     </form>
   );
 }
