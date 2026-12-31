@@ -72,6 +72,17 @@ usada, e a falta de regra interrompe o cálculo. Regra revisada não muda: encer
 cria-se outra. Nenhuma alíquota ou data fica no código ou no prompt, e este repositório não traz
 valores fiscais: eles entram como dados, depois da conferência de Marcio.
 
+Para cadastrar várias de uma vez, use uma planilha CSV (separador `;`, vírgula no decimal, datas dia/mês/ano):
+
+```bash
+npm run regras -- caminho/regras.csv --email teste@agentico.local
+```
+
+As colunas são `tributo;chave;valor;unidade;vigencia_inicio;vigencia_fim;norma;descricao`. Todas entram sem revisão, e o
+contador responsável marca as conferidas em `/admin`. Repetir o comando não duplica nem altera o que já existe.
+Prazo, como a janela de opção do Simples, é uma regra de valor 1 e unidade `fator` cuja vigência é a própria janela:
+se há regra vigente no dia, a janela está aberta.
+
 ### Artefatos .md
 `banco.artefatos` guarda cada análise com cliente, competência, fontes, versão das regras usadas,
 aprovador e validade. Nasce como rascunho; só o contador responsável aprova; depois de aprovado não muda
