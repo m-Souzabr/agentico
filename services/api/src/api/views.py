@@ -3,7 +3,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from datetime import date
+from datetime import UTC, date
 from typing import Any
 from uuid import UUID
 
@@ -22,6 +22,7 @@ from banco.documentos import (
 from banco.normas import buscar as buscar_normas
 from banco.normas import listar_normas
 from banco.notas import listar_notas
+from banco.noticias import estado_da_leitura, listar_noticias
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.middleware.csrf import get_token, rotate_token
@@ -36,11 +37,12 @@ from api.acesso import CHAVE_DO_TOKEN, conexao, usuario_da_sessao
 from api.configuracao import configuracao
 from api.dominio import RELATORIOS, receber, situacao
 from api.importacao import importar
+from api.noticias import atualizar_noticias
 from api.rest import Erro, exigir_csrf
 
 MAX_ARQUIVOS_IMPORTACAO = 200
 MAX_BYTES_IMPORTACAO = 300 * 1024 * 1024
-TIPOS_DE_DOCUMENTO = ("balancete", "xml", "sped", "razao", "plano", "outro")
+TIPOS_DE_DOCUMENTO = ("balancete", "pgdas", "xml", "sped", "razao", "plano", "outro")
 
 
 class Credenciais(serializers.Serializer[Any]):
@@ -86,6 +88,7 @@ def _cliente(c: Cliente) -> dict[str, Any]:
         "tem_balancete": c.tem_balancete,
         "tem_xml": c.tem_xml,
         "dados_faltando": c.dados_faltando,
+        "sem_estimativa": c.sem_estimativa,
         "proximo_passo": c.proximo_passo,
     }
 
@@ -409,6 +412,43 @@ def parecer_md(request: Request, parecer_id: UUID) -> HttpResponse:
     p = _parecer(request, parecer_id)
     texto = exportar_md(conexao(request._request), _eu(request), p.artefato)
     return _baixar(texto, "text/markdown; charset=utf-8", f"parecer-{p.artefato.id}.md")
+
+
+@api_view(["GET"])
+def noticias(request: Request) -> Response:
+    """Notícias da Receita guardadas aqui. A fonte é lida de tempos em tempos; se cair, a lista segue."""
+    con = conexao(request._request)
+    atualizar_noticias(con, configuracao().buscar_noticias)
+    lista = listar_noticias(con)
+    leitura = estado_da_leitura(con)
+    con.commit()
+    return Response(
+        {
+            "noticias": [
+                {
+                    "id": str(n.id),
+                    "titulo": n.titulo,
+                    "link": n.link,
+                    "resumo": n.resumo,
+                    "publicada_em": n.publicada_em.astimezone(UTC).isoformat(),
+                    "assunto": n.assunto,
+                    "fonte": n.fonte,
+                }
+                for n in lista
+            ],
+            "leitura": {
+                "ultima_leitura": leitura.ultima_leitura.astimezone(UTC).isoformat()
+                if leitura.ultima_leitura
+                else None,
+                "origem": leitura.origem,
+                "com_falha": leitura.falha is not None,
+            },
+            "licenca": {
+                "nome": "Creative Commons Atribuição-SemDerivações 3.0 (CC BY-ND 3.0)",
+                "url": "https://creativecommons.org/licenses/by-nd/3.0/deed.pt_BR",
+            },
+        }
+    )
 
 
 # Resposta aos poucos: o caminho que o chat (#30) vai usar

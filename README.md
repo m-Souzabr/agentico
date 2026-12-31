@@ -28,7 +28,6 @@ interface: em produção quem atende é o Django.
 Pareceres, Domínio) com a página atual marcada, componentes reutilizáveis (botões, filtros, tabela, barra de
 impacto, faixa de destaque) e os estados carregando, vazio e erro. Veja todos em `/design`.
 Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.
-Cada página ainda mostra o estado vazio até a sua tarefa chegar.
 
 ### Página Domínio
 `/dominio` recebe os relatórios que o contador salva no Domínio (balancete, razão e plano de contas, em Excel ou
@@ -37,6 +36,15 @@ e `api.dominio` confere empresa (CNPJ do cliente), período, débito igual a cr�
 passa em tudo entra na pasta do cliente, e os erros vêm explicados por linha. **O leiaute das colunas é suposto**
 (não havia relatório real do Domínio): ao chegar um arquivo real, ajuste os sinônimos em `leitores/dominio.py`.
 PDF ainda não é lido.
+
+### Página Notícias
+`/noticias` mostra as notícias da reforma da Receita Federal, a única fonte, como foram publicadas (a licença CC BY-ND 3.0
+não permite alterar o texto). `api.noticias` lê o RSS (que é RSS 1.0, apesar do cabeçalho) e, se ele falhar, a
+listagem da página; só lê a cada 30 minutos (5 minutos depois de uma falha), e só do `www.gov.br`. As notícias ficam no
+banco sem duplicar e sem mudar, então a página continua com o histórico se a fonte cair. Os filtros Prazos e Simples
+olham o título e o resumo.
+No macOS, o Python do python.org vem sem certificados: se a leitura falhar com `CERTIFICATE_VERIFY_FAILED`, rode o
+`Install Certificates.command` dele ou defina `SSL_CERT_FILE=/etc/ssl/cert.pem`.
 
 ## Banco de dados
 Os testes do banco criam um banco temporário e precisam de um PostgreSQL 17 acessível.
@@ -122,11 +130,21 @@ Arquivos vão para `AGENTICO_ARQUIVOS_DIR` (ou S3, com `AGENTICO_S3_BUCKET`).
 A página Pareceres lista os artefatos aprovados (os que pedem revisão primeiro), com busca, versão visual lida do próprio .md aprovado (sem recalcular nada) e download do arquivo.
 A Carteira ainda não mostra impacto em reais: isso depende do motor de cálculo e das regras conferidas pelo contador.
 
+Em Clientes, "Importar do Domínio" traz a relação de empresas, os balancetes e o extrato do PGDAS-D, confere e adiciona
+os clientes escolhidos. Detalhes em `docs/especificacoes/importar-do-dominio.md`.
+
 ### Leitores de arquivos fiscais
 `services/leitores` lê XML de NF-e/NFC-e (com CST, cClassTrib e NCM por item, e o grupo IBS/CBS da reforma) e a
 EFD ICMS/IPI (SPED), em lote ou ZIP, apontando arquivo inválido ou duplicado e conferindo os totais.
 A apuração assistida ainda não é lida, porque o leiaute oficial não está disponível. Detalhes e fontes em
 `docs/dados/leitura-xml-sped.md`.
+
+## Workflows
+
+A página **Workflows** (`/workflows`) começa e retoma os cinco workflows. Cada um tem quatro etapas, com
+aprovação do contador responsável no fim. A especificação está em
+`docs/especificacoes/workflows-e-aprovacao.md`. O conteúdo da etapa 2 de cada um entra pelas tarefas
+#35, #36, #56, #71 e #72, com `banco.workflows.registrar_etapa`.
 
 ## Conferências (rodam em cada pull request)
 ```bash

@@ -2,14 +2,19 @@ import { Link } from "react-router";
 import { BotaoLink } from "@/components/Botao";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina, Destaque, Secao } from "@/components/Pagina";
+import { Selo } from "@/components/Selo";
 import { Tabela } from "@/components/Tabela";
 import { nomeDoRegime, resumoDaCarteira, type Cliente } from "@/lib/clientes";
 import { useDados } from "@/lib/useDados";
+import type { Listagem } from "@/lib/workflows";
 
 export function Carteira() {
   const consulta = useDados<Cliente[]>("/clientes");
   const clientes = consulta.estado === "pronto" ? consulta.dados : [];
   const primeiro = clientes.find((c) => c.dados_faltando);
+  // Se a lista de workflows falhar, a Carteira segue sem esta seção: ela não depende dela.
+  const andamentos = useDados<Listagem>("/workflows");
+  const aguardando = andamentos.estado === "pronto" ? andamentos.dados.andamentos.filter((a) => a.situacao === "aguardando_aprovacao") : [];
   return (
     <>
       <title>Carteira · Agentico</title>
@@ -23,6 +28,17 @@ export function Carteira() {
         ) : null}
       </CabecalhoPagina>
       <div className="conteudo">
+        {aguardando.length > 0 ? (
+          <Secao titulo="Aguardando aprovação">
+            <ul className="lista-simples" aria-label="Workflows aguardando aprovação">
+              {aguardando.map((a) => (
+                <li key={a.id}>
+                  <Link to={`/workflows/${a.id}`}>{a.titulo}</Link> · {a.cliente_nome ?? "toda a carteira"}
+                </li>
+              ))}
+            </ul>
+          </Secao>
+        ) : null}
         {consulta.estado === "carregando" ? (
           <Carregando texto="Carregando a carteira" />
         ) : consulta.estado === "erro" ? (
@@ -30,6 +46,7 @@ export function Carteira() {
         ) : clientes.length === 0 ? (
           <Vazio titulo="Nenhum cliente na carteira ainda">
             <p className="nota">Cadastre os clientes para o app mostrar o que a reforma muda para cada um.</p>
+            <BotaoLink href="/clientes/importar">Importar do Domínio</BotaoLink>
             <BotaoLink href="/clientes" variante="contorno">Adicionar clientes</BotaoLink>
           </Vazio>
         ) : (
@@ -42,7 +59,7 @@ export function Carteira() {
               linhas={clientes}
               chave={(c) => c.id}
               colunas={[
-                { cabecalho: "Cliente", celula: (c) => <Link to={`/clientes/${c.id}`}>{c.nome}</Link> },
+                { cabecalho: "Cliente", celula: (c) => <><Link to={`/clientes/${c.id}`}>{c.nome}</Link> {c.sem_estimativa ? <Selo tom="antigo">Sem estimativa</Selo> : null}</> },
                 { cabecalho: "Regime", celula: (c) => nomeDoRegime(c.regime) },
                 { cabecalho: "Próximo passo", celula: (c) => c.proximo_passo },
               ]}

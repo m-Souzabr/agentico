@@ -8,6 +8,7 @@ export type Cliente = {
   tem_balancete: boolean;
   tem_xml: boolean;
   dados_faltando: boolean;
+  sem_estimativa: boolean;
   proximo_passo: string;
 };
 
@@ -39,10 +40,16 @@ export function nomeDoPeriodo(iso: string): string {
   return `${MESES[mes - 1]} de ${ano}`;
 }
 
-export const TIPOS: Record<string, string> = { balancete: "Balancete", xml: "XML das notas", sped: "SPED", razao: "Razão", outro: "Outro" };
+export const TIPOS: Record<string, string> = { balancete: "Balancete", pgdas: "Extrato do PGDAS-D", xml: "XML das notas", sped: "SPED", razao: "Razão", plano: "Plano de contas", outro: "Outro" };
 
 export function tamanhoLegivel(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 }
+
+export type GrupoDeDocumentos = { competencia: string; documentos: { id: string; nome: string; tipo: string; tamanho_bytes: number }[] };
+
+export const LIMITE_ENVIO = 25 * 1024 * 1024;
+export const LIMITE_IMPORTACAO = 100 * 1024 * 1024;
+export const MAX_ARQUIVOS_IMPORTACAO = 200;

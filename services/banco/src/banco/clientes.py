@@ -33,6 +33,11 @@ class Cliente:
         return not (self.tem_balancete and self.tem_xml)
 
     @property
+    def sem_estimativa(self) -> bool:
+        """Sem balancete não há receita, compras e folha para estimar o impacto."""
+        return not self.tem_balancete
+
+    @property
     def proximo_passo(self) -> str:
         if not self.tem_balancete:
             return "Enviar o balancete"
@@ -47,7 +52,7 @@ _SELECT = (
     " (SELECT max(d.competencia) FROM documento d WHERE d.cliente_id = c.id),"
     " EXISTS (SELECT 1 FROM documento d WHERE d.cliente_id = c.id AND d.tipo = 'balancete'),"
     " EXISTS (SELECT 1 FROM documento d WHERE d.cliente_id = c.id AND d.tipo = 'xml')"
-    " FROM cliente c"
+    " FROM cliente c WHERE c.arquivado_em IS NULL"
 )
 
 
@@ -73,11 +78,18 @@ def criar_cliente(
         raise ClienteInvalido(str(erro)) from erro
     try:
         with abrir_sessao(conexao, usuario.escritorio_id):
+            # Quem saiu da carteira volta com a mesma pasta: o documento original é preservado.
             linha = conexao.execute(
-                "INSERT INTO cliente (escritorio_id, nome, cnpj, regime)"
-                " VALUES (%s, %s, %s, %s) RETURNING id",
-                (usuario.escritorio_id, nome, normalizado, regime),
+                "UPDATE cliente SET nome = %s, regime = coalesce(%s, regime), arquivado_em = NULL"
+                " WHERE cnpj = %s AND arquivado_em IS NOT NULL RETURNING id",
+                (nome, regime, normalizado),
             ).fetchone()
+            if linha is None:
+                linha = conexao.execute(
+                    "INSERT INTO cliente (escritorio_id, nome, cnpj, regime)"
+                    " VALUES (%s, %s, %s, %s) RETURNING id",
+                    (usuario.escritorio_id, nome, normalizado, regime),
+                ).fetchone()
     except psycopg.errors.UniqueViolation as erro:
         raise ClienteInvalido("Já existe um cliente com este CNPJ") from erro
     assert linha is not None
@@ -93,7 +105,7 @@ def listar_clientes(
         if termo:
             escapado = termo.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             linhas = conexao.execute(
-                _SELECT + " WHERE c.nome ILIKE %s OR c.cnpj ILIKE %s ORDER BY lower(c.nome)",
+                _SELECT + " AND (c.nome ILIKE %s OR c.cnpj ILIKE %s) ORDER BY lower(c.nome)",
                 (f"%{escapado}%", f"%{cnpj_mod.normalizar(escapado)}%"),
             ).fetchall()
         else:
@@ -105,5 +117,5 @@ def obter_cliente(
     conexao: psycopg.Connection, usuario: Usuario, cliente_id: UUID
 ) -> Cliente | None:
     with abrir_sessao(conexao, usuario.escritorio_id, cliente_id):
-        linha = conexao.execute(_SELECT + " WHERE c.id = %s", (cliente_id,)).fetchone()
+        linha = conexao.execute(_SELECT + " AND c.id = %s", (cliente_id,)).fetchone()
     return Cliente(*linha) if linha else None
