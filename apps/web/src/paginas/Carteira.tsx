@@ -99,7 +99,7 @@ export function Carteira() {
               conteudo:
                 aguardando.length > 0 ? (
                   <Secao titulo="Aguardando aprovação">
-                    <ul className="lista-simples" aria-label="Workflows aguardando aprovação">
+                    <ul className="linhas" aria-label="Workflows aguardando aprovação">
                       {aguardando.map((a) => (
                         <li key={a.id}>
                           <Link to={`/workflows/${a.id}`}>{a.titulo}</Link> · {a.cliente_nome ?? "toda a carteira"}

@@ -1,3 +1,4 @@
+import { Botao } from "@/components/Botao";
 import { Abas } from "@/components/Abas";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
@@ -63,10 +64,10 @@ function Comecar({ w, clientes }: { w: WorkflowDoCatalogo; clientes: readonly Cl
             {erro}
           </p>
         ) : null}
-        <button type="submit" className="botao botao-principal" disabled={enviando || (w.por_cliente && clientes.length === 0)}>
+        <Botao type="submit" disabled={enviando || (w.por_cliente && clientes.length === 0)}>
           {enviando ? "Abrindo…" : "Começar"}
           <span className="so-leitor"> {w.titulo}</span>
-        </button>
+        </Botao>
       </form>
     </li>
   );

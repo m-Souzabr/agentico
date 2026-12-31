@@ -1,3 +1,4 @@
+import { Botao } from "@/components/Botao";
 import { Abas } from "@/components/Abas";
 import { Link, useSearchParams } from "react-router";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
@@ -65,9 +66,9 @@ export function Pareceres() {
             <span className="so-leitor">Buscar parecer por cliente ou assunto</span>
             <input name="busca" type="search" defaultValue={busca} placeholder="Buscar por cliente ou assunto" />
           </label>
-          <button type="submit" className="botao botao-contorno">
+          <Botao variante="contorno" type="submit">
             Buscar
-          </button>
+          </Botao>
         </form>
         {consulta.estado === "carregando" ? (
           <Carregando texto="Carregando os pareceres" />

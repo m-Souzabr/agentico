@@ -1,3 +1,4 @@
+import { BotaoLink } from "@/components/Botao";
 import { Abas } from "@/components/Abas";
 import { useState, type ChangeEvent } from "react";
 import { Link } from "react-router";
@@ -147,7 +148,7 @@ export function Dominio() {
         ) : !cliente ? (
           <Vazio titulo="Cadastre um cliente para importar os relatórios">
             <p className="nota">Cada relatório do Domínio é guardado na pasta de um cliente.</p>
-            <Link to="/clientes" className="botao botao-contorno">Ir para Clientes</Link>
+            <BotaoLink href="/clientes" variante="contorno">Ir para Clientes</BotaoLink>
           </Vazio>
         ) : (
           <Abas

@@ -105,7 +105,7 @@ function PerguntaDaCarteira({ a, p, acao, ocupado }: { a: Andamento; p: Pergunta
       >
         <label htmlFor={id}>{p.rotulo}</label>
         <input id={id} name="resposta" type="month" placeholder="AAAA-MM" defaultValue={p.resposta ?? ""} required />
-        <button type="submit" className="botao botao-contorno" disabled={ocupado}>Salvar período</button>
+        <Botao variante="contorno" type="submit" disabled={ocupado}>Salvar período</Botao>
       </form>
     </li>
   );
@@ -217,8 +217,8 @@ function EtapaPrioridades({ a, acao, ocupado }: Props) {
             <span className="prioridade-nome"><strong>{c.nome}</strong> <span className="dica">{SITUACOES_DO_CLIENTE[c.situacao].rotulo} · {prazoPorExtenso(c)}</span></span>
             {aprovado ? null : (
               <span className="grupo">
-                <button type="button" className="botao botao-contorno" aria-disabled={i === 0} onClick={() => (i > 0 ? void trocar(i, -1) : undefined)}>Subir<span className="so-leitor"> {c.nome}</span></button>
-                <button type="button" className="botao botao-contorno" aria-disabled={i === ordem.length - 1} onClick={() => (i < ordem.length - 1 ? void trocar(i, 1) : undefined)}>Descer<span className="so-leitor"> {c.nome}</span></button>
+                <Botao variante="contorno" aria-disabled={i === 0} onClick={() => (i > 0 ? void trocar(i, -1) : undefined)}>Subir<span className="so-leitor"> {c.nome}</span></Botao>
+                <Botao variante="contorno" aria-disabled={i === ordem.length - 1} onClick={() => (i < ordem.length - 1 ? void trocar(i, 1) : undefined)}>Descer<span className="so-leitor"> {c.nome}</span></Botao>
               </span>
             )}
           </li>
@@ -248,14 +248,14 @@ function EtapaPrioridades({ a, acao, ocupado }: Props) {
               Motivo para desfazer a aprovação
               <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={2000} required />
             </label>
-            <button type="submit" className="botao botao-contorno" disabled={ocupado || !motivo.trim()}>Desfazer</button>
+            <Botao variante="contorno" type="submit" disabled={ocupado || !motivo.trim()}>Desfazer</Botao>
           </form>
         </>
       ) : (
         <div className="destaque">
           <span className="destaque-texto">Ao aprovar, a Carteira passa a seguir esta ordem.</span>
           {a.pode_aprovar ? (
-            <button type="button" className="botao botao-escuro" disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/aprovar`)}>Aprovar prioridades</button>
+            <Botao variante="escuro" disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/aprovar`)}>Aprovar prioridades</Botao>
           ) : (
             <span>{a.motivos_bloqueio.length > 0 ? a.motivos_bloqueio.join("; ") : "Só o contador responsável aprova."}</span>
           )}

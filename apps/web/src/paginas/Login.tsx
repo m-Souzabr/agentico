@@ -1,3 +1,4 @@
+import { Botao } from "@/components/Botao";
 import { useActionState } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router";
 import { ErroDaApi } from "@/lib/api";
@@ -31,6 +32,7 @@ export function Login() {
   return (
     <main className="login">
       <title>Entrar · Agentico</title>
+      <p className="login-frase">O que a reforma tributária muda para cada cliente do escritório, e o que fazer a respeito.</p>
       <form action={acao} className="login-cartao">
         <h1>Entrar no Agentico</h1>
         {expirou && !erro ? <p role="status">Sua sessão expirou. Entre de novo.</p> : null}
@@ -47,9 +49,9 @@ export function Login() {
             {erro}
           </p>
         ) : null}
-        <button type="submit" className="botao botao-principal" disabled={pendente || estado === "carregando"}>
+        <Botao type="submit" disabled={pendente || estado === "carregando"}>
           {pendente ? "Entrando…" : "Entrar"}
-        </button>
+        </Botao>
       </form>
     </main>
   );

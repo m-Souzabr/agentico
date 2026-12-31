@@ -28,9 +28,9 @@ describe("contraste", () => {
 });
 
 describe("menu", () => {
-  it("tem as seis páginas do protótipo, na ordem", () => {
-    expect(itensMenu.map((i) => i.rotulo)).toEqual(["Carteira", "Notícias", "Workflows", "Clientes", "Pareceres", "Domínio"]);
-    expect(new Set(itensMenu.map((i) => i.href)).size).toBe(6);
+  it("agrupa as páginas por tarefa, sem endereço repetido", () => {
+    expect(itensMenu.map((i) => i.rotulo)).toEqual(["Carteira", "Notícias", "Clientes", "Importar do Domínio", "Relatórios mensais", "Workflows", "Pareceres"]);
+    expect(new Set(itensMenu.map((i) => i.href)).size).toBe(7);
   });
 
   it("destaca a página atual, inclusive em subpáginas", () => {
@@ -38,6 +38,7 @@ describe("menu", () => {
     expect(itemAtual("/clientes")?.rotulo).toBe("Clientes");
     expect(itemAtual("/clientes/abc-123")?.rotulo).toBe("Clientes");
     expect(itemAtual("/pareceres")?.rotulo).toBe("Pareceres");
+    expect(itemAtual("/clientes/importar")?.rotulo).toBe("Importar do Domínio");
   });
 
   it("não confunde a Carteira com as outras nem marca endereço desconhecido", () => {

@@ -1,3 +1,4 @@
+import { Confirmar } from "@/components/Confirmar";
 import { Passos } from "@/components/Passos";
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -214,9 +215,9 @@ function EtapaBalancetes({ imp, acao, enviar, ocupado }: PropsDaEtapa) {
                 </span>
               </span>
               {a.empresa_id ? <strong>{imp.empresas.find((e) => e.id === a.empresa_id)?.nome}</strong> : <LigarArquivo a={a} imp={imp} acao={acao} ocupado={ocupado} />}
-              <Botao variante="contorno" disabled={ocupado} onClick={() => void acao(`/${imp.id}/arquivos/${a.id}/remover`)}>
+              <Confirmar titulo={`Remover ${a.nome}?`} descricao="O arquivo sai desta importação. Para usá-lo de novo, envie outra vez." confirmar="Remover arquivo" ocupado={ocupado} aoConfirmar={() => void acao(`/${imp.id}/arquivos/${a.id}/remover`)}>
                 Remover<span className="so-leitor"> {a.nome}</span>
-              </Botao>
+              </Confirmar>
             </li>
           ))}
         </ul>
@@ -377,9 +378,9 @@ function Adicionada({ imp, acao, ocupado, aoRecomecar }: { imp: Importacao; acao
       </ul>
       <p className="nota">Desfazer tira da carteira quem entrou agora. Os arquivos originais continuam guardados.</p>
       <div className="grupo">
-        <Botao variante="contorno" disabled={ocupado} onClick={() => void acao(`/${imp.id}/desfazer`)}>
+        <Confirmar titulo="Desfazer a importação?" descricao="Quem entrou agora sai da carteira. Os arquivos originais continuam guardados." confirmar="Desfazer importação" ocupado={ocupado} aoConfirmar={() => void acao(`/${imp.id}/desfazer`)}>
           Desfazer
-        </Botao>
+        </Confirmar>
         <Botao variante="contorno" disabled={ocupado} onClick={aoRecomecar}>
           Importar mais
         </Botao>
@@ -480,9 +481,9 @@ function Assistente({ situacao }: { situacao: Situacao }) {
               Última importação: {contar(escolhidas(ultima).length, "empresa", "empresas")}
               {ultima.adicionada_em ? ` em ${new Date(ultima.adicionada_em).toLocaleDateString("pt-BR")}` : ""}.
             </p>
-            <Botao variante="contorno" disabled={ocupado} onClick={() => void acao(`/${ultima.id}/desfazer`)}>
+            <Confirmar titulo="Desfazer a última importação?" descricao="Quem entrou nela sai da carteira. Os arquivos originais continuam guardados." confirmar="Desfazer importação" ocupado={ocupado} aoConfirmar={() => void acao(`/${ultima.id}/desfazer`)}>
               Desfazer a última importação
-            </Botao>
+            </Confirmar>
           </div>
         ) : null}
         <Tela imp={imp} acao={acao} enviar={enviar} ocupado={ocupado} />
@@ -494,9 +495,9 @@ function Assistente({ situacao }: { situacao: Situacao }) {
               </Botao>
             ) : null}
             {imp ? (
-              <Botao variante="contorno" disabled={ocupado} onClick={() => void acao(`/${imp.id}/descartar`).then((ok) => ok && setEtapa(0))}>
+              <Confirmar titulo="Descartar esta importação?" descricao="O que foi lido e respondido nela é descartado, e você começa de novo." confirmar="Descartar importação" ocupado={ocupado} aoConfirmar={() => void acao(`/${imp.id}/descartar`).then((ok) => ok && setEtapa(0))}>
                 Descartar importação
-              </Botao>
+              </Confirmar>
             ) : null}
           </span>
           {proxima ? <Botao onClick={() => setEtapa(etapa + 1)}>Continuar para {proxima.nome}</Botao> : null}

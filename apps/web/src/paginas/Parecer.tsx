@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Secao } from "@/components/Pagina";
 import { Abas } from "@/components/Abas";
 import { Trilha } from "@/components/Trilha";
@@ -145,15 +146,9 @@ function ParecerAberto({ p }: { p: ParecerCompleto }) {
             </div>
           ) : null}
           <div className="grupo" style={{ flexDirection: "column", marginTop: 6 }}>
-            <a className="botao botao-principal" href={`/api/pareceres/${id}/arquivo`}>
-              Baixar .md
-            </a>
-            <span className="botao botao-contorno" role="link" aria-disabled="true" aria-describedby="ainda-nao">
-              Usar em uma conversa
-            </span>
-            <span className="botao botao-contorno" role="link" aria-disabled="true" aria-describedby="ainda-nao">
-              Refazer simulação
-            </span>
+            <Button asChild><a href={`/api/pareceres/${id}/arquivo`}>Baixar .md</a></Button>
+            <Button asChild variant="outline"><span role="link" aria-disabled="true" aria-describedby="ainda-nao">Usar em uma conversa</span></Button>
+            <Button asChild variant="outline"><span role="link" aria-disabled="true" aria-describedby="ainda-nao">Refazer simulação</span></Button>
             <p id="ainda-nao" className="nota">
               Esses dois botões ficam ativos quando a conversa e o motor de cálculo entrarem.
             </p>

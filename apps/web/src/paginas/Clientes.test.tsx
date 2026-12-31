@@ -123,7 +123,7 @@ describe("página do cliente", () => {
     await irParaAba("Arquivos");
     const baixar = await screen.findByRole("link", { name: "balancete.xlsx" });
     expect(baixar.getAttribute("href")).toBe(`/api/clientes/${ID}/documentos/d1/arquivo`);
-    expect(screen.getByText("Próximo passo: Enviar os XML das notas")).toBeTruthy();
+    expect(screen.getByText("Próximo passo").nextElementSibling?.textContent).toBe("Enviar os XML das notas");
     expect(await screen.findByText(/Nenhuma nota importada/)).toBeTruthy();
   });
 

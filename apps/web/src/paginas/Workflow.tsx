@@ -40,9 +40,9 @@ function Pergunta({ a, p, acao, ocupado }: { a: Andamento; p: PerguntaDoAndament
         <span>
           {p.rotulo}: <strong>{p.formato === "regime" ? (REGIMES[p.resposta] ?? p.resposta) : p.resposta}</strong>
         </span>
-        <button type="button" className="botao botao-contorno" onClick={() => setEditando(true)}>
+        <Botao variante="contorno" onClick={() => setEditando(true)}>
           Alterar<span className="so-leitor"> {p.rotulo}</span>
-        </button>
+        </Botao>
       </li>
     );
   }
@@ -64,9 +64,9 @@ function Pergunta({ a, p, acao, ocupado }: { a: Andamento; p: PerguntaDoAndament
         ) : (
           <input id={id} name="resposta" type={p.formato === "mes" ? "month" : p.formato === "data" ? "date" : "text"} defaultValue={p.resposta ?? ""} maxLength={300} required />
         )}
-        <button type="submit" className="botao botao-principal" disabled={ocupado}>
+        <Botao type="submit" disabled={ocupado}>
           Salvar resposta
-        </button>
+        </Botao>
       </form>
     </li>
   );
@@ -112,10 +112,10 @@ function EtapaItem({ a, e, acao, ocupado }: { a: Andamento; e: EtapaDoAndamento;
         </p>
       ) : null}
       {podeExecutar(a, e) ? (
-        <button type="button" className="botao botao-contorno" disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/etapas/${e.numero}/executar`)}>
+        <Botao variante="contorno" disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/etapas/${e.numero}/executar`)}>
           {rotuloDoBotaoExecutar(e)}
           <span className="so-leitor"> etapa {e.numero}</span>
-        </button>
+        </Botao>
       ) : null}
       {podeConcluir(a, e) ? (
         <form
@@ -130,9 +130,9 @@ function EtapaItem({ a, e, acao, ocupado }: { a: Andamento; e: EtapaDoAndamento;
             Nota da conferência (opcional)
             <input value={nota} onChange={(ev) => setNota(ev.target.value)} maxLength={2000} />
           </label>
-          <button type="submit" className="botao botao-principal" disabled={ocupado}>
+          <Botao type="submit" disabled={ocupado}>
             Marcar como conferida
-          </button>
+          </Botao>
         </form>
       ) : null}
     </li>
@@ -170,15 +170,15 @@ function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: bo
       )}
       {a.pode_aprovar ? (
         <div className="grupo">
-          <button type="button" className="botao botao-principal" disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/aprovar`)}>
+          <Botao disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/aprovar`)}>
             Aprovar
-          </button>
+          </Botao>
         </div>
       ) : !aprovado ? (
         <div className="grupo">
-          <button type="button" className="botao botao-principal" disabled aria-describedby={bloqueio.length > 0 ? ajuda : undefined}>
+          <Botao disabled aria-describedby={bloqueio.length > 0 ? ajuda : undefined}>
             Aprovar
-          </button>
+          </Botao>
           {bloqueio.length === 0 ? <span className="nota">Só o contador responsável aprova.</span> : null}
         </div>
       ) : null}
@@ -195,9 +195,9 @@ function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: bo
             Comentário para devolver o trabalho
             <textarea value={texto} onChange={(ev) => setTexto(ev.target.value)} rows={3} maxLength={2000} required />
           </label>
-          <button type="submit" className="botao botao-contorno" disabled={ocupado || !texto.trim()}>
+          <Botao variante="contorno" type="submit" disabled={ocupado || !texto.trim()}>
             Devolver com comentário
-          </button>
+          </Botao>
         </form>
       ) : null}
       {aprovado ? (
@@ -213,9 +213,9 @@ function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: bo
             Motivo para desfazer a aprovação
             <textarea value={texto} onChange={(ev) => setTexto(ev.target.value)} rows={3} maxLength={2000} required />
           </label>
-          <button type="submit" className="botao botao-contorno" disabled={ocupado || !texto.trim()}>
+          <Botao variante="contorno" type="submit" disabled={ocupado || !texto.trim()}>
             Desfazer aprovação
-          </button>
+          </Botao>
         </form>
       ) : null}
       {a.decisoes.length > 0 ? (

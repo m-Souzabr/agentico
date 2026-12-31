@@ -1,5 +1,6 @@
 import { Abas } from "@/components/Abas";
-import { BotaoLink } from "@/components/Botao";
+import { Botao, BotaoLink } from "@/components/Botao";
+import { Selo } from "@/components/Selo";
 import { useState, type FormEvent } from "react";
 import { useParams } from "react-router";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
@@ -91,7 +92,7 @@ function FormularioEnvio({ clienteId, aoEnviar }: { clienteId: string; aoEnviar:
     });
   }
   return (
-    <form onSubmit={enviar} className="formulario" aria-label="Enviar arquivo" noValidate>
+    <form onSubmit={enviar} className="formulario painel" aria-label="Enviar arquivo" noValidate>
       <label>
         Arquivo
         <input name="arquivo" type="file" required />
@@ -123,9 +124,9 @@ function FormularioEnvio({ clienteId, aoEnviar }: { clienteId: string; aoEnviar:
           {ok}
         </p>
       ) : null}
-      <button type="submit" className="botao botao-principal" disabled={enviando}>
+      <Botao type="submit" disabled={enviando}>
         {enviando ? "Enviando…" : "Enviar arquivo"}
-      </button>
+      </Botao>
     </form>
   );
 }
@@ -213,7 +214,7 @@ function FormularioImportacao({ clienteId, aoImportar }: { clienteId: string; ao
     });
   }
   return (
-    <div className="formulario" style={{ maxWidth: 720 }}>
+    <div className="formulario painel" style={{ maxWidth: 720 }}>
       <form onSubmit={enviar} aria-label="Importar notas e SPED" className="formulario" noValidate>
         <label>
           Arquivos (XML das notas, SPED .txt ou ZIP)
@@ -225,9 +226,9 @@ function FormularioImportacao({ clienteId, aoImportar }: { clienteId: string; ao
             {erro}
           </p>
         ) : null}
-        <button type="submit" className="botao botao-principal" disabled={enviando}>
+        <Botao type="submit" disabled={enviando}>
           {enviando ? "Importando…" : "Importar arquivos"}
-        </button>
+        </Botao>
       </form>
       {relatorio ? <ResultadoDaImportacao r={relatorio} /> : null}
     </div>
@@ -294,11 +295,11 @@ export function Cliente() {
               conteudo: (
                 <>
         <Secao titulo="Situação dos dados">
-          <ul className="lista-simples">
-            <li>Balancete: {situacao(c.tem_balancete)}</li>
-            <li>XML das notas: {situacao(c.tem_xml)}</li>
-            <li>Próximo passo: {c.proximo_passo}</li>
-          </ul>
+          <dl className="linhas">
+            <div><dt>Balancete</dt><dd><Selo tom={c.tem_balancete ? "ok" : "revisar"}>{situacao(c.tem_balancete)}</Selo></dd></div>
+            <div><dt>XML das notas</dt><dd><Selo tom={c.tem_xml ? "ok" : "revisar"}>{situacao(c.tem_xml)}</Selo></dd></div>
+            <div><dt>Próximo passo</dt><dd>{c.proximo_passo}</dd></div>
+          </dl>
           <div className="grupo">
             <BotaoLink href={`/clientes/${id}?aba=enviar`}>Enviar arquivos</BotaoLink>
           </div>
@@ -324,7 +325,7 @@ export function Cliente() {
             arquivos.dados.map((g) => (
               <div key={g.competencia} className="periodo">
                 <h3>{nomeDoPeriodo(g.competencia)}</h3>
-                <ul className="lista-simples">
+                <ul className="linhas">
                   {g.documentos.map((d) => (
                     <li key={d.id}>
                       <a href={`/api/clientes/${id}/documentos/${d.id}/arquivo`}>{d.nome}</a> · {TIPOS[d.tipo] ?? d.tipo} · {tamanhoLegivel(d.tamanho_bytes)}
@@ -354,7 +355,7 @@ export function Cliente() {
                 {lista.length} {lista.length === 1 ? "nota" : "notas"}, {lista.reduce((n, x) => n + x.itens, 0)} itens
                 {lista.some((n) => n.divergencias > 0) ? `, ${lista.filter((n) => n.divergencias > 0).length} com totais que não conferem` : ""}.
               </p>
-              <ul className="lista-simples">
+              <ul className="linhas">
                 {lista.slice(0, 20).map((n) => (
                   <li key={n.id}>
                     Nota {n.numero} · {dataPorExtenso(n.emissao)} · {n.itens} {n.itens === 1 ? "item" : "itens"}

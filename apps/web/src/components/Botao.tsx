@@ -1,12 +1,12 @@
 import { Link } from "react-router";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 type Variante = "principal" | "contorno" | "escuro";
 
 const VARIANTES = { principal: "default", contorno: "outline", escuro: "escuro" } as const;
 
-export function Botao({ variante = "principal", ...props }: { variante?: Variante } & ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Botao({ variante = "principal", ...props }: { variante?: Variante } & ComponentProps<"button">) {
   return <Button type="button" variant={VARIANTES[variante]} {...props} />;
 }
 

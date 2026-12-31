@@ -1,7 +1,7 @@
 import { Abas } from "@/components/Abas";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { BotaoLink } from "@/components/Botao";
+import { Botao, BotaoLink } from "@/components/Botao";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
 import { Selo } from "@/components/Selo";
@@ -55,7 +55,7 @@ function FormularioCliente() {
     }
   }
   return (
-    <form onSubmit={enviar} className="formulario" aria-label="Cadastrar cliente" noValidate>
+    <form onSubmit={enviar} className="formulario painel" aria-label="Cadastrar cliente" noValidate>
       <label>
         Nome do cliente
         <input name="nome" required maxLength={200} />
@@ -83,9 +83,9 @@ function FormularioCliente() {
           {erro}
         </p>
       ) : null}
-      <button type="submit" className="botao botao-principal" disabled={enviando}>
+      <Botao type="submit" disabled={enviando}>
         {enviando ? "Salvando…" : "Cadastrar cliente"}
-      </button>
+      </Botao>
     </form>
   );
 }
@@ -118,9 +118,9 @@ export function Clientes() {
             <span className="so-leitor">Buscar cliente por nome ou CNPJ</span>
             <input name="busca" type="search" defaultValue={busca} placeholder="Buscar por nome ou CNPJ" />
           </label>
-          <button type="submit" className="botao botao-contorno">
+          <Botao variante="contorno" type="submit">
             Buscar
-          </button>
+          </Botao>
         </form>
         {consulta.estado === "carregando" ? (
           <Carregando texto="Carregando os clientes" />

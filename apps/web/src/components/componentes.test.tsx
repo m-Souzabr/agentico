@@ -13,11 +13,11 @@ import { Tabela } from "./Tabela";
 const menu = (caminho: string) => renderToStaticMarkup(<MemoryRouter><MenuView caminho={caminho} /></MemoryRouter>);
 
 describe("Menu", () => {
-  it("é uma navegação rotulada, com links reais para as seis páginas", () => {
+  it("é uma navegação rotulada, com links reais para as páginas", () => {
     const html = menu("/");
     expect(html).toContain('<nav aria-label="Principal"');
     for (const item of itensMenu) expect(html).toContain(`href="${item.href}"`);
-    expect((html.match(/<a /g) ?? []).length).toBe(6);
+    expect((html.match(/<a /g) ?? []).length).toBe(itensMenu.length);
   });
 
   it("marca só a página atual com aria-current", () => {

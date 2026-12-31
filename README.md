@@ -24,9 +24,9 @@ Este comando instala o que faltar, cria o banco, aplica as migrações, cria um 
 interface: em produção quem atende é o Django.
 
 ### Base visual
-`apps/web` reproduz o protótipo: menu lateral de seis páginas (Carteira, Notícias, Workflows, Clientes,
-Pareceres, Domínio) com a página atual marcada, componentes reutilizáveis (botões, filtros, tabela, barra de
-impacto, faixa de destaque) e os estados carregando, vazio e erro. Veja todos em `/design`.
+`apps/web` usa as cores do protótipo, com tema claro e escuro. O menu lateral é agrupado por tarefa (Acompanhar,
+Reunir dados, Analisar e entregar, Configurar) e no celular abre por um botão. Os componentes vêm do shadcn/ui
+(`src/components/ui`), e toda ação que apaga dados pede confirmação. Veja os componentes em `/design`.
 Cada página tem uma trilha (`Trilha`), as informações são separadas em abas (`Abas`, guardadas no endereço) e os
 fluxos em etapas usam o passo a passo (`Passos`).
 Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.
