@@ -3,10 +3,10 @@ name = "leitores"
 version = "0.1.0"
 description = "Leitores próprios de arquivos fiscais estruturados: NF-e (XML) e EFD ICMS/IPI (SPED)"
 requires-python = ">=3.12"
-dependencies = ["defusedxml>=0.7"]
+dependencies = ["defusedxml>=0.7", "openpyxl>=3.1"]
 
 [project.optional-dependencies]
-dev = ["types-defusedxml", "pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+dev = ["types-defusedxml", "types-openpyxl", "pytest>=8", "ruff>=0.8", "mypy>=1.13"]
 
 [build-system]
 requires = ["setuptools>=68"]

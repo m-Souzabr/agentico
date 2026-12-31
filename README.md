@@ -30,6 +30,14 @@ impacto, faixa de destaque) e os estados carregando, vazio e erro. Veja todos em
 Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.
 Cada página ainda mostra o estado vazio até a sua tarefa chegar.
 
+### Página Domínio
+`/dominio` recebe os relatórios que o contador salva no Domínio (balancete, razão e plano de contas, em Excel ou
+texto). O app não entra no Domínio nem guarda a senha: a troca é por arquivo. `leitores.dominio` lê o arquivo,
+e `api.dominio` confere empresa (CNPJ do cliente), período, débito igual a crédito e cada linha; só o arquivo que
+passa em tudo entra na pasta do cliente, e os erros vêm explicados por linha. **O leiaute das colunas é suposto**
+(não havia relatório real do Domínio): ao chegar um arquivo real, ajuste os sinônimos em `leitores/dominio.py`.
+PDF ainda não é lido.
+
 ## Banco de dados
 Os testes do banco criam um banco temporário e precisam de um PostgreSQL 17 acessível.
 Por padrão usam `postgresql://localhost/postgres`; para outro servidor, defina

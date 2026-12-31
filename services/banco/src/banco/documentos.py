@@ -3,7 +3,7 @@
 import hashlib
 import hmac
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from pathlib import PurePosixPath, PureWindowsPath
 from uuid import UUID
 
@@ -136,3 +136,19 @@ def ler_documento(
     if not hmac.compare_digest(hashlib.sha256(conteudo).hexdigest(), documento.hash_sha256):
         raise ArquivoCorrompido(str(documento_id))
     return conteudo
+
+
+def envios_por_tipo(
+    conexao: psycopg.Connection,
+    usuario: Usuario,
+    cliente_id: UUID,
+    tipos: tuple[str, ...],
+) -> list[tuple[Documento, datetime]]:
+    """Documentos dos tipos pedidos, do mais recente ao mais antigo, com a data do envio."""
+    with abrir_sessao(conexao, usuario.escritorio_id, cliente_id):
+        linhas = conexao.execute(
+            f"SELECT {_COLUNAS}, criado_em FROM documento"  # noqa: S608
+            " WHERE tipo = ANY(%s) ORDER BY criado_em DESC, id",
+            (list(tipos),),
+        ).fetchall()
+    return [(Documento(*linha[:-1]), linha[-1]) for linha in linhas]
