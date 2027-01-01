@@ -167,6 +167,42 @@ def test_so_o_contador_revisa_e_a_regra_revisada_nao_muda(amb: Ambiente) -> None
         assert con.execute("SELECT count(*), max(valor) FROM regra").fetchone() == (1, Decimal(1))
 
 
+def test_botao_de_revisar_dentro_da_regra_grava_e_revisa(amb: Ambiente) -> None:
+    esc = amb.escritorio("A")
+    contador = _entrar(amb, esc, "c@x.com")
+    administrador = _entrar(amb, esc, "a@x.com", Papel.ADMINISTRADOR)
+    rid = _regra(amb, esc, "r1")
+    tela = f"/admin/painel/regra/{rid}/change/"
+    assert 'name="_revisar"' in amb.site.get(tela, headers=contador).text
+    do_administrador = amb.site.get(tela, headers=administrador).text
+    assert 'name="_revisar"' not in do_administrador and "contador responsável" in do_administrador
+
+    def estado() -> tuple[object, ...] | None:
+        with amb.banco() as con:
+            return con.execute(
+                "SELECT valor, revisado_por IS NOT NULL FROM regra WHERE id = %s", (rid,)
+            ).fetchone()
+
+    envio = {**FORM, "_revisar": "1"}
+    assert _enviar(amb, administrador, tela, envio).status_code == 403
+    assert estado() == (Decimal(1), False)  # a recusa também desfaz a alteração
+    assert _enviar(amb, contador, tela, envio).status_code == 302
+    assert estado() == (Decimal("1.5"), True)
+    assert 'name="_revisar"' not in amb.site.get(tela, headers=contador).text
+
+
+def test_botao_de_revisar_avisa_quando_as_datas_se_sobrepoem(amb: Ambiente) -> None:
+    esc = amb.escritorio("A")
+    h = _entrar(amb, esc, "c@x.com")
+    _regra(amb, esc, "teste.aliquota", revisada=True)
+    rid = _regra(amb, esc, "teste.aliquota")
+    r = _enviar(amb, h, f"/admin/painel/regra/{rid}/change/", {**FORM, "_revisar": "1"})
+    assert r.status_code == 302
+    with amb.banco() as con:
+        linha = con.execute("SELECT revisado_por FROM regra WHERE id = %s", (rid,)).fetchone()
+    assert linha == (None,)
+
+
 def test_revisar_regra_que_se_sobrepoe_avisa_e_nao_derruba_as_outras(amb: Ambiente) -> None:
     esc = amb.escritorio("A")
     h = _entrar(amb, esc, "c@x.com")

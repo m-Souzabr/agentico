@@ -1,0 +1,5 @@
+{% extends "admin/submit_line.html" %}
+{% block submit-row %}
+{% if pode_revisar %}<input type="submit" value="Salvar e marcar como revisada" class="default" name="_revisar">{% endif %}
+{{ block.super }}
+{% endblock %}
