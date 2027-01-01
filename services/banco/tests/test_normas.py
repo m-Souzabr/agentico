@@ -12,6 +12,7 @@ from banco.normas import (
     buscar,
     cadastrar_dispositivo,
     cadastrar_norma,
+    dispositivo_citado,
     listar_normas,
     normalizar_referencia,
     separar_citacao,
@@ -130,3 +131,18 @@ def test_fonte_precisa_ser_https_e_norma_nao_repete(conexao: psycopg.Connection)
     with pytest.raises(psycopg.errors.UniqueViolation), conexao.transaction():
         cadastrar_norma(conexao, tipo="TESTE", numero="10", ano=2025, ementa="e", fonte_url=URL,
                         vigencia_inicio=D)  # fmt: skip
+
+
+def test_pergunta_inteira_acha_pela_palavra_que_existe(conexao: psycopg.Connection) -> None:
+    _carga(conexao)
+    achados = buscar(conexao, "Minha cooperativa vai pagar mais imposto em 2027?", D)
+    assert [t.referencia for t in achados] == ["Art. 9º, § 1º"]
+
+
+def test_texto_do_dispositivo_citado(conexao: psycopg.Connection) -> None:
+    _carga(conexao)
+    texto, fonte = dispositivo_citado(conexao, "teste 10/2025, art 9, § 1º")
+    assert texto == "Cooperativas fictícias seguem regime próprio." and fonte == URL
+    assert dispositivo_citado(conexao, "TESTE 10/2025")[0] == "Norma fictícia"
+    with pytest.raises(NormaInvalida):
+        dispositivo_citado(conexao, "TESTE 99/2025")

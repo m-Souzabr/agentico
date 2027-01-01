@@ -10,6 +10,7 @@ from banco import cnpj as cnpj_mod
 from banco.autenticacao import Acao, Usuario, exigir
 from banco.sessao import abrir_sessao
 
+COMPRADORES = ("empresas", "meio_a_meio", "consumidores")
 REGIMES = ("simples", "presumido", "real")
 
 
@@ -27,6 +28,7 @@ class Cliente:
     ultima_competencia: date | None
     tem_balancete: bool
     tem_xml: bool
+    compradores: str | None
 
     @property
     def dados_faltando(self) -> bool:
@@ -51,7 +53,8 @@ _SELECT = (
     " (SELECT count(*) FROM documento d WHERE d.cliente_id = c.id),"
     " (SELECT max(d.competencia) FROM documento d WHERE d.cliente_id = c.id),"
     " EXISTS (SELECT 1 FROM documento d WHERE d.cliente_id = c.id AND d.tipo = 'balancete'),"
-    " EXISTS (SELECT 1 FROM documento d WHERE d.cliente_id = c.id AND d.tipo = 'xml')"
+    " EXISTS (SELECT 1 FROM documento d WHERE d.cliente_id = c.id AND d.tipo = 'xml'),"
+    " c.compradores"
     " FROM cliente c WHERE c.arquivado_em IS NULL"
 )
 
@@ -95,6 +98,30 @@ def criar_cliente(
     assert linha is not None
     resultado: UUID = linha[0]
     return resultado
+
+
+def mudar_perfil(
+    conexao: psycopg.Connection,
+    usuario: Usuario,
+    cliente_id: UUID,
+    *,
+    regime: str | None,
+    compradores: str | None,
+) -> None:
+    """Regime e quem compra: o que a análise precisa saber e os arquivos nem sempre dizem."""
+    exigir(usuario, Acao.USAR)
+    if regime is not None and regime not in REGIMES:
+        raise ClienteInvalido("Regime inválido")
+    if compradores is not None and compradores not in COMPRADORES:
+        raise ClienteInvalido("Escolha quem compra deste cliente")
+    with abrir_sessao(conexao, usuario.escritorio_id, cliente_id):
+        mudou = conexao.execute(
+            "UPDATE cliente SET regime = %s, compradores = %s"
+            " WHERE id = %s AND arquivado_em IS NULL",
+            (regime, compradores, cliente_id),
+        ).rowcount
+    if not mudou:
+        raise ClienteInvalido("Cliente não encontrado")
 
 
 def listar_clientes(

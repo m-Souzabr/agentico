@@ -257,3 +257,15 @@ def test_simples_so_ganha_ao_sair_se_vende_a_quem_usa_o_credito() -> None:
 def test_diagnostico_recusa_entrada_sem_sentido(entrada: dict[str, str], erro: str) -> None:
     with pytest.raises(EntradaInvalida, match=erro):
         _do_diagnostico(**entrada)
+
+
+def test_projecao_mostra_o_mes_o_ano_e_o_reajuste_que_anula_a_perda() -> None:
+    # Perde 120 no semestre com receita de 6000 e 15% de CBS e IBS.
+    p = _do_diagnostico(operacao="diagnostico.projecao", impacto="-120")
+    esperado = (Decimal(-20), Decimal(-240), Decimal("-0.02"))
+    assert (p["mensal"], p["anual"], p["sobre_receita"]) == esperado
+    # Conferência: o reajuste sobre a receita, menos os 15%, devolve os 120.
+    assert (6000 * p["reajuste"] * Decimal("0.85")).quantize(Decimal("0.01")) == 120
+    assert _do_diagnostico(operacao="diagnostico.projecao", impacto="50")["reajuste"] == 0
+    with pytest.raises(EntradaInvalida, match="receita_media"):
+        _do_diagnostico(operacao="diagnostico.projecao", impacto="-1", receita_media="0")

@@ -5,19 +5,6 @@ export type Relatorio = {
   sped: { arquivo: string; periodo: string; documentos: number; itens: number; divergencias: string[]; avisos: string[] }[];
 };
 
-export type NotaListada = {
-  id: string;
-  chave: string;
-  modelo: string;
-  numero: string;
-  emissao: string;
-  saida: boolean | null;
-  situacao: string;
-  itens: number;
-  total_nota: string | null;
-  divergencias: number;
-};
-
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 /** Frase do resultado do envio, sem esconder o que deu errado. */

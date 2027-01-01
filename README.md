@@ -1,5 +1,7 @@
 # Agentico
 
+Uma plataforma de inteligência tributária para escritórios contábeis, que utiliza IA para interpretar a Reforma Tributária, identificar impactos na carteira de clientes e transformar informações em ações práticas.
+
 App que responde: o que a reforma tributária muda para cada cliente do escritório e o que fazer a respeito. O plano completo está na issue #1.
 
 ## Estrutura
@@ -24,21 +26,53 @@ Este comando instala o que faltar, cria o banco, aplica as migrações, cria um 
 interface: em produção quem atende é o Django.
 
 ### Base visual
-`apps/web` reproduz o protótipo: menu lateral de seis páginas (Carteira, Notícias, Workflows, Clientes,
-Pareceres, Domínio) com a página atual marcada, componentes reutilizáveis (botões, filtros, tabela, barra de
-impacto, faixa de destaque) e os estados carregando, vazio e erro. Veja todos em `/design`.
+`apps/web` usa as cores do protótipo, com tema claro e escuro. O menu lateral é agrupado por tarefa (Acompanhar,
+Reunir dados, Analisar e entregar, Configurar) e no celular abre por um botão. Os componentes vêm do shadcn/ui
+(`src/components/ui`), e toda ação que apaga dados pede confirmação.
+Botões de salvar e avançar vão sempre na barra `Acoes`: voltar à esquerda, ação principal por último à direita. Veja os componentes em `/design`.
 Cada página tem uma trilha (`Trilha`), as informações são separadas em abas (`Abas`, guardadas no endereço) e os
 fluxos em etapas usam o passo a passo (`Passos`).
 Cores e pares de texto ficam em `src/design/tokens.ts`; um teste garante contraste mínimo de 4,5:1 em todos.
 
-### Página Domínio
-`/dominio` recebe os relatórios que o contador salva no Domínio (balancete, razão e plano de contas, em Excel ou
-texto). O app não entra no Domínio nem guarda a senha: a troca é por arquivo. `leitores.dominio` lê o arquivo,
-e `api.dominio` confere empresa (CNPJ do cliente), período, débito igual a crédito e cada linha; só o arquivo que
-passa em tudo entra na pasta do cliente, e os erros vêm explicados por linha. O balancete em Excel
-(.xls ou .xlsx) usa o leitor conferido com arquivos reais. **No razão e no plano de contas o leiaute é suposto**: ao
-chegar um arquivo real, ajuste os sinônimos em `leitores/dominio.py`.
-Em PDF, só o balancete é lido.
+### Do dado à entrega
+O app segue a ordem do trabalho do contador:
+1. **Diagnóstico**: a relação de empresas, balancetes, PGDAS-D, faturamento e notas entram por arquivo.
+2. **Análise**: a Carteira (`GET /api/carteira/analise`) estima o efeito da reforma no próximo semestre de cada cliente e
+   diz o que olhar: atenção agora, impacto alto, rever preço, rever regime, revisão tributária ou falta de dados.
+3. **Recomendações**: os workflows de simulação, revisão das notas e plano de ação propõem; o contador decide item a item.
+4. **Entrega**: a simulação aprovada vira o relatório do cliente em Pareceres, que imprime ou salva em PDF.
+5. **Acompanhamento**: a análise é refeita a cada consulta, e as Tarefas mostram o que falta, o que está inconsistente e o
+   que saiu na Receita Federal.
+
+`api.analise` liga o banco ao motor: usa a média dos últimos 12 meses, só regras revisadas, e diz a confiança e as
+suposições. Supõe crédito sobre todas as compras, nenhuma redução de alíquota, e deixa ICMS e ISS fora. Sem dado ou sem
+regra, o cliente fica "sem estimativa" com o motivo.
+
+### Tarefas e monitoramento
+`banco.tarefas` guarda pendências, checklist de adequação e orientações dadas ao cliente (que não mudam depois de
+registradas). Abrir a página Tarefas confere os documentos que faltam e as inconsistências. As notícias são ligadas a
+clientes por palavra e regime (`api.monitoramento`), sem IA, e cada uma vira no máximo uma tarefa por escritório.
+Para isso acontecer todo dia sem ninguém abrir o app, agende `python services/api/manage.py monitorar`.
+
+### Assistente
+`/assistente` responde perguntas com `services/agente`. O modelo consulta as normas carregadas, as regras fiscais
+revisadas e, se houver cliente, a análise pronta dele, sem nome nem CNPJ. Antes de mostrar, `agente.assistente` descarta
+citação que não existe na base e troca por `[valor não conferido]` todo valor em reais ou percentual que não veio de uma
+consulta. Fica desligado até as variáveis do `.env.example` serem preenchidas.
+
+A base de leis começa vazia. Quem administra o banco salva a página oficial da norma e roda:
+```bash
+python services/api/manage.py carregar_norma lei.htm --tipo LC --numero 214 --ano 2025 --ementa "..." \
+  --fonte-url https://... --vigencia-inicio AAAA-MM-DD    # confira o que leu e repita com --gravar
+```
+
+### Relatórios do Domínio
+Balancete, razão e plano de contas são enviados na página do cliente, seção "Arquivos", botão "Enviar arquivos". O app não entra no
+Domínio nem guarda a senha: a troca é por arquivo. `leitores.dominio` lê o arquivo, e `api.dominio` confere
+empresa (CNPJ do cliente), período, débito igual a crédito e cada linha; só o arquivo que passa em tudo entra na
+pasta do cliente, e os erros vêm explicados por linha. O balancete em Excel (.xls ou .xlsx) usa o leitor conferido
+com arquivos reais. **No razão e no plano de contas o leiaute é suposto**: ao chegar um arquivo real, ajuste os
+sinônimos em `leitores/dominio.py`. Em PDF, só o balancete é lido.
 
 ### Página Notícias
 `/noticias` mostra as notícias da reforma da Receita Federal, a única fonte, como foram publicadas (a licença CC BY-ND 3.0
@@ -145,7 +179,6 @@ não aparecem. Um modelo novo no painel precisa da sua linha em `django_content_
 `GET /api/resposta-de-teste` manda texto aos poucos (`text/event-stream`), como o chat vai fazer; veja em `/design`.
 Arquivos vão para `AGENTICO_ARQUIVOS_DIR` (ou S3, com `AGENTICO_S3_BUCKET`).
 A página Pareceres lista os artefatos aprovados (os que pedem revisão primeiro), com busca, versão visual lida do próprio .md aprovado (sem recalcular nada) e download do arquivo.
-A Carteira ainda não mostra impacto em reais: isso depende do motor de cálculo e das regras conferidas pelo contador.
 
 Em Clientes, "Importar do Domínio" traz a relação de empresas, os balancetes, o extrato do PGDAS-D e o faturamento, confere e adiciona
 os clientes escolhidos. Detalhes em `docs/especificacoes/importar-do-dominio.md`.
@@ -158,15 +191,15 @@ A apuração assistida ainda não é lida, porque o leiaute oficial não está d
 
 ## Workflows
 
-A página **Workflows** (`/workflows`) começa e retoma os cinco workflows. Cada um tem quatro etapas, com
+A página **Workflows** (`/workflows`) começa e retoma os quatro workflows. Cada um tem quatro etapas, com
 aprovação do contador responsável no fim. A especificação está em
-`docs/especificacoes/workflows-e-aprovacao.md`. O conteúdo da etapa 2 de cada um entra pelas tarefas
-#35, #36, #56, #71 e #72, com `banco.workflows.registrar_etapa`.
+`docs/especificacoes/workflows-e-aprovacao.md`. O trabalho da etapa 2 e o que a aprovação produz ficam em
+`api.etapas`. Só a conferência de CBS e IBS ainda não calcula: o leiaute da apuração assistida não foi publicado (#56).
 
 ## Conferências (rodam em cada pull request)
 ```bash
 npm run lint && npm run tipos && npm test      # interface
-cd services/api && ruff check . && mypy && pytest       # servidor (instale com pip install -e ../banco -e ../leitores -e ".[dev]")
+cd services/api && ruff check . && mypy && pytest       # servidor (instale com pip install -e ../banco -e ../leitores -e ../calculo -e ../agente -e ".[dev]")
 cd services/calculo && ruff check . && mypy && pytest   # cálculo
 ```
 

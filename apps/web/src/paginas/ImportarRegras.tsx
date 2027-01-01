@@ -1,3 +1,5 @@
+import { Acoes } from "@/components/Acoes";
+import { Button } from "@/components/ui/button";
 import { Abas } from "@/components/Abas";
 import { Passos } from "@/components/Passos";
 import { useState, type ChangeEvent } from "react";
@@ -98,13 +100,15 @@ function Envio() {
           </div>
         ) : null}
         {resultado ? (
-          <div className="destaque">
-            <span className="destaque-texto">
+          <>
+            <p className="aviso-fonte">
               {resultado.cadastradas.length} cadastrada(s), {resultado.ja_existiam.length} já existia(m),{" "}
               {resultado.diferentes.length} diferente(s). O app só usa uma regra depois que o contador responsável a revisa.
-            </span>
-            <a className="botao botao-escuro" href="/admin/painel/regra/">Revisar no painel</a>
-          </div>
+            </p>
+            <Acoes>
+              <Button asChild><a href="/admin/painel/regra/">Revisar no painel</a></Button>
+            </Acoes>
+          </>
         ) : null}
       </div>
       {resultado && GRUPOS.some(([g]) => resultado[g].length) ? (

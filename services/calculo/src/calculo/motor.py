@@ -3,7 +3,7 @@
 Operações já disponíveis (cada uma cresce conforme os casos de referência chegam):
     `simples.das`         RBT12, receita do mês, anexo -> faixa, alíquota efetiva e DAS
     `regular.apuracao`    vendas e compras com crédito -> IBS e CBS a recolher
-    `diagnostico.*`       estimativas do semestre para ordenar a carteira (ver diagnostico.py)
+    `diagnostico.*`       estimativas do semestre e a projeção delas (ver diagnostico.py)
 Ainda não existe, de propósito: a comparação dentro e fora do DAS. Ela depende das regras dos
 casos 25 a 30 (#9) e do formato dos casos de Marcio.
 """
@@ -97,11 +97,19 @@ def _simples_fora(regras: Regras, e: Mapping[str, Any], mem: Memoria) -> dict[st
     )  # fmt: skip
 
 
+def _projecao(regras: Regras, e: Mapping[str, Any], mem: Memoria) -> dict[str, Decimal]:
+    receita = _dinheiro(e, "receita_media")
+    if receita <= 0:
+        raise EntradaInvalida("receita_media: precisa ser maior que zero")
+    return diagnostico.projecao(regras, _dinheiro(e, "impacto"), receita, _data(e), mem)
+
+
 OPERACOES: dict[str, Callable[[Regras, Mapping[str, Any], Memoria], dict[str, Decimal]]] = {
     "simples.das": _das,
     "regular.apuracao": _regular,
     "diagnostico.regime_normal": _regime_normal,
     "diagnostico.simples": _simples_fora,
+    "diagnostico.projecao": _projecao,
 }
 
 

@@ -108,6 +108,22 @@ def encerrar_regra(
         raise RegraNaoEncontrada(f"Regra {regra_id} não existe ou já tem fim de vigência")
 
 
+def regras_das_versoes(
+    conexao: psycopg.Connection, escritorio_id: UUID, versoes: list[str]
+) -> list[Regra]:
+    """As regras usadas em um resultado já calculado, pela versão que ficou registrada nele."""
+    ids = [UUID(v.split("@")[0]) for v in versoes]
+    with abrir_sessao(conexao, escritorio_id):
+        linhas = conexao.execute(
+            f"SELECT {_COLUNAS} FROM regra WHERE id = ANY(%s) ORDER BY tributo, chave",  # noqa: S608
+            (ids,),
+        ).fetchall()
+    achadas = [_regra(linha) for linha in linhas]
+    if {r.versao for r in achadas} != set(versoes):
+        raise RegraNaoEncontrada("Uma regra usada no cálculo mudou; rode a análise de novo")
+    return achadas
+
+
 def regra_vigente(
     conexao: psycopg.Connection,
     escritorio_id: UUID,

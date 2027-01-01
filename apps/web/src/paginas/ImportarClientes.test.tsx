@@ -106,7 +106,7 @@ describe("página Importar do Domínio", () => {
     expect(tabela.getByText("Não achei")).toBeTruthy();
     expect(tabela.getByText("Balancete não fecha")).toBeTruthy();
     expect(screen.getByText("O balancete não fecha.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Venda" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /^O que é BONIFICAÇÕES RECEBIDAS/ }), { target: { value: "venda" } });
     expect(await screen.findByRole("heading", { name: "Os números estão conferidos" })).toBeTruthy();
     expect(pedidos.at(-1)?.corpo).toEqual({ empresa_id: "e1", codigo: "515", nome: "BONIFICAÇÕES RECEBIDAS", resposta: "venda" });
   });
@@ -129,6 +129,7 @@ describe("página Importar do Domínio", () => {
     expect(await screen.findByRole("heading", { name: "1 empresa adicionada" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Farmácia Exemplo" }).getAttribute("href")).toBe("/clientes/c1");
     fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Desfazer importação" }));
     expect(await screen.findByRole("navigation", { name: "Etapas" })).toBeTruthy();
   });
 
@@ -136,6 +137,7 @@ describe("página Importar do Domínio", () => {
     abrir(null, importacao({ id: "i0", estado: "adicionada", adicionada_em: "2026-12-30T12:00:00Z" }));
     rotas["POST /api/importacoes/i0/desfazer"] = { status: 422, corpo: { detail: "Não dá para desfazer: já há trabalho novo em X" } };
     fireEvent.click(await screen.findByRole("button", { name: "Desfazer a última importação" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Desfazer importação" }));
     expect((await screen.findByRole("alert")).textContent).toContain("já há trabalho novo em X");
   });
 });

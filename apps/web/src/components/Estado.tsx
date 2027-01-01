@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 /** Os três estados que toda lista ou página com dados precisa tratar. */
+const CAIXA = "flex flex-col items-center gap-2.5 rounded-xl border px-6 py-8 text-center";
+const ACOES = "mt-1.5 flex flex-wrap justify-center gap-2";
+
 export function Carregando({ texto = "Carregando" }: { texto?: string }) {
   return (
-    <div className="estado" role="status" aria-live="polite">
-      <span className="estado-giro" aria-hidden="true" />
+    <div className={`${CAIXA} border-dashed border-input text-muted-foreground`} role="status" aria-live="polite">
+      <span className="size-6.5 animate-spin rounded-full border-3 border-border border-t-link motion-reduce:animate-none" aria-hidden="true" />
       <p>{texto}…</p>
     </div>
   );
@@ -12,19 +16,21 @@ export function Carregando({ texto = "Carregando" }: { texto?: string }) {
 
 export function Vazio({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
-    <div className="estado">
-      <h2 className="estado-titulo">{titulo}</h2>
-      {children ? <div className="estado-acao">{children}</div> : null}
+    <div className={`${CAIXA} border-dashed border-input text-muted-foreground`}>
+      <h2 className="text-lg font-bold text-foreground">{titulo}</h2>
+      {children ? <div className={ACOES}>{children}</div> : null}
     </div>
   );
 }
 
 export function Erro({ titulo, detalhe, children }: { titulo: string; detalhe?: string; children?: ReactNode }) {
   return (
-    <div className="estado estado-erro" role="alert">
-      <h2 className="estado-titulo">{titulo}</h2>
-      {detalhe ? <p>{detalhe}</p> : null}
-      {children ? <div className="estado-acao">{children}</div> : null}
-    </div>
+    <Alert variant="destructive" className={`${CAIXA} border-destructive`}>
+      <AlertTitle>
+        <h2 className="text-lg font-bold">{titulo}</h2>
+      </AlertTitle>
+      {detalhe ? <AlertDescription>{detalhe}</AlertDescription> : null}
+      {children ? <div className={ACOES}>{children}</div> : null}
+    </Alert>
   );
 }

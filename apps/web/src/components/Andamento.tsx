@@ -1,3 +1,5 @@
+import { Acoes } from "@/components/Acoes";
+import { Botao } from "@/components/Botao";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Secao } from "@/components/Pagina";
@@ -67,7 +69,7 @@ export function Anotacoes({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocup
   return (
     <Secao titulo="Anotações">
       <form
-        className="formulario"
+        className="formulario painel"
         aria-label="Anotações do andamento"
         onSubmit={(ev) => {
           ev.preventDefault();
@@ -83,14 +85,14 @@ export function Anotacoes({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocup
             Salvo
           </p>
         ) : null}
-        <div className="grupo">
-          <button type="submit" className="botao botao-contorno" disabled={ocupado}>
+        <Acoes>
+          <Botao variante="contorno" type="submit" disabled={ocupado}>
             Salvar
-          </button>
-          <button type="button" className="botao botao-principal" disabled={ocupado} onClick={() => void salvar(true)}>
+          </Botao>
+          <Botao disabled={ocupado} onClick={() => void salvar(true)}>
             Salvar e sair
-          </button>
-        </div>
+          </Botao>
+        </Acoes>
       </form>
     </Secao>
   );

@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import date
 from uuid import UUID, uuid4
 
 import psycopg
@@ -6,6 +7,7 @@ import pytest
 
 from banco import abrir_sessao
 from banco import workflows as wf
+from banco.artefatos import listar_pareceres, publicar_do_andamento
 from banco.autenticacao import Papel, PermissaoNegada, Usuario, cadastrar_usuario
 from banco.clientes import criar_cliente
 
@@ -98,7 +100,7 @@ def executor_falso(monkeypatch: pytest.MonkeyPatch) -> None:
 def _pronto_para_aprovar(con: psycopg.Connection, c: Cenario) -> UUID:
     _tudo_pronto(con, c)
     andamento, _ = wf.iniciar(con, c.junior, "simulacao", c.cliente)
-    wf.responder(con, c.junior, andamento, "receita_12m", "1200000")
+    wf.responder(con, c.junior, andamento, "periodo", "2027-07")
     _rodar(con, c.junior, andamento, 1)
     _rodar(con, c.junior, andamento, 2)
     wf.concluir_etapa(con, c.contador, andamento, 3, "Conferi")
@@ -109,9 +111,8 @@ def _pronto_para_aprovar(con: psycopg.Connection, c: Cenario) -> UUID:
 # Catálogo e começo ------------------------------------------------------------------------------
 
 
-def test_cinco_workflows_de_quatro_etapas_e_a_ultima_e_a_aprovacao() -> None:
+def test_quatro_workflows_de_quatro_etapas_e_a_ultima_e_a_aprovacao() -> None:
     assert list(wf.CATALOGO) == [
-        "diagnostico",
         "simulacao",
         "revisao_notas",
         "conferencia",
@@ -120,8 +121,7 @@ def test_cinco_workflows_de_quatro_etapas_e_a_ultima_e_a_aprovacao() -> None:
     for d in wf.CATALOGO.values():
         assert [e.numero for e in d.etapas] == [1, 2, 3, 4]
         assert d.etapas[3].aprovacao and d.etapas[3].quem == "contador"
-        meio = ["contador", "agente"] if d.id == "diagnostico" else ["agente", "contador"]
-        assert [e.quem for e in d.etapas[:3]] == ["agente", *meio]  # cada etapa diz quem
+        assert [e.quem for e in d.etapas[:3]] == ["agente", "agente", "contador"]
 
 
 def test_comeca_com_quatro_etapas_pendentes_e_retoma_o_que_ja_esta_aberto(
@@ -133,8 +133,6 @@ def test_comeca_com_quatro_etapas_pendentes_e_retoma_o_que_ja_esta_aberto(
     assert (id2, novo2) == (id1, False)  # retomar, não começar outro
     outro, _ = wf.iniciar(conexao, c.junior, "simulacao", c.cliente_sem_regime)
     assert outro != id1
-    carteira, _ = wf.iniciar(conexao, c.junior, "diagnostico", None)
-    assert wf.obter(conexao, c.junior, carteira).andamento.cliente_id is None
 
 
 def test_pede_cliente_quando_o_workflow_e_por_cliente_e_recusa_cliente_alheio(
@@ -159,20 +157,20 @@ def test_o_agente_acha_nos_arquivos_e_so_pergunta_o_que_falta(
     _rodar(conexao, c.junior, a, 1)
     d = wf.obter(conexao, c.junior, a)
     # Regime, balancete e notas foram achados: a única pergunta é a que nenhum arquivo responde.
-    assert [p.chave for p in d.perguntas] == ["receita_12m"]
+    assert [p.chave for p in d.perguntas] == ["periodo"]
     e1 = d.etapas[0]
     assert e1.estado == "aguardando_dados" and e1.resultado["pendencias"] == [
-        "Responda: Receita bruta dos últimos 12 meses"
+        "Responda: Primeiro mês do semestre analisado"
     ]
     assert (
         e1.resultado["regime"] == "simples"
         and e1.resultado["balancete"] == 1
         and e1.resultado["notas"] == 1
     )
-    wf.responder(conexao, c.junior, a, "receita_12m", " 1.200.000 ")
+    wf.responder(conexao, c.junior, a, "periodo", " 2027-07 ")
     _rodar(conexao, c.junior, a, 1)
     e1 = wf.obter(conexao, c.junior, a).etapas[0]
-    assert e1.estado == "concluida" and e1.resultado["receita_12m"] == "1.200.000"
+    assert e1.estado == "concluida" and e1.resultado["periodo"] == "2027-07"
 
 
 def test_sem_regime_no_cadastro_pergunta_o_regime_e_sem_arquivo_manda_enviar(
@@ -181,12 +179,12 @@ def test_sem_regime_no_cadastro_pergunta_o_regime_e_sem_arquivo_manda_enviar(
     a, _ = wf.iniciar(conexao, c.junior, "simulacao", c.cliente_sem_regime)
     _rodar(conexao, c.junior, a, 1)
     d = wf.obter(conexao, c.junior, a)
-    assert {p.chave for p in d.perguntas} == {"receita_12m", "regime"}
+    assert {p.chave for p in d.perguntas} == {"periodo", "regime"}
     assert d.etapas[0].resultado["pendencias"] == [
         "Responda: Regime tributário do cliente",
         "Envie o balancete na página do cliente",
         "Importe os XML das notas na página do cliente",
-        "Responda: Receita bruta dos últimos 12 meses",
+        "Responda: Primeiro mês do semestre analisado",
     ]
 
 
@@ -196,7 +194,7 @@ def test_respostas_sao_validadas_pelo_formato(conexao: psycopg.Connection, c: Ce
     with pytest.raises(wf.WorkflowInvalido, match="regime da lista"):
         wf.responder(conexao, c.junior, a, "regime", "mei")
     with pytest.raises(wf.WorkflowInvalido, match="Escreva"):
-        wf.responder(conexao, c.junior, a, "receita_12m", "   ")
+        wf.responder(conexao, c.junior, a, "periodo", "   ")
     with pytest.raises(wf.WorkflowInvalido, match="desconhecida"):
         wf.responder(conexao, c.junior, a, "qualquer", "x")
     wf.responder(conexao, c.junior, a, "regime", "real")
@@ -229,12 +227,12 @@ def test_etapa_sem_executor_fica_indisponivel_e_diz_qual_tarefa_entrega(
     conexao: psycopg.Connection, c: Cenario
 ) -> None:
     _tudo_pronto(conexao, c)
-    a, _ = wf.iniciar(conexao, c.junior, "simulacao", c.cliente)
-    wf.responder(conexao, c.junior, a, "receita_12m", "1")
+    a, _ = wf.iniciar(conexao, c.junior, "conferencia", c.cliente)
+    wf.responder(conexao, c.junior, a, "competencia", "2027-02")
     _rodar(conexao, c.junior, a, 1)
     assert wf.iniciar_etapa(conexao, c.junior, a, 2) == "indisponivel"
     e2 = wf.obter(conexao, c.junior, a).etapas[1]
-    assert e2.estado == "indisponivel" and e2.erro == "Esta etapa entra com a tarefa #35"
+    assert e2.estado == "indisponivel" and e2.erro == "Esta etapa entra com a tarefa #56"
 
 
 def test_etapa_so_roda_depois_da_anterior_e_so_se_for_do_agente(
@@ -252,7 +250,7 @@ def test_tarefa_sobrevive_a_reinicio_do_servidor(
 ) -> None:
     _tudo_pronto(conexao, c)
     a, _ = wf.iniciar(conexao, c.junior, "simulacao", c.cliente)
-    wf.responder(conexao, c.junior, a, "receita_12m", "1")
+    wf.responder(conexao, c.junior, a, "periodo", "2027-07")
     _rodar(conexao, c.junior, a, 1)
     assert wf.iniciar_etapa(conexao, c.junior, a, 2) == "reservada"  # ...e o servidor cai aqui
     assert _estado(conexao, c.junior, a, 2) == "em_execucao"
@@ -283,7 +281,7 @@ def test_falha_da_etapa_vira_estado_com_mensagem_e_pode_tentar_de_novo(
     monkeypatch.setitem(wf._EXECUTORES, ("simulacao", 2), quebra)
     _tudo_pronto(conexao, c)
     a, _ = wf.iniciar(conexao, c.junior, "simulacao", c.cliente)
-    wf.responder(conexao, c.junior, a, "receita_12m", "1")
+    wf.responder(conexao, c.junior, a, "periodo", "2027-07")
     _rodar(conexao, c.junior, a, 1)
     _rodar(conexao, c.junior, a, 2)
     e2 = wf.obter(conexao, c.junior, a).etapas[1]
@@ -350,7 +348,7 @@ def test_aprovacao_bloqueada_enquanto_ha_pendencia_e_diz_o_motivo(
     assert (
         d.motivos_bloqueio[0] == "A etapa 1 (Reunir os arquivos do cliente) ainda não foi concluída"
     )
-    assert "Falta responder: Receita bruta dos últimos 12 meses" in d.motivos_bloqueio
+    assert "Falta responder: Primeiro mês do semestre analisado" in d.motivos_bloqueio
     with pytest.raises(wf.EstadoIncompativel, match="Ainda não dá para aprovar: A etapa 1"):
         wf.aprovar(conexao, c.contador, a)
 
@@ -468,9 +466,9 @@ def test_mudar_uma_premissa_derruba_a_aprovacao_e_pede_nova(
     wf.aprovar(conexao, c.contador, a)
     wf.salvar(conexao, c.junior, a, anotacoes="só uma nota")  # anotação não é premissa
     assert wf.obter(conexao, c.contador, a).andamento.estado == "aprovado"
-    wf.responder(conexao, c.junior, a, "receita_12m", "1200000")  # mesma resposta: nada muda
+    wf.responder(conexao, c.junior, a, "periodo", "2027-07")  # mesma resposta: nada muda
     assert wf.obter(conexao, c.contador, a).andamento.estado == "aprovado"
-    wf.responder(conexao, c.junior, a, "receita_12m", "2000000")  # resposta nova é premissa nova
+    wf.responder(conexao, c.junior, a, "periodo", "2028-01")  # resposta nova é premissa nova
     d = wf.obter(conexao, c.contador, a)
     assert d.andamento.estado == "em_andamento" and d.andamento.versao_premissas == 2
     assert [x.decisao for x in d.decisoes] == ["aprovado", "invalidado"]
@@ -478,6 +476,15 @@ def test_mudar_uma_premissa_derruba_a_aprovacao_e_pede_nova(
         "Alterada" not in d.decisoes[1].comentario
         and "Nova aprovação necessária" in d.decisoes[1].comentario
     )
+    # O que foi calculado usou a resposta antiga: sem refazer, não aprova.
+    assert [e.estado for e in d.etapas] == ["pendente"] * 4
+    conexao.commit()
+    with pytest.raises(wf.EstadoIncompativel):
+        wf.aprovar(conexao, c.contador, a)
+    conexao.rollback()
+    _rodar(conexao, c.junior, a, 1)
+    _rodar(conexao, c.junior, a, 2)
+    wf.concluir_etapa(conexao, c.contador, a, 3, "")
     wf.aprovar(conexao, c.contador, a)
     wf.salvar(conexao, c.junior, a, premissas={"cenario": "otimista"})
     d = wf.obter(conexao, c.contador, a)
@@ -535,7 +542,7 @@ def test_outro_escritorio_nao_ve_nem_mexe(conexao: psycopg.Connection, c: Cenari
     assert wf.listar(conexao, c.de_fora) == []
     for chamada in (
         lambda: wf.obter(conexao, c.de_fora, a),
-        lambda: wf.responder(conexao, c.de_fora, a, "receita_12m", "1"),
+        lambda: wf.responder(conexao, c.de_fora, a, "periodo", "2027-07"),
         lambda: wf.salvar(conexao, c.de_fora, a, anotacoes="x"),
         lambda: wf.aprovar(conexao, c.de_fora, a),
         lambda: wf.iniciar_etapa(conexao, c.de_fora, a, 1),
@@ -579,3 +586,33 @@ def test_o_registro_de_decisoes_so_cresce(
             conexao.execute(comando)
         conexao.rollback()
         conexao.execute("RESET ROLE")
+
+
+def test_o_que_a_aprovacao_produz_entra_junto_ou_nada_e_aprovado(
+    conexao: psycopg.Connection, c: Cenario, executor_falso: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def quebrar(*_: object) -> None:
+        raise wf.WorkflowInvalido("não deu")
+
+    a = _pronto_para_aprovar(conexao, c)
+    monkeypatch.setitem(wf._AO_APROVAR, "simulacao", quebrar)
+    with pytest.raises(wf.WorkflowInvalido):
+        wf.aprovar(conexao, c.contador, a)
+    assert wf.obter(conexao, c.contador, a).andamento.estado == "em_andamento"
+
+    def publicar(con: psycopg.Connection, u: Usuario, x: wf.Andamento, _: object) -> None:
+        assert x.cliente_id
+        publicar_do_andamento(
+            con, u, andamento_id=x.id, cliente_id=x.cliente_id, titulo="P", conteudo_md="# P",
+            competencia=date(2027, 7, 1), fontes=["b.xlsx"], regras=[], validade=None,
+        )  # fmt: skip
+
+    monkeypatch.setitem(wf._AO_APROVAR, "simulacao", publicar)
+    wf.aprovar(conexao, c.contador, a)
+    (p,) = listar_pareceres(conexao, c.contador)
+    assert (p.estado, p.versao) == ("aprovado", 1)
+    wf.desfazer_aprovacao(conexao, c.contador, a, "mudou")
+    assert listar_pareceres(conexao, c.contador)[0].estado == "revisar"
+    wf.aprovar(conexao, c.contador, a)  # nova versão do mesmo parecer
+    (p,) = listar_pareceres(conexao, c.contador)
+    assert (p.estado, p.versao) == ("aprovado", 2)

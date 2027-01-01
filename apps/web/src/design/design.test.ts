@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contraste } from "./contraste";
 import { formatarVariacao } from "./moeda";
 import { itemAtual, itensMenu } from "./menu";
-import { cores, paresDeTexto } from "./tokens";
+import { paresDeTexto, temas } from "./tokens";
 
 describe("contraste", () => {
   it("calcula os extremos de referência", () => {
@@ -10,15 +11,26 @@ describe("contraste", () => {
     expect(contraste("#FFFFFF", "#FFFFFF")).toBe(1);
   });
 
-  it.each(paresDeTexto)("%s passa de 4,5:1", (_nome, texto, fundo) => {
-    expect(contraste(cores[texto], cores[fundo])).toBeGreaterThanOrEqual(4.5);
+  describe.each(Object.entries(temas))("tema %s", (_tema, cores) => {
+    it.each(paresDeTexto)("%s passa de 4,5:1", (_nome, texto, fundo) => {
+      expect(contraste(cores[texto], cores[fundo])).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  it("o CSS usa os mesmos valores dos tokens", () => {
+    const css = readFileSync("src/estilo.css", "utf8");
+    const bloco = (inicio: string) => css.slice(css.indexOf(inicio), css.indexOf("\n}", css.indexOf(inicio)));
+    const declaradas = (texto: string) => Object.fromEntries([...texto.matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]!.toUpperCase()]));
+    const claro = { ...declaradas(bloco("/* Marca")), ...declaradas(bloco("/* Tema claro")) };
+    expect(claro).toMatchObject(temas.claro);
+    expect({ ...claro, ...declaradas(bloco("/* Tema escuro")) }).toMatchObject(temas.escuro);
   });
 });
 
 describe("menu", () => {
-  it("tem as seis páginas do protótipo, na ordem", () => {
-    expect(itensMenu.map((i) => i.rotulo)).toEqual(["Carteira", "Notícias", "Workflows", "Clientes", "Pareceres", "Domínio"]);
-    expect(new Set(itensMenu.map((i) => i.href)).size).toBe(6);
+  it("agrupa as páginas por tarefa, sem endereço repetido", () => {
+    expect(itensMenu.map((i) => i.rotulo)).toEqual(["Carteira", "Tarefas", "Notícias", "Clientes", "Importar do Domínio", "Assistente", "Workflows", "Pareceres"]);
+    expect(new Set(itensMenu.map((i) => i.href)).size).toBe(8);
   });
 
   it("destaca a página atual, inclusive em subpáginas", () => {
@@ -26,6 +38,7 @@ describe("menu", () => {
     expect(itemAtual("/clientes")?.rotulo).toBe("Clientes");
     expect(itemAtual("/clientes/abc-123")?.rotulo).toBe("Clientes");
     expect(itemAtual("/pareceres")?.rotulo).toBe("Pareceres");
+    expect(itemAtual("/clientes/importar")?.rotulo).toBe("Importar do Domínio");
   });
 
   it("não confunde a Carteira com as outras nem marca endereço desconhecido", () => {

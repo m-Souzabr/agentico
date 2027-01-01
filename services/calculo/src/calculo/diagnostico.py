@@ -78,3 +78,31 @@ def simples(
         credito - a_mais * sem_credito,
     )
     return {"credito_compras": credito, "imposto_a_mais": a_mais, "impacto": impacto}
+
+
+def projecao(
+    regras: Regras, impacto: Decimal, receita_media: Decimal, em: date, memoria: Memoria
+) -> dict[str, Decimal]:
+    """O efeito do semestre visto por mês e em 12 meses, e o reajuste de preço que o anula.
+
+    Cada real a mais de preço também paga CBS e IBS; por isso o reajuste divide pelo que sobra.
+    """
+    receita = _no_semestre("Receita", receita_media, memoria)
+    if receita <= 0:
+        raise ValueError("a receita média precisa ser maior que zero")
+    aliquota = Decimal(0)
+    for tributo in ("cbs", "ibs"):
+        aliquota += regras.vigente(tributo, "aliquota", em).fracao()
+    perda = max(-impacto, Decimal(0))
+    return {
+        "mensal": memoria.registrar("Efeito por mês", f"{impacto} / {MESES}", impacto / MESES),
+        "anual": memoria.registrar("Efeito em 12 meses", f"{impacto} x 2", impacto * 2),
+        "sobre_receita": memoria.registrar(
+            "Efeito sobre a receita", f"{impacto} / {receita}", impacto / receita
+        ),
+        "reajuste": memoria.registrar(
+            "Reajuste de preço que anula a perda",
+            f"{perda} / ({receita} x (1 - {aliquota}))",
+            perda / (receita * (1 - aliquota)),
+        ),
+    }

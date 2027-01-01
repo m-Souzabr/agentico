@@ -1,11 +1,13 @@
+import { Acoes } from "@/components/Acoes";
 import { Abas } from "@/components/Abas";
 import { Passos } from "@/components/Passos";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { Botao } from "@/components/Botao";
+import { Botao, BotaoLink } from "@/components/Botao";
 import { Anotacoes, DeOndeVeio } from "@/components/Andamento";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { CabecalhoPagina, Secao } from "@/components/Pagina";
+import { ResultadoDaEtapa } from "@/components/ResultadoDaEtapa";
 import { Selo } from "@/components/Selo";
 import { useAcao, useAcompanhar, type Acao } from "@/lib/useAcao";
 import { useDados } from "@/lib/useDados";
@@ -22,7 +24,6 @@ import {
   type EtapaDoAndamento,
   type PerguntaDoAndamento,
 } from "@/lib/workflows";
-import { Diagnostico } from "./Diagnostico";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -40,9 +41,9 @@ function Pergunta({ a, p, acao, ocupado }: { a: Andamento; p: PerguntaDoAndament
         <span>
           {p.rotulo}: <strong>{p.formato === "regime" ? (REGIMES[p.resposta] ?? p.resposta) : p.resposta}</strong>
         </span>
-        <button type="button" className="botao botao-contorno" onClick={() => setEditando(true)}>
+        <Botao variante="contorno" onClick={() => setEditando(true)}>
           Alterar<span className="so-leitor"> {p.rotulo}</span>
-        </button>
+        </Botao>
       </li>
     );
   }
@@ -64,9 +65,11 @@ function Pergunta({ a, p, acao, ocupado }: { a: Andamento; p: PerguntaDoAndament
         ) : (
           <input id={id} name="resposta" type={p.formato === "mes" ? "month" : p.formato === "data" ? "date" : "text"} defaultValue={p.resposta ?? ""} maxLength={300} required />
         )}
-        <button type="submit" className="botao botao-principal" disabled={ocupado}>
-          Salvar resposta
-        </button>
+        <Acoes>
+          <Botao type="submit" disabled={ocupado}>
+            Salvar resposta
+          </Botao>
+        </Acoes>
       </form>
     </li>
   );
@@ -111,11 +114,14 @@ function EtapaItem({ a, e, acao, ocupado }: { a: Andamento; e: EtapaDoAndamento;
           {e.nota ? `. Nota: ${e.nota}` : ""}
         </p>
       ) : null}
+      {e.numero === 2 || e.numero === 3 ? <ResultadoDaEtapa a={a} acao={acao} ocupado={ocupado} /> : null}
       {podeExecutar(a, e) ? (
-        <button type="button" className="botao botao-contorno" disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/etapas/${e.numero}/executar`)}>
-          {rotuloDoBotaoExecutar(e)}
-          <span className="so-leitor"> etapa {e.numero}</span>
-        </button>
+        <Acoes>
+          <Botao disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/etapas/${e.numero}/executar`)}>
+            {rotuloDoBotaoExecutar(e)}
+            <span className="so-leitor"> etapa {e.numero}</span>
+          </Botao>
+        </Acoes>
       ) : null}
       {podeConcluir(a, e) ? (
         <form
@@ -130,14 +136,23 @@ function EtapaItem({ a, e, acao, ocupado }: { a: Andamento; e: EtapaDoAndamento;
             Nota da conferência (opcional)
             <input value={nota} onChange={(ev) => setNota(ev.target.value)} maxLength={2000} />
           </label>
-          <button type="submit" className="botao botao-principal" disabled={ocupado}>
-            Marcar como conferida
-          </button>
+          <Acoes>
+            <Botao type="submit" disabled={ocupado}>
+              Marcar como conferida
+            </Botao>
+          </Acoes>
         </form>
       ) : null}
     </li>
   );
 }
+
+/** O que a aprovação produziu, por workflow. */
+const ENTREGA: Record<string, string> = {
+  simulacao: "O relatório do cliente está nos pareceres.",
+  revisao_notas: "O parecer da revisão e a tarefa de correção foram criados.",
+  plano_acao: "As tarefas foram abertas e o comunicado ficou registrado no cliente.",
+};
 
 function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: boolean }) {
   const [texto, setTexto] = useState("");
@@ -152,7 +167,8 @@ function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: bo
       {aprovado ? (
         <p role="status" className="aviso-fonte">
           Aprovado por {a.etapas[3]?.concluida_por}
-          {a.etapas[3]?.concluida_em ? ` em ${dataEHora(a.etapas[3].concluida_em)}` : ""}. O resultado pode ser exportado.
+          {a.etapas[3]?.concluida_em ? ` em ${dataEHora(a.etapas[3].concluida_em)}` : ""}. {ENTREGA[a.workflow] ?? "O resultado pode ser exportado."}{" "}
+          <Link to={a.workflow === "plano_acao" ? "/tarefas" : "/pareceres"}>{a.workflow === "plano_acao" ? "Ver as tarefas" : "Ver os pareceres"}</Link>
         </p>
       ) : bloqueio.length > 0 ? (
         <div id={ajuda} className="aviso-fonte">
@@ -169,18 +185,18 @@ function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: bo
         <p className="nota">Tudo conferido. Nada é exportado ou enviado antes da aprovação.</p>
       )}
       {a.pode_aprovar ? (
-        <div className="grupo">
-          <button type="button" className="botao botao-principal" disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/aprovar`)}>
+        <Acoes>
+          <Botao disabled={ocupado} onClick={() => void acao(`/workflows/${a.id}/aprovar`)}>
             Aprovar
-          </button>
-        </div>
+          </Botao>
+        </Acoes>
       ) : !aprovado ? (
-        <div className="grupo">
-          <button type="button" className="botao botao-principal" disabled aria-describedby={bloqueio.length > 0 ? ajuda : undefined}>
-            Aprovar
-          </button>
+        <Acoes>
           {bloqueio.length === 0 ? <span className="nota">Só o contador responsável aprova.</span> : null}
-        </div>
+          <Botao disabled aria-describedby={bloqueio.length > 0 ? ajuda : undefined}>
+            Aprovar
+          </Botao>
+        </Acoes>
       ) : null}
       {!aprovado && a.situacao === "aguardando_aprovacao" ? (
         <form
@@ -195,9 +211,9 @@ function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: bo
             Comentário para devolver o trabalho
             <textarea value={texto} onChange={(ev) => setTexto(ev.target.value)} rows={3} maxLength={2000} required />
           </label>
-          <button type="submit" className="botao botao-contorno" disabled={ocupado || !texto.trim()}>
+          <Botao variante="contorno" type="submit" disabled={ocupado || !texto.trim()}>
             Devolver com comentário
-          </button>
+          </Botao>
         </form>
       ) : null}
       {aprovado ? (
@@ -213,9 +229,9 @@ function Aprovacao({ a, acao, ocupado }: { a: Andamento; acao: Acao; ocupado: bo
             Motivo para desfazer a aprovação
             <textarea value={texto} onChange={(ev) => setTexto(ev.target.value)} rows={3} maxLength={2000} required />
           </label>
-          <button type="submit" className="botao botao-contorno" disabled={ocupado || !texto.trim()}>
+          <Botao variante="contorno" type="submit" disabled={ocupado || !texto.trim()}>
             Desfazer aprovação
-          </button>
+          </Botao>
         </form>
       ) : null}
       {a.decisoes.length > 0 ? (
@@ -288,10 +304,10 @@ function Tela({ a, recarregar }: { a: Andamento; recarregar: () => void }) {
                     <EtapaItem key={etapa.numero} a={a} e={etapa} acao={executar} ocupado={ocupado} />
                   </ol>
                   {etapa.aprovacao ? <Aprovacao a={a} acao={executar} ocupado={ocupado} /> : null}
-                  <div className="passos-rodape">
-                    {passo > 0 ? <Botao variante="contorno" onClick={() => setPasso(passo - 1)}>Voltar</Botao> : <span />}
+                  <Acoes voltar={passo > 0 ? <Botao variante="contorno" onClick={() => setPasso(passo - 1)}>Voltar</Botao> : null}>
+                    <BotaoLink href="/workflows" variante="contorno">Sair e continuar depois</BotaoLink>
                     {passo < a.etapas.length - 1 ? <Botao variante={etapa.estado === "concluida" ? "principal" : "contorno"} onClick={() => setPasso(passo + 1)}>Próxima etapa</Botao> : null}
-                  </div>
+                  </Acoes>
                 </>
               ),
             },
@@ -302,7 +318,7 @@ function Tela({ a, recarregar }: { a: Andamento; recarregar: () => void }) {
                   contador: semResposta,
                   conteudo: (
                     <Secao titulo="O que o agente não achou nos arquivos">
-                      <p className="nota">O agente só pergunta o que não encontrou nos arquivos do cliente. Mudar uma resposta depois de aprovado pede nova aprovação.</p>
+                      <p className="nota">O agente só pergunta o que não encontrou nos arquivos do cliente. Mudar uma resposta faz as etapas rodarem de novo e, se já estava aprovado, pede nova aprovação.</p>
                       <ul className="lista-simples perguntas">
                         {a.perguntas.map((p) => (
                           <Pergunta key={`${p.chave}-${p.resposta ?? ""}`} a={a} p={p} acao={executar} ocupado={ocupado} />
@@ -358,6 +374,5 @@ export function Workflow() {
       </>
     );
   }
-  const Conteudo = consulta.dados.workflow === "diagnostico" ? Diagnostico : Tela;
-  return <Conteudo key={consulta.dados.id} a={consulta.dados} recarregar={recarregar} />;
+  return <Tela key={consulta.dados.id} a={consulta.dados} recarregar={recarregar} />;
 }

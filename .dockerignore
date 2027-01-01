@@ -5,6 +5,7 @@
 !services/banco
 !services/leitores
 !services/calculo
+!services/agente
 !services/api
 **/node_modules
 **/dist

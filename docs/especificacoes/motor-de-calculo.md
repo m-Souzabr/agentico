@@ -15,6 +15,9 @@ caso a caso.
   valendo ao mesmo tempo, ou nenhuma, são recusadas com a mensagem de qual falta.
 - Operações de hoje: `simples.das` (faixa, alíquota efetiva e DAS) e `regular.apuracao` (IBS e CBS: débito
   menos crédito, com saldo credor).
+- Estimativas para a Carteira e o relatório: `diagnostico.regime_normal` (PIS e Cofins de hoje contra CBS e IBS),
+  `diagnostico.simples` (efeito de recolher CBS e IBS fora do DAS) e `diagnostico.projecao` (por mês, em 12 meses,
+  parte da receita e o reajuste de preço que anula uma perda).
 - Valores sempre como texto, nunca `float`. Arredondamento ao centavo, meio para cima, só na saída.
 - **Em aberto de propósito**, com erro que diz o motivo e não um chute: início de atividade (RBT12 zerado) e
   receita acima do teto da última faixa (6ª faixa). Dependem da #9.
@@ -32,7 +35,7 @@ Formato de `entrada` (cada operação lê o que precisa):
 `base_compras_com_credito`, `regras`. Chaves da tabela do Simples: ver `calculo/simples.py`.
 
 ## Fora do escopo (próximas iterações)
-- **Comparação dentro e fora do DAS** (#35): precisa das regras dos casos 25 a 30, da parcela de IBS e CBS
+- **Comparação exata dentro e fora do DAS** (#27; a estimativa já existe): precisa das regras dos casos 25 a 30, da parcela de IBS e CBS
   dentro do DAS e do formato dos casos.
 - Teto de 5% do ISS, exportação, repasse de preço e split payment.
 - Montar a lista de regras a partir de `banco.regras` (a API faz isso quando o motor for chamado).

@@ -1,24 +1,34 @@
-import { Secao } from "@/components/Pagina";
+import { Button } from "@/components/ui/button";
+import { CabecalhoPagina, Secao } from "@/components/Pagina";
 import { Abas } from "@/components/Abas";
-import { Trilha } from "@/components/Trilha";
 import { Link, useParams } from "react-router";
-import { BotaoLink } from "@/components/Botao";
+import { Botao, BotaoLink } from "@/components/Botao";
 import { BarrasHorizontais } from "@/components/BarrasHorizontais";
 import { Carregando, Erro, Vazio } from "@/components/Estado";
 import { Selo } from "@/components/Selo";
 import { barrasDoResultado, dataPorExtenso, lerParecer, percentualDaValidade, rotuloDaRegra, situacaoDoParecer, textoDaValidade, type ParecerCompleto } from "@/lib/pareceres";
+import { useComecarWorkflow } from "@/lib/useComecarWorkflow";
 import { useDados } from "@/lib/useDados";
 
 export function Parecer() {
   const { id = "" } = useParams();
   const consulta = useDados<ParecerCompleto>(`/pareceres/${encodeURIComponent(id)}`);
-  if (consulta.estado === "carregando") return <Carregando texto="Abrindo o parecer" />;
-  if (consulta.estado === "erro") {
-    if (consulta.status !== 404) return <Erro titulo="Não foi possível abrir o parecer" detalhe={consulta.mensagem} />;
+  if (consulta.estado !== "pronto") {
     return (
-      <Vazio titulo="Parecer não encontrado">
-        <BotaoLink href="/pareceres" variante="contorno">Ver todos os pareceres</BotaoLink>
-      </Vazio>
+      <>
+        <CabecalhoPagina titulo="Parecer" />
+        <div className="conteudo">
+          {consulta.estado === "carregando" ? (
+            <Carregando texto="Abrindo o parecer" />
+          ) : consulta.status !== 404 ? (
+            <Erro titulo="Não foi possível abrir o parecer" detalhe={consulta.mensagem} />
+          ) : (
+            <Vazio titulo="Parecer não encontrado">
+              <BotaoLink href="/pareceres" variante="contorno">Ver todos os pareceres</BotaoLink>
+            </Vazio>
+          )}
+        </div>
+      </>
     );
   }
   return <ParecerAberto p={consulta.dados} />;
@@ -26,6 +36,7 @@ export function Parecer() {
 
 function ParecerAberto({ p }: { p: ParecerCompleto }) {
   const id = p.id;
+  const { erro, enviando, comecar } = useComecarWorkflow();
   const lido = lerParecer(p.conteudo_md);
   const barras = barrasDoResultado(lido.resultado);
   const s = situacaoDoParecer(p);
@@ -48,12 +59,10 @@ function ParecerAberto({ p }: { p: ParecerCompleto }) {
           Uma regra usada nesta análise mudou. Revise antes de usar com o cliente.
         </p>
       ) : null}
-      <section className="parecer-heroi">
-        <Trilha itens={[{ rotulo: "Pareceres", href: "/pareceres" }, { rotulo: p.cliente_nome, href: `/clientes/${p.cliente_id}` }, { rotulo: p.titulo }]} />
-        <h1>{p.titulo}</h1>
-        {lido.conclusao ? <p>{lido.conclusao}</p> : null}
-      </section>
-      <div className="parecer">
+      <CabecalhoPagina titulo={p.titulo} trilha={[{ rotulo: "Pareceres", href: "/pareceres" }, { rotulo: p.cliente_nome, href: `/clientes/${p.cliente_id}` }, { rotulo: p.titulo }]}>
+        {lido.conclusao ? <p className="parecer-conclusao">{lido.conclusao}</p> : null}
+      </CabecalhoPagina>
+      <div className={lido.temEstrutura ? "parecer parecer-em-blocos" : "parecer"}>
         <div className="parecer-corpo conteudo">
           <Abas
             rotulo="Parecer"
@@ -73,6 +82,9 @@ function ParecerAberto({ p }: { p: ParecerCompleto }) {
                     ) : lido.resultado.length > 0 ? (
                       itens(lido.resultado)
                     ) : null}
+                    {lido.outras.map((o) => (
+                      <Secao key={o.titulo} titulo={o.titulo}>{itens(o.itens)}</Secao>
+                    ))}
                   </>
                 ),
               },
@@ -145,18 +157,11 @@ function ParecerAberto({ p }: { p: ParecerCompleto }) {
             </div>
           ) : null}
           <div className="grupo" style={{ flexDirection: "column", marginTop: 6 }}>
-            <a className="botao botao-principal" href={`/api/pareceres/${id}/arquivo`}>
-              Baixar .md
-            </a>
-            <span className="botao botao-contorno" role="link" aria-disabled="true" aria-describedby="ainda-nao">
-              Usar em uma conversa
-            </span>
-            <span className="botao botao-contorno" role="link" aria-disabled="true" aria-describedby="ainda-nao">
-              Refazer simulação
-            </span>
-            <p id="ainda-nao" className="nota">
-              Esses dois botões ficam ativos quando a conversa e o motor de cálculo entrarem.
-            </p>
+            <Botao onClick={() => window.print()}>Imprimir ou salvar em PDF</Botao>
+            <Button asChild variant="outline"><a href={`/api/pareceres/${id}/arquivo`}>Baixar .md</a></Button>
+            <BotaoLink href={`/assistente?cliente=${p.cliente_id}`} variante="contorno">Perguntar ao assistente</BotaoLink>
+            <Botao variante="contorno" disabled={enviando} onClick={() => void comecar("simulacao", p.cliente_id)}>Refazer simulação</Botao>
+            {erro ? <p role="alert" className="campo-erro">{erro}</p> : null}
           </div>
         </aside>
       </div>

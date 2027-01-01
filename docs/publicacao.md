@@ -23,6 +23,8 @@ O que é publicado é **uma imagem só** (`Dockerfile`): o Vite monta a interfac
 
 Variáveis do serviço na hospedagem (o servidor não sobe sem as três primeiras): `AGENTICO_DATABASE_URL`, `AGENTICO_CHAVE_SECRETA` (longa e aleatória; trocá-la encerra todas as sessões), `AGENTICO_ENDERECOS` (domínios do app, separados por vírgula, sem `https://`) e, para guardar os arquivos em São Paulo, `AGENTICO_S3_BUCKET` com as credenciais da AWS. O serviço roda com um processo só, porque o limite de tentativas de login fica na memória dele.
 
+O assistente só liga com `OPENAI_API_KEY`, `AGENTICO_MODELO`, `AGENTICO_PRECO_ENTRADA_USD`, `AGENTICO_PRECO_SAIDA_USD` e `AGENTICO_TETO_PERGUNTA_USD`. O monitoramento diário é um segundo serviço agendado, com a mesma imagem e o comando `python -m django monitorar`.
+
 O primeiro acesso é criado uma vez, com `python services/api/manage.py criar_acesso --escritorio "..." --nome "..." --email ...`, que pede a senha.
 
 Segredos que o ambiente `producao` precisa ter: `AGENTICO_DATABASE_URL`, `RAILWAY_TOKEN`, `AGENTICO_BACKUP_S3` (ex.: `s3://bucket/copias`, bucket em `sa-east-1`), `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`.

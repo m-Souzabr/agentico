@@ -1,4 +1,4 @@
-"""Workflows da reforma: cinco fluxos de quatro etapas, a última é a aprovação do contador.
+"""Workflows da reforma: quatro fluxos de quatro etapas, a última é a aprovação do contador.
 
 Todo o andamento fica no banco. Uma etapa do agente é uma tarefa com prazo de reserva: se o servidor
 reinicia no meio, a reserva vence e a etapa é retomada, sem perder o que já estava salvo.
@@ -23,7 +23,6 @@ from banco.sessao import abrir_sessao
 log = logging.getLogger(__name__)
 
 RESERVA = timedelta(minutes=5)
-COMPRADORES = ("empresas", "consumidores", "meio_a_meio", "nao_sei")
 REGIMES = {"simples": "Simples Nacional", "presumido": "Lucro Presumido", "real": "Lucro Real"}
 
 
@@ -59,7 +58,7 @@ class Entrada:
     chave: str
     rotulo: str
     origem: str  # cliente.regime | documento:<tipo> | notas | parecer_aprovado | pergunta
-    formato: Literal["texto", "regime", "mes", "data", "comprador"] = "texto"
+    formato: Literal["texto", "regime", "mes", "data"] = "texto"
     se_faltar: str = ""  # o que o contador faz quando o dado não está nos arquivos
 
 
@@ -71,11 +70,10 @@ class Definicao:
     por_cliente: bool
     etapas: tuple[Etapa, ...]
     entradas: tuple[Entrada, ...] = ()
-    recalcula_ao_responder: bool = False  # resposta nova pede refazer a etapa 3
 
 
 def _quatro_etapas(
-    reunir: str, analisar: str, conferir: str, aprovar: str, entra_com: str
+    reunir: str, analisar: str, conferir: str, aprovar: str, entra_com: str = ""
 ) -> tuple[Etapa, ...]:
     return (
         Etapa(1, reunir, "agente"),
@@ -89,20 +87,6 @@ CATALOGO: dict[str, Definicao] = {
     d.id: d
     for d in (
         Definicao(
-            "diagnostico",
-            "Diagnóstico da carteira",
-            "Clientes ordenados por impacto e prazo.",
-            False,
-            (
-                Etapa(1, "Clientes", "agente"),
-                Etapa(2, "Completar", "contador"),
-                Etapa(3, "Impacto", "agente", entra_com="#36"),
-                Etapa(4, "Prioridades", "contador", aprovacao=True),
-            ),
-            (Entrada("periodo", "Primeiro mês do semestre analisado", "pergunta", "mes"),),
-            recalcula_ao_responder=True,
-        ),
-        Definicao(
             "simulacao",
             "Simulação do cliente",
             "Comparação em reais entre os regimes e o parecer.",
@@ -112,7 +96,6 @@ CATALOGO: dict[str, Definicao] = {
                 "Simular o regime atual e o regular",
                 "Conferir as premissas e o resultado",
                 "Aprovar o parecer",
-                "#35",
             ),
             (
                 Entrada("regime", "Regime tributário do cliente", "cliente.regime", "regime"),
@@ -128,7 +111,7 @@ CATALOGO: dict[str, Definicao] = {
                     "notas",
                     se_faltar="Importe os XML das notas na página do cliente",
                 ),
-                Entrada("receita_12m", "Receita bruta dos últimos 12 meses", "pergunta"),
+                Entrada("periodo", "Primeiro mês do semestre analisado", "pergunta", "mes"),
             ),
         ),
         Definicao(
@@ -141,7 +124,6 @@ CATALOGO: dict[str, Definicao] = {
                 "Apontar as correções de classificação",
                 "Decidir cada correção",
                 "Aprovar as correções",
-                "#72",
             ),
             (
                 Entrada(
@@ -184,7 +166,6 @@ CATALOGO: dict[str, Definicao] = {
                 "Montar as tarefas e o comunicado",
                 "Ajustar as tarefas e o comunicado",
                 "Aprovar o plano",
-                "#71",
             ),
             (
                 Entrada(
@@ -305,6 +286,15 @@ Executor = Callable[[ContextoEtapa], Resultado]
 _EXECUTORES: dict[tuple[str, int], Executor] = {}
 
 
+# O que a aprovação produz (parecer, tarefas). Roda na mesma transação: se falha, nada é aprovado.
+AoAprovar = Callable[[psycopg.Connection, Usuario, Andamento, list[EtapaAndamento]], None]
+_AO_APROVAR: dict[str, AoAprovar] = {}
+
+
+def ao_aprovar(workflow: str, entregar: AoAprovar) -> None:
+    _AO_APROVAR[workflow] = entregar
+
+
 def registrar_etapa(workflow: str, numero: int, executor: Executor) -> None:
     """Liga o trabalho de uma etapa do agente. Cada workflow chama isto para as suas etapas."""
     etapa = CATALOGO[workflow].etapas[numero - 1]
@@ -346,9 +336,10 @@ def _carregar(con: psycopg.Connection, andamento_id: UUID, travar: bool = False)
     linha = con.execute(
         _ANDAMENTO + " WHERE a.id = %s" + (" FOR UPDATE OF a" if travar else ""), (andamento_id,)
     ).fetchone()
-    if linha is None:
+    andamento = _andamento(linha) if linha else None
+    if andamento is None or andamento.workflow not in CATALOGO:
         raise WorkflowNaoEncontrado("Workflow não encontrado")
-    return _andamento(linha)
+    return andamento
 
 
 def _escalar(con: psycopg.Connection, sql: str, parametros: tuple[Any, ...] = ()) -> Any:
@@ -372,7 +363,9 @@ def listar(con: psycopg.Connection, usuario: Usuario) -> list[Resumo]:
             " (SELECT array_agg(e.estado ORDER BY e.numero) FROM workflow_etapa e"
             "  WHERE e.andamento_id = a.id)"
             " FROM workflow_andamento a LEFT JOIN cliente c ON c.id = a.cliente_id"
-            " ORDER BY (a.estado = 'aprovado'), a.atualizado_em DESC"
+            " WHERE a.workflow = ANY(%s)"
+            " ORDER BY (a.estado = 'aprovado'), a.atualizado_em DESC",
+            (list(CATALOGO),),
         ).fetchall()
     resumos = []
     for id_, wf, cid, cnome, estado, atualizado, etapas in linhas:
@@ -407,13 +400,7 @@ def _etapas(con: psycopg.Connection, a: Andamento) -> list[EtapaAndamento]:
     return etapas
 
 
-def _entrada(d: Definicao, chave: str, rotulo: str = "") -> Entrada | None:
-    """A pergunta do catálogo ou, no diagnóstico, a de um cliente (`regime:<id>`)."""
-    prefixo = chave.partition(":")[0]
-    if ":" in chave and prefixo == "regime":
-        return Entrada(chave, rotulo, "pergunta", "regime")
-    if ":" in chave and prefixo == "comprador":
-        return Entrada(chave, rotulo, "pergunta", "comprador")
+def _entrada(d: Definicao, chave: str) -> Entrada | None:
     return next((e for e in d.entradas if e.chave == chave), None)
 
 
@@ -549,8 +536,6 @@ def _validar_resposta(entrada: Entrada, resposta: str) -> str:
         raise WorkflowInvalido("A resposta é longa demais")
     if entrada.formato == "regime" and texto not in REGIMES:
         raise WorkflowInvalido("Escolha um regime da lista")
-    if entrada.formato == "comprador" and texto not in COMPRADORES:
-        raise WorkflowInvalido("Escolha uma resposta da lista")
     if entrada.formato == "mes" and not _MES.match(texto):
         raise WorkflowInvalido("Informe o mês no formato AAAA-MM")
     if entrada.formato == "data":
@@ -570,7 +555,7 @@ def responder(
         a = _carregar(con, andamento_id, travar=True)
         d = _definicao(a.workflow)
         atual = con.execute(
-            "SELECT resposta, rotulo FROM workflow_pergunta WHERE andamento_id = %s AND chave = %s",
+            "SELECT resposta FROM workflow_pergunta WHERE andamento_id = %s AND chave = %s",
             (andamento_id, chave),
         ).fetchone()
         if atual is None:
@@ -578,7 +563,7 @@ def responder(
             raise WorkflowInvalido(
                 "Esta pergunta ainda não foi feita" if conhecida else "Pergunta desconhecida"
             )
-        entrada = _entrada(d, chave, atual[1])
+        entrada = _entrada(d, chave)
         if entrada is None:
             raise WorkflowInvalido("Pergunta desconhecida")
         texto = _validar_resposta(entrada, resposta)
@@ -589,11 +574,10 @@ def responder(
         )
         if atual[0] != texto and (atual[0] is not None or a.estado == "aprovado"):
             _premissa_mudou(con, usuario, a, f"Resposta alterada: {entrada.rotulo}")
-        if atual[0] != texto and d.recalcula_ao_responder:
+            # O que foi calculado e conferido usou a resposta antiga: precisa ser refeito.
             con.execute(
                 "UPDATE workflow_etapa SET estado = 'pendente', concluida_em = NULL,"
-                " concluida_por = NULL"
-                " WHERE andamento_id = %s AND numero = 3 AND estado = 'concluida'",
+                " concluida_por = NULL WHERE andamento_id = %s AND estado = 'concluida'",
                 (andamento_id,),
             )
 
@@ -611,8 +595,8 @@ def salvar(
     if anotacoes is not None and len(anotacoes) > 5000:
         raise WorkflowInvalido("As anotações são longas demais")
     if premissas is not None:
-        if len(premissas) > 30 or any(
-            len(k) > 60 or len(str(v)) > 300 for k, v in premissas.items()
+        if len(premissas) > 250 or any(
+            len(k) > 60 or len(str(v)) > 4000 for k, v in premissas.items()
         ):
             raise WorkflowInvalido("As premissas são grandes demais")
         premissas = {str(k): str(v) for k, v in premissas.items()}
@@ -653,6 +637,11 @@ def _reabrir(con: psycopg.Connection, andamento_id: UUID) -> None:
     con.execute(
         "UPDATE workflow_andamento SET estado = 'em_andamento', atualizado_em = now()"
         " WHERE id = %s",
+        (andamento_id,),
+    )
+    # O parecer que saiu daqui continua guardado, mas pede revisão.
+    con.execute(
+        "UPDATE artefato SET estado = 'revisar' WHERE andamento_id = %s AND estado = 'aprovado'",
         (andamento_id,),
     )
     con.execute(
@@ -793,8 +782,11 @@ def etapas_vencidas(con: psycopg.Connection, usuario: Usuario) -> list[tuple[UUI
         return [
             (r[0], r[1])
             for r in con.execute(
-                "SELECT andamento_id, numero FROM workflow_etapa"
-                " WHERE estado = 'em_execucao' AND reservada_ate < now()"
+                "SELECT e.andamento_id, e.numero FROM workflow_etapa e"
+                " JOIN workflow_andamento a ON a.id = e.andamento_id"
+                " WHERE e.estado = 'em_execucao' AND e.reservada_ate < now()"
+                " AND a.workflow = ANY(%s)",
+                (list(CATALOGO),),
             )
         ]
 
@@ -843,7 +835,8 @@ def aprovar(con: psycopg.Connection, usuario: Usuario, andamento_id: UUID) -> No
     exigir(usuario, Acao.APROVAR)
     with _escopo(con, usuario):
         a = _carregar(con, andamento_id, travar=True)
-        motivos = motivos_para_nao_aprovar(a, _etapas(con, a), _perguntas(con, a))
+        etapas = _etapas(con, a)
+        motivos = motivos_para_nao_aprovar(a, etapas, _perguntas(con, a))
         if motivos:
             raise EstadoIncompativel("Ainda não dá para aprovar: " + "; ".join(motivos))
         con.execute(
@@ -858,6 +851,8 @@ def aprovar(con: psycopg.Connection, usuario: Usuario, andamento_id: UUID) -> No
             (usuario.id, andamento_id),
         )
         _registrar(con, usuario, a, "aprovado", "", a.versao_premissas)
+        if entregar := _AO_APROVAR.get(a.workflow):
+            entregar(con, usuario, a, etapas)
 
 
 def devolver(
@@ -948,6 +943,16 @@ def _documentos(con: psycopg.Connection, cliente_id: UUID, tipo: str) -> list[di
     ]
 
 
+def dados_da_etapa(con: psycopg.Connection, andamento_id: UUID, numero: int) -> dict[str, Any]:
+    """O resultado guardado de uma etapa anterior, para a seguinte continuar dele."""
+    dados: dict[str, Any] = _escalar(
+        con,
+        "SELECT resultado FROM workflow_etapa WHERE andamento_id = %s AND numero = %s",
+        (andamento_id, numero),
+    )
+    return dados
+
+
 def reunir_dados(ctx: ContextoEtapa) -> Resultado:
     """Procura cada dado nos arquivos do cliente e só pergunta o que não achou."""
     con, a = ctx.con, ctx.andamento
@@ -996,5 +1001,4 @@ def reunir_dados(ctx: ContextoEtapa) -> Resultado:
 
 
 for _wf in CATALOGO:
-    if CATALOGO[_wf].por_cliente:  # o diagnóstico reúne a carteira em banco.diagnostico
-        registrar_etapa(_wf, 1, reunir_dados)
+    registrar_etapa(_wf, 1, reunir_dados)
