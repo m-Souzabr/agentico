@@ -274,7 +274,8 @@ def obter_parecer(conexao: psycopg.Connection, usuario: Usuario, artefato_id: UU
         raise ArtefatoInvalido(f"Artefato {artefato_id} não encontrado")
     with abrir_sessao(conexao, usuario.escritorio_id, artefato.cliente_id):
         cli = conexao.execute(
-            "SELECT c.nome, c.cnpj, e.nome FROM cliente c JOIN escritorio e ON e.id = c.escritorio_id"
+            "SELECT c.nome, c.cnpj, e.nome FROM cliente c"
+            " JOIN escritorio e ON e.id = c.escritorio_id"
             " WHERE c.id = %s",
             (artefato.cliente_id,),
         ).fetchone()
