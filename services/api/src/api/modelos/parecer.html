@@ -1,0 +1,259 @@
+{% load parecer %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titulo }} · {{ cliente }}</title>
+<style>
+@font-face { font-family: "Hanken Grotesk"; src: url("data:font/woff2;base64,{{ fonte }}") format("woff2"); font-weight: 100 900; }
+
+/* Identidade: troque aqui para mudar o documento inteiro. */
+:root {
+  --marca: #2a3fb8;
+  --tinta: #15181e;
+  --suave: #565b68;
+  --linha: #dcdde2;
+  --fundo: #f4f4f1;
+  --serie-1: #7c8190;  /* antes, ou o que não é o destaque */
+  --serie-2: #2a3fb8;  /* o destaque */
+  --serie-3: #e8702a;
+  --serie-4: #1f8a70;
+  --serie-5: #8a4fb0;
+  --serie-6: #b98900;
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fundo); color: var(--tinta); font: 400 16px/1.55 "Hanken Grotesk", "Segoe UI", system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+.valor { white-space: nowrap; font-weight: 650; }
+
+.folha { max-width: 860px; margin: 32px auto; background: #fff; padding: 48px 64px 56px; box-shadow: 0 1px 3px rgb(21 24 30 / .12); }
+.papel-timbrado { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; padding-bottom: 14px; border-bottom: 2px solid var(--marca); }
+.papel-timbrado strong { font-size: 18px; font-weight: 700; }
+.papel-timbrado span { color: var(--suave); font-size: 14px; }
+
+h1 { margin-top: 36px; font-size: 38px; line-height: 1.08; font-weight: 750; letter-spacing: -.022em; max-width: 20ch; text-wrap: balance; }
+.identificacao { margin-top: 12px; color: var(--suave); }
+.identificacao .valor { font-weight: 400; }
+.identificacao strong { color: var(--tinta); font-weight: 650; }
+.conclusao { margin-top: 28px; font-size: 22px; line-height: 1.4; max-width: 46ch; text-wrap: pretty; }
+.conclusao p + p { margin-top: 10px; }
+.conclusao .valor { color: var(--marca); font-weight: 750; }
+
+.chave { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px 32px; margin-top: 32px; }
+.chave div { border-top: 1px solid var(--linha); padding-top: 10px; }
+.chave dt { font-size: 14px; color: var(--suave); }
+.chave dd { font-size: 27px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; }
+.chave .valor { font-weight: inherit; }
+
+.secao { margin-top: 44px; }
+h2 { font-size: 23px; line-height: 1.2; font-weight: 700; letter-spacing: -.012em; margin-bottom: 14px; }
+h3 { font-size: 16px; font-weight: 700; margin: 18px 0 6px; }
+.secao p { max-width: 68ch; }
+.secao p + p { margin-top: 10px; }
+.secao > * + * { margin-top: 18px; }
+.secao > * + .grafico { margin-top: 32px; }
+.secao > h2 + :is(*, .grafico) { margin-top: 0; }
+
+/* Linhas "rótulo: valor" */
+.pares li { display: flex; justify-content: space-between; gap: 4px 24px; padding: 9px 0; border-bottom: 1px solid var(--linha); }
+.pares li:first-child { border-top: 1px solid var(--linha); }
+.pares b { font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.pontos li { position: relative; padding-left: 18px; margin-top: 8px; max-width: 70ch; }
+.pontos li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--marca); }
+
+/* O que fazer */
+.passos { counter-reset: passo; }
+.passos li { counter-increment: passo; display: grid; grid-template-columns: 34px 1fr; padding: 11px 0; border-top: 1px solid var(--linha); font-size: 17px; line-height: 1.45; }
+.passos li::before { content: counter(passo); font-weight: 750; color: var(--marca); }
+.conferir li { display: grid; grid-template-columns: 34px 1fr; margin-top: 9px; }
+.conferir li::before { content: ""; width: 14px; height: 14px; margin-top: .3em; border: 1.5px solid var(--suave); border-radius: 3px; }
+
+/* Tabelas */
+.rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--linha); }
+th { font-weight: 650; }
+thead th { color: var(--suave); font-size: 14px; }
+.numeros td, .numeros thead th:not(:first-child) { text-align: right; padding-right: 0; padding-left: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Gráficos: HTML puro, sem script, para valer também no PDF e no e-mail */
+.desenho, .numeros, .fim { break-inside: avoid; }
+.grafico figcaption { font-weight: 700; margin-bottom: 12px; }
+.grafico .nota { margin-top: 10px; font-size: 14px; color: var(--suave); }
+.grafico table { margin-top: 16px; font-size: 14px; }
+.cor-1 { --cor: var(--serie-1); } .cor-2 { --cor: var(--serie-2); } .cor-3 { --cor: var(--serie-3); }
+.cor-4 { --cor: var(--serie-4); } .cor-5 { --cor: var(--serie-5); } .cor-6 { --cor: var(--serie-6); }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 12px; font-size: 14px; }
+.legenda li { display: flex; align-items: center; gap: 7px; }
+.legenda i { flex: none; width: 11px; height: 11px; border-radius: 3px; background: var(--cor); }
+.legenda b { font-weight: 650; }
+
+.barras li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 16px; margin-top: 14px; font-size: 15px; }
+.barras li > b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.trilho { grid-column: 1 / -1; position: relative; height: 20px; }
+.trilho i { position: absolute; top: 0; height: 100%; min-width: 2px; background: var(--serie-2); border-radius: 0 4px 4px 0; }
+.trilho i.apagada { background: var(--serie-1); }
+.trilho i.negativo { border-radius: 4px 0 0 4px; }
+.trilho::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: var(--zero); width: 1px; background: var(--suave); }
+
+.area { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; padding-top: 8px; font-size: 13px; color: var(--suave); }
+.eixo { position: relative; display: flex; flex-direction: column; }
+.eixo span { white-space: nowrap; visibility: hidden; height: 0; }
+.eixo em { position: absolute; right: 0; transform: translateY(50%); font-style: normal; line-height: 1; white-space: nowrap; }
+.plano { position: relative; height: 220px; display: flex; }
+.plano > hr { position: absolute; left: 0; right: 0; margin: 0; border: 0; border-top: 1px solid var(--linha); }
+.plano > hr.zero { border-color: var(--suave); }
+.grupo { position: relative; flex: 1; display: flex; justify-content: center; gap: 2px; padding: 0 4px; }
+.coluna { position: relative; flex: 1; max-width: 24px; }
+.coluna i { position: absolute; left: 0; right: 0; background: var(--cor); border-radius: 4px 4px 0 0; }
+.coluna i.negativo { border-radius: 0 0 4px 4px; }
+.rotulos { grid-column: 2; display: flex; padding-top: 8px; }
+.rotulos span { flex: 1; text-align: center; line-height: 1.25; padding: 0 2px; overflow-wrap: anywhere; }
+.plano svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plano polyline { fill: none; stroke: var(--cor); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ponto { position: absolute; width: 12px; height: 12px; margin: 0 0 -6px -6px; border: 2px solid #fff; border-radius: 50%; background: var(--cor); }
+
+.composicao { display: flex; gap: 2px; height: 28px; margin-bottom: 12px; }
+.composicao i { border-radius: 4px; background: var(--cor); color: #fff; font-style: normal; font-size: 13px; font-weight: 650; line-height: 28px; padding-left: 8px; white-space: nowrap; }
+.composicao i.estreita { padding: 0; }
+.composicao i.cor-3, .composicao i.cor-6 { color: var(--tinta); }
+
+/* Base da análise e assinatura */
+.base { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--linha); font-size: 14px; line-height: 1.5; color: var(--suave); columns: 2; column-gap: 40px; }
+.base section { break-inside: avoid-column; margin-bottom: 18px; }
+.base h2 { font-size: 15px; letter-spacing: 0; margin-bottom: 6px; color: var(--tinta); }
+.base li { margin-top: 5px; overflow-wrap: anywhere; }
+.base .valor { font-weight: 500; }
+.assinatura { margin-top: 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px 40px; break-inside: avoid; font-size: 14px; }
+.assinatura > div:first-child { flex: 0 1 330px; padding-top: 8px; margin-top: 44px; border-top: 1px solid var(--tinta); }
+.assinatura strong { display: block; font-size: 16px; }
+.assinatura > div:last-child { color: var(--suave); }
+
+.aviso { max-width: 860px; margin: 24px auto -8px; padding: 12px 20px; background: #ffd9c2; font-weight: 650; }
+.acoes { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--linha); }
+.acoes :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #b9bcc7; border-radius: 10px; background: #fff; color: var(--tinta); font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.acoes button { background: var(--marca); border-color: var(--marca); color: #fff; }
+.acoes :focus-visible { outline: 3px solid #e8702a; outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .folha { margin: 0; padding: 24px 18px 36px; box-shadow: none; }
+  .aviso { margin: 0; }
+  h1 { font-size: 30px; margin-top: 26px; }
+  .conclusao { font-size: 19px; }
+  .base { columns: 1; }
+  .pares li { flex-wrap: wrap; }
+  .acoes { position: static; }
+}
+
+@page {
+  size: A4;
+  margin: 16mm 17mm 18mm;
+  @bottom-left { content: "{{ rodape }}"; font: 8pt "Hanken Grotesk", "Segoe UI", sans-serif; color: #565b68; }
+  @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt "Hanken Grotesk", "Segoe UI", sans-serif; color: #565b68; }
+}
+@media print {
+  body { background: #fff; font-size: 10.5pt; }
+  .acoes { display: none; }
+  .aviso { margin: 0 0 14px; }
+  .folha { max-width: none; margin: 0; padding: 0; box-shadow: none; }
+  h1 { font-size: 26pt; margin-top: 24px; }
+  .conclusao { font-size: 14.5pt; margin-top: 20px; }
+  .chave { margin-top: 24px; grid-template-columns: repeat(3, 1fr); }
+  .chave dd { font-size: 18pt; }
+  .secao { margin-top: 26px; }
+  h2 { font-size: 15pt; margin-bottom: 10px; }
+  .base h2 { font-size: 10pt; margin-bottom: 4px; }
+  .passos li { font-size: 11pt; padding: 8px 0; }
+  .base { margin-top: 32px; font-size: 9pt; }
+  .plano { height: 150px; }
+  .grafico table { margin-top: 10px; }
+  .grafico :is(th, td) { padding-top: 4px; padding-bottom: 4px; }
+  .pares li { padding: 6px 0; }
+  .conferir li { margin-top: 5px; }
+  h2, h3, figcaption { break-after: avoid; }
+  li, tr, .chave { break-inside: avoid; }
+  p { orphans: 3; widows: 3; }
+}
+</style>
+</head>
+<body>
+{% if nonce %}
+<nav class="acoes" aria-label="Ações do parecer">
+  <button type="button" id="imprimir">Imprimir ou salvar em PDF</button>
+  <a href="?baixar=sim{% if not com_graficos %}&amp;graficos=nao{% endif %}">Baixar HTML</a>
+  {% if com_graficos %}<a href="?graficos=nao">Ver sem gráficos</a>{% else %}<a href="?">Ver com gráficos</a>{% endif %}
+</nav>
+<script nonce="{{ nonce }}">document.getElementById("imprimir").addEventListener("click", () => window.print());</script>
+{% endif %}
+{% if aviso %}<p class="aviso" role="status">{{ aviso }}</p>{% endif %}
+<main class="folha">
+  <header>
+    <div class="papel-timbrado"><strong>{{ escritorio }}</strong><span>Parecer{% if aprovado_em %} de {{ aprovado_em }}{% endif %}</span></div>
+    <h1>{{ titulo }}</h1>
+    <p class="identificacao"><strong>{{ cliente }}</strong>{% if cnpj %} · CNPJ <span class="valor">{{ cnpj }}</span>{% endif %}{% if periodo %}<br>Período analisado: a partir de {{ periodo }}{% endif %}</p>
+    {% if secoes.conclusao %}<div class="conclusao">{% include "parecer_blocos.html" with blocos=secoes.conclusao.blocos %}</div>{% endif %}
+    {% if secoes.projecoes.itens %}
+    <dl class="chave">{% for rotulo, valor in secoes.projecoes.itens %}<div><dt>{{ rotulo }}</dt><dd>{{ valor|texto }}</dd></div>{% endfor %}</dl>
+    {% endif %}
+    {% include "parecer_blocos.html" with blocos=secoes.projecoes.paragrafos %}
+  </header>
+  {% include "parecer_graficos.html" with graficos=secoes.conclusao.graficos %}
+  {% include "parecer_graficos.html" with graficos=secoes.projecoes.graficos %}
+
+  {% if secoes.resultado %}
+  <section class="secao">
+    <h2>O que muda</h2>
+    {% include "parecer_graficos.html" with graficos=comparacao %}
+    {% include "parecer_blocos.html" with blocos=secoes.resultado.paragrafos %}
+    {% include "parecer_pares.html" with itens=pares %}
+    {% include "parecer_graficos.html" with graficos=secoes.resultado.graficos %}
+  </section>
+  {% endif %}
+
+  {% if secoes.recomendacoes %}
+  <section class="secao">
+    <h2>O que recomendamos</h2>
+    {% include "parecer_blocos.html" with blocos=secoes.recomendacoes.paragrafos %}
+    <ol class="passos">{% for bloco in secoes.recomendacoes.blocos %}{% for item in bloco.itens %}<li><span>{{ item|texto }}</span></li>{% endfor %}{% endfor %}</ol>
+    {% include "parecer_graficos.html" with graficos=secoes.recomendacoes.graficos %}
+  </section>
+  {% endif %}
+
+  {% if secoes.providencias %}
+  <section class="secao">
+    <h2>Providências</h2>
+    {% include "parecer_blocos.html" with blocos=secoes.providencias.paragrafos %}
+    <ul class="conferir">{% for bloco in secoes.providencias.blocos %}{% for item in bloco.itens %}<li><span>{{ item|texto }}</span></li>{% endfor %}{% endfor %}</ul>
+    {% include "parecer_graficos.html" with graficos=secoes.providencias.graficos %}
+  </section>
+  {% endif %}
+
+  {% for s in outras %}
+  <section class="secao">
+    {% if s.titulo %}<h2>{{ s.titulo }}</h2>{% endif %}
+    {% include "parecer_blocos.html" with blocos=s.blocos %}
+    {% include "parecer_graficos.html" with graficos=s.graficos %}
+  </section>
+  {% endfor %}
+
+  {% include "parecer_graficos.html" with graficos=secoes.premissas.graficos %}
+  {% include "parecer_graficos.html" with graficos=secoes.quando_rever.graficos %}
+
+  <div class="fim">
+  <div class="base">
+    {% if secoes.premissas %}<section><h2>Premissas</h2>{% include "parecer_blocos.html" with blocos=secoes.premissas.blocos simples=True %}</section>{% endif %}
+    {% if secoes.quando_rever %}<section><h2>Quando rever</h2>{% include "parecer_blocos.html" with blocos=secoes.quando_rever.blocos simples=True %}</section>{% endif %}
+    {% if fontes %}<section><h2>Documentos e normas</h2><ul>{% for f in fontes %}<li>{{ f }}</li>{% endfor %}</ul></section>{% endif %}
+  </div>
+
+  <footer class="assinatura">
+    <div><strong>{{ aprovador|default:"" }}</strong>Contador responsável · CRC {{ crc|default:"____________________" }}</div>
+    <div>{% if validade %}Válido até {{ validade }}<br>{% endif %}Versão {{ versao }}</div>
+  </footer>
+  </div>
+</main>
+</body>
+</html>

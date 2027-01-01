@@ -1,0 +1,5 @@
+{% load parecer %}{% for b in blocos %}{% if b.tipo == "paragrafo" %}<p>{{ b.texto|texto }}</p>
+{% elif b.tipo == "subtitulo" %}<h3>{{ b.texto|texto }}</h3>
+{% elif b.tipo == "lista" %}<ul{% if not simples %} class="pontos"{% endif %}>{% for i in b.itens %}<li>{{ i|texto }}</li>{% endfor %}</ul>
+{% elif b.tipo == "tabela" %}<div class="rolagem"><table><thead><tr>{% for c in b.cabecalho %}<th scope="col">{{ c|texto }}</th>{% endfor %}</tr></thead><tbody>{% for l in b.linhas %}<tr>{% for c in l %}<td>{{ c|texto }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% endif %}{% endfor %}

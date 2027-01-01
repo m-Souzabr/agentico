@@ -157,7 +157,7 @@ function ParecerAberto({ p }: { p: ParecerCompleto }) {
             </div>
           ) : null}
           <div className="grupo" style={{ flexDirection: "column", marginTop: 6 }}>
-            <Botao onClick={() => window.print()}>Imprimir ou salvar em PDF</Botao>
+            <Button asChild><a href={`/api/pareceres/${id}/cliente`} target="_blank" rel="noreferrer">Abrir versão do cliente</a></Button>
             <Button asChild variant="outline"><a href={`/api/pareceres/${id}/arquivo`}>Baixar .md</a></Button>
             <BotaoLink href={`/assistente?cliente=${p.cliente_id}`} variante="contorno">Perguntar ao assistente</BotaoLink>
             <Botao variante="contorno" disabled={enviando} onClick={() => void comecar("simulacao", p.cliente_id)}>Refazer simulação</Botao>

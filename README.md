@@ -179,6 +179,8 @@ não aparecem. Um modelo novo no painel precisa da sua linha em `django_content_
 `GET /api/resposta-de-teste` manda texto aos poucos (`text/event-stream`), como o chat vai fazer; veja em `/design`.
 Arquivos vão para `AGENTICO_ARQUIVOS_DIR` (ou S3, com `AGENTICO_S3_BUCKET`).
 A página Pareceres lista os artefatos aprovados (os que pedem revisão primeiro), com busca, versão visual lida do próprio .md aprovado (sem recalcular nada) e download do arquivo.
+"Abrir versão do cliente" mostra o documento que vai para o cliente final, em HTML pronto para PDF, com ou sem gráficos.
+O desenho fica em `services/api/src/api/modelos`; veja `docs/especificacoes/modelo-do-parecer.md`.
 
 Em Clientes, "Importar do Domínio" traz a relação de empresas, os balancetes, o extrato do PGDAS-D e o faturamento, confere e adiciona
 os clientes escolhidos. Detalhes em `docs/especificacoes/importar-do-dominio.md`.

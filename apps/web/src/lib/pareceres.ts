@@ -43,6 +43,13 @@ function itens(linhas: string[]): Item[] {
   });
 }
 
+/** Na tela do app, o gráfico do parecer aparece como lista: sem as opções de desenho, que só servem ao documento do cliente. */
+function blocoExtra(titulo: string, lista: Item[]): { titulo: string; itens: Item[] } {
+  const grafico = /^gr[áa]fico:\s*(.+)$/i.exec(titulo);
+  if (!grafico) return { titulo, itens: lista };
+  return { titulo: grafico[1]!, itens: lista.filter((i) => !["tipo", "destaque"].includes(semAcento(i.rotulo))) };
+}
+
 const BLOCOS = new Set(["conclusao", "premissas", "resultado", "quando rever"]);
 
 /**
@@ -71,7 +78,7 @@ export function lerParecer(md: string): ParecerLido {
   const premissas = itens(secoes.get("premissas") ?? []);
   const resultado = itens(secoes.get("resultado") ?? []);
   const condicoes = itens(secoes.get("quando rever") ?? []).map((i) => (i.valor ? `${i.rotulo}: ${i.valor}` : i.rotulo));
-  const outras = [...secoes].filter(([chave]) => !BLOCOS.has(chave)).map(([chave, linhas]) => ({ titulo: titulos.get(chave)!, itens: itens(linhas) })).filter((s) => s.itens.length > 0);
+  const outras = [...secoes].filter(([chave]) => !BLOCOS.has(chave)).map(([chave, linhas]) => blocoExtra(titulos.get(chave)!, itens(linhas))).filter((s) => s.itens.length > 0);
   return { conclusao, premissas, resultado, condicoes, outras, temEstrutura: Boolean(conclusao || premissas.length || resultado.length || condicoes.length) };
 }
 

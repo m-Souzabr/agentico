@@ -52,6 +52,7 @@ rotas = [
     path("pareceres", views.pareceres),
     path("pareceres/<uuid:parecer_id>", views.parecer),
     path("pareceres/<uuid:parecer_id>/arquivo", views.parecer_md),
+    path("pareceres/<uuid:parecer_id>/cliente", views.parecer_para_o_cliente),
     path("resposta-de-teste", views.resposta_de_teste),
     re_path(r"^", views.rota_desconhecida),
 ]

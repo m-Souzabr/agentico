@@ -238,6 +238,8 @@ class Parecer:
     aprovador_nome: str | None
     versoes: list[tuple[UUID, int, str]]
     regras: list[tuple[str, str, str]]
+    cliente_cnpj: str | None = None
+    escritorio_nome: str = ""
 
 
 def _like(texto: str) -> str:
@@ -272,7 +274,9 @@ def obter_parecer(conexao: psycopg.Connection, usuario: Usuario, artefato_id: UU
         raise ArtefatoInvalido(f"Artefato {artefato_id} não encontrado")
     with abrir_sessao(conexao, usuario.escritorio_id, artefato.cliente_id):
         cli = conexao.execute(
-            "SELECT nome FROM cliente WHERE id = %s", (artefato.cliente_id,)
+            "SELECT c.nome, c.cnpj, e.nome FROM cliente c JOIN escritorio e ON e.id = c.escritorio_id"
+            " WHERE c.id = %s",
+            (artefato.cliente_id,),
         ).fetchone()
         aprovador = None
         if artefato.aprovado_por:
@@ -296,4 +300,6 @@ def obter_parecer(conexao: psycopg.Connection, usuario: Usuario, artefato_id: UU
         aprovador,
         [tuple(v) for v in versoes],
         [tuple(r) for r in regras],
+        cli[1] if cli else None,
+        cli[2] if cli else "",
     )
