@@ -1,6 +1,6 @@
 from django.urls import include, path, re_path
 
-from api import assistente, importar_clientes, trabalho, views, workflows
+from api import assistente, escritorio, importar_clientes, trabalho, views, workflows
 from api.painel.admin import painel
 
 rotas = [
@@ -49,6 +49,9 @@ rotas = [
     path("workflows/<uuid:andamento_id>/desfazer", workflows.desfazer),
     path("noticias", views.noticias),
     path("noticias/<uuid:noticia_id>/clientes", trabalho.clientes_da_noticia),
+    path("escritorio", escritorio.escritorio),
+    path("escritorio/crc", escritorio.crc),
+    path("escritorio/logo", escritorio.logo),
     path("pareceres", views.pareceres),
     path("pareceres/<uuid:parecer_id>", views.parecer),
     path("pareceres/<uuid:parecer_id>/arquivo", views.parecer_md),

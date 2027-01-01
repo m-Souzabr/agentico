@@ -40,6 +40,7 @@ Os valores de um gráfico têm todos a mesma unidade (R$, % ou número). Se algo
 nenhum valor aprovado se perder.
 
 ## Identidade
-As cores ficam no começo de `services/api/src/api/modelos/parecer.html`. O nome do escritório vem do cadastro.
-O registro no CRC é obrigatório em todo trabalho do contador (Decreto-Lei 9.295/46, art. 20, parágrafo único). O
-cadastro ainda não guarda esse número, então a assinatura sai com o espaço para preencher.
+As cores ficam no começo de `services/api/src/api/modelos/parecer.html`. A logo e o CRC são cadastrados no app, em
+`/escritorio`: a logo (PNG ou JPEG, até 500 KB) pelo administrador ou contador responsável, e o CRC por cada contador
+responsável, só o próprio. Sem logo, sai o nome do escritório. Sem CRC, sai o espaço para preencher e um aviso na tela: o registro
+é obrigatório em todo trabalho do contador (Decreto-Lei 9.295/46, art. 20, parágrafo único).

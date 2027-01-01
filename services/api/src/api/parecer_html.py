@@ -22,6 +22,8 @@ from django.utils.html import escape
 from django.utils.safestring import SafeString, mark_safe
 from django.utils.timezone import localtime
 
+from api.escritorio import em_data_uri
+
 MESES = (
     "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
     "outubro", "novembro", "dezembro",
@@ -354,6 +356,8 @@ def parecer_html(p: Parecer, hoje: date, *, graficos: bool = True, nonce: str = 
     contexto = {
         "titulo": a.titulo,
         "escritorio": p.escritorio_nome,
+        "logo": em_data_uri(p.logo),
+        "crc": p.aprovador_crc,
         "cliente": p.cliente_nome,
         "cnpj": cnpj_mod.formatar(p.cliente_cnpj) if p.cliente_cnpj else "",
         "rodape": _rodape(p),

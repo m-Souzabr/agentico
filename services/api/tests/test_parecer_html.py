@@ -126,3 +126,26 @@ def test_secoes_e_texto() -> None:
         {"tipo": "tabela", "cabecalho": ["C", "D"], "linhas": [["1", "2"]]},
     ]
     assert texto("**a** <i> R$ 1,00") == '<strong>a</strong> &lt;i&gt; <span class="valor">R$ 1,00</span>'
+
+
+def test_logo_e_crc_do_cadastro_saem_no_parecer(amb: Ambiente) -> None:
+    url, h = _abrir(amb)
+    with amb.banco() as con:  # quem aprovou ganha uma senha conhecida: a mesma dos testes
+        (email,) = con.execute("SELECT email FROM usuario WHERE nome = 'Marcia'").fetchone() or ("",)
+    marcia = amb.entrar(email)
+    png = b"\x89PNG\r\n\x1a\n0"
+    assert amb.http.post("/escritorio/crc", headers=marcia, json={"crc": "errado"}).status_code == 422
+    assert amb.http.post("/escritorio/crc", headers=h, json={"crc": "SP-123456/O-7"}).status_code == 403
+    assert amb.http.post("/escritorio/crc", json={"crc": "SP-123456/O-7"}).status_code == 401
+    assert "Falta o CRC" in amb.http.get(url, headers=h).text
+    r = amb.http.post("/escritorio/crc", headers=marcia, json={"crc": "sp-123456/o-7"})
+    assert (r.json()["crc"], r.json()["pode_mudar_crc"]) == ("SP-123456/O-7", True)
+    ruim = {"arquivo": ("logo.png", b"<svg/>")}
+    assert amb.http.post("/escritorio/logo", headers=marcia, files=ruim).status_code == 422
+    assert amb.http.post("/escritorio/logo", headers=h, files={"arquivo": ("l.png", png)}).status_code == 403
+    r = amb.http.post("/escritorio/logo", headers=marcia, files={"arquivo": ("l.png", png)})
+    assert r.json()["logo"].startswith("data:image/png;base64,")
+    html = amb.http.get(url, headers=h).text
+    assert "CRC SP-123456/O-7" in html and "Falta o CRC" not in html
+    assert 'src="data:image/png;base64,' in html and 'alt="Escritório A"' in html
+    assert amb.http.delete("/escritorio/logo", headers=marcia).json()["logo"] is None

@@ -7,6 +7,7 @@ import { Assistente } from "@/paginas/Assistente";
 import { Carteira } from "@/paginas/Carteira";
 import { Cliente } from "@/paginas/Cliente";
 import { Clientes } from "@/paginas/Clientes";
+import { Escritorio } from "@/paginas/Escritorio";
 import { Guia } from "@/paginas/Guia";
 import { ImportarClientes } from "@/paginas/ImportarClientes";
 import { ImportarRegras } from "@/paginas/ImportarRegras";
@@ -71,6 +72,7 @@ export function App() {
           <Route path="/clientes/importar" element={<ImportarClientes />} />
           <Route path="/clientes/:id" element={<Cliente />} />
           <Route path="/regras/importar" element={<ImportarRegras />} />
+          <Route path="/escritorio" element={<Escritorio />} />
           <Route path="/pareceres" element={<Pareceres />} />
           <Route path="/pareceres/:id" element={<Parecer />} />
           <Route path="/design" element={<Guia />} />

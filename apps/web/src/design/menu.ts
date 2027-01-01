@@ -30,6 +30,7 @@ export const gruposMenu: readonly GrupoMenu[] = [
 
 /** Só para quem administra: o painel é do Django, fora da interface. */
 export const itensDeConfiguracao: readonly ItemMenu[] = [
+  { rotulo: "Escritório", href: "/escritorio", icone: "M4 21V5l8-2v18M12 8h8v13M3 21h18M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2" },
   { rotulo: "Regras fiscais", href: "/regras/importar", icone: "M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M16 4v4M8 10v4M18 16v4" },
   { rotulo: "Painel", href: "/admin/", icone: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" },
 ];

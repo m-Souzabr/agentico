@@ -8,6 +8,7 @@ from uuid import UUID
 import psycopg
 
 from banco.autenticacao import Acao, Usuario, exigir
+from banco.escritorio import Logo
 from banco.normas import verificar_citacoes
 from banco.regras import Regra
 from banco.sessao import abrir_sessao
@@ -240,6 +241,8 @@ class Parecer:
     regras: list[tuple[str, str, str]]
     cliente_cnpj: str | None = None
     escritorio_nome: str = ""
+    logo: Logo | None = None
+    aprovador_crc: str | None = None
 
 
 def _like(texto: str) -> str:
@@ -274,17 +277,17 @@ def obter_parecer(conexao: psycopg.Connection, usuario: Usuario, artefato_id: UU
         raise ArtefatoInvalido(f"Artefato {artefato_id} não encontrado")
     with abrir_sessao(conexao, usuario.escritorio_id, artefato.cliente_id):
         cli = conexao.execute(
-            "SELECT c.nome, c.cnpj, e.nome FROM cliente c"
+            "SELECT c.nome, c.cnpj, e.nome, e.logo, e.logo_tipo FROM cliente c"
             " JOIN escritorio e ON e.id = c.escritorio_id"
             " WHERE c.id = %s",
             (artefato.cliente_id,),
         ).fetchone()
-        aprovador = None
+        aprovador = crc = None
         if artefato.aprovado_por:
             linha = conexao.execute(
-                "SELECT nome FROM usuario WHERE id = %s", (artefato.aprovado_por,)
+                "SELECT nome, crc FROM usuario WHERE id = %s", (artefato.aprovado_por,)
             ).fetchone()
-            aprovador = linha[0] if linha else None
+            aprovador, crc = linha or (None, None)
         versoes = conexao.execute(
             "SELECT id, versao, estado FROM artefato WHERE grupo_id = %s AND estado <> 'rascunho'"
             " ORDER BY versao DESC",
@@ -303,4 +306,6 @@ def obter_parecer(conexao: psycopg.Connection, usuario: Usuario, artefato_id: UU
         [tuple(r) for r in regras],
         cli[1] if cli else None,
         cli[2] if cli else "",
+        Logo(cli[3], cli[4]) if cli and cli[3] else None,
+        crc,
     )

@@ -497,7 +497,7 @@ def parecer_para_o_cliente(request: Request, parecer_id: UUID) -> HttpResponse:
     nonce = secrets.token_urlsafe(16)
     resposta = HttpResponse(parecer_html(p, hoje, graficos=graficos, nonce=nonce))
     resposta["Content-Security-Policy"] = (
-        "default-src 'none'; font-src data:; style-src 'unsafe-inline';"
+        "default-src 'none'; font-src data:; img-src data:; style-src 'unsafe-inline';"
         f" script-src 'nonce-{nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     )
     return resposta
