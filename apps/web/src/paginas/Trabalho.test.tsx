@@ -220,16 +220,15 @@ describe("Notícias e parecer", () => {
     expect(await screen.findByRole("link", { name: "Clinica" })).toBeTruthy();
   });
 
-  it("parecer mostra as seções extras, imprime e refaz a simulação", async () => {
-    const md = "# T\n\n## Conclusão\n\nPaga mais.\n\n## Resultado\n\n- Hoje: R$ 1.000,00\n- Depois: R$ 2.000,00\n\n## Recomendações\n\n- Rever o preço\n";
+  it("parecer mostra as seções extras, abre a versão do cliente e refaz a simulação", async () => {
+    const md = "# T\n\n## Conclusão\n\nPaga mais.\n\n## Resultado\n\n- Hoje: R$ 1.000,00\n- Depois: R$ 2.000,00\n\n## Recomendações\n\n- Rever o preço\n\n## Gráfico: Por mês\n\n- Tipo: colunas\n- Jan: R$ 10,00\n";
     rotas["GET /api/pareceres/p9"] = { corpo: { id: "p9", cliente_id: ID, cliente_nome: "Clinica", titulo: "Impacto", competencia: null, validade: null, vencido: false, estado: "aprovado", aprovado_em: null, versao: 1, conteudo_md: md, fontes: [], regras: [], aprovador: "Ana", versoes: [] } };
     rotas["POST /api/workflows"] = { status: 201, corpo: { id: AND } };
-    const imprimir = vi.fn();
-    vi.stubGlobal("print", imprimir);
     abrir("/pareceres/p9");
     expect(await screen.findByRole("heading", { name: "Recomendações" })).toBeTruthy();
-    await clicar("Imprimir ou salvar em PDF");
-    expect(imprimir).toHaveBeenCalledOnce();
+    expect(screen.getByRole("heading", { name: "Por mês" })).toBeTruthy();
+    expect(screen.queryByText("Tipo: colunas")).toBeNull();
+    expect(screen.getByRole("link", { name: "Abrir versão do cliente" }).getAttribute("href")).toBe("/api/pareceres/p9/cliente");
     await clicar("Refazer simulação");
     expect(enviado("POST /api/workflows")).toEqual({ workflow: "simulacao", cliente_id: ID });
   });

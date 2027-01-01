@@ -78,6 +78,15 @@ def conclusao(a: dict[str, Any]) -> str:
     return f"A estimativa não mostra mudança {quando}."
 
 
+def _efeito(a: dict[str, Any], valor: Decimal) -> str:
+    """O sinal em palavras: quem recebe o parecer não precisa saber se menos é bom ou ruim."""
+    if valor == 0:
+        return "Efeito"
+    if a["situacao"] == "decidir":
+        return "Ganho possível"
+    return "A pagar a mais" if valor < 0 else "A pagar a menos"
+
+
 def relatorio(a: dict[str, Any]) -> str:
     p = a["projecao"]
     inicio = date.fromisoformat(a["periodo"])
@@ -91,7 +100,9 @@ def relatorio(a: dict[str, Any]) -> str:
         f"Confiança da estimativa: {({'alta': 'alta', 'media': 'média', 'baixa': 'baixa'})[a['confianca']]}",
         *a["ressalvas"],
     ]
-    projecoes = [f"Efeito por mês: {brl(p['mensal'])}", f"Efeito em 12 meses: {brl(p['anual'])}"]
+    projecoes = [f"{_efeito(a, v)} {quando}: {brl(abs(v))}" for quando, v in (
+        ("por mês", Decimal(p["mensal"])), ("em 12 meses", Decimal(p["anual"])),
+    )]  # fmt: skip
     rever = [
         "Mudança de alíquota ou de regra da transição",
         "Mudança de regime, de receita ou de compras do cliente",

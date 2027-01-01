@@ -1,0 +1,23 @@
+{% load parecer %}{% for g in graficos %}<figure class="grafico">
+<div class="desenho">
+<figcaption>{{ g.titulo }}</figcaption>
+{% if g.tipo == "barras" %}
+<ul class="barras">{% for b in g.desenho.barras %}<li><span>{{ b.rotulo }}</span><b>{{ b.texto }}</b><span class="trilho" aria-hidden="true" style="--zero:{{ g.desenho.zero }}%"><i class="{% if b.apagada %}apagada {% endif %}{% if b.negativo %}negativo{% endif %}" style="left:{{ b.inicio }}%;width:{{ b.largura }}%"></i></span></li>{% endfor %}</ul>
+{% elif g.tipo == "composicao" %}
+<div class="composicao" aria-hidden="true">{% for p in g.desenho.partes %}<i class="cor-{{ p.cor }}{% if not p.cabe %} estreita{% endif %}" style="width:{{ p.largura }}%">{% if p.cabe %}{{ p.parte }}{% endif %}</i>{% endfor %}</div>
+<ul class="legenda">{% for p in g.desenho.partes %}<li class="cor-{{ p.cor }}"><i></i>{{ p.rotulo }} <b>{{ p.texto }}</b>{% if not p.cabe %} ({{ p.parte }}){% endif %}</li>{% endfor %}</ul>
+{% elif g.tipo %}
+{% if g.series|length > 1 %}<ul class="legenda">{% for s in g.series %}<li class="cor-{{ forloop.counter }}"><i></i>{{ s }}</li>{% endfor %}</ul>{% endif %}
+<div class="area" aria-hidden="true">
+<div class="eixo">{% for m in g.desenho.marcas %}<span>{{ m.texto }}</span>{% endfor %}{% for m in g.desenho.marcas %}<em style="bottom:{{ m.base }}%">{{ m.texto }}</em>{% endfor %}</div>
+<div class="plano">{% for m in g.desenho.marcas %}<hr{% if m.base == g.desenho.zero %} class="zero"{% endif %} style="bottom:{{ m.base }}%">{% endfor %}
+{% if g.tipo == "colunas" %}{% for grupo in g.desenho.grupos %}<div class="grupo">{% for c in grupo.colunas %}<div class="coluna cor-{% if grupo.colunas|length == 1 %}2{% else %}{{ forloop.counter }}{% endif %}" title="{{ grupo.rotulo }}, {{ c.serie }}: {{ c.texto }}"><i{% if c.negativo %} class="negativo"{% endif %} style="bottom:{{ c.base }}%;height:{{ c.altura }}%"></i></div>{% endfor %}</div>{% endfor %}
+{% else %}<svg viewBox="0 0 100 100" preserveAspectRatio="none">{% for t in g.desenho.tracos %}<polyline class="cor-{% if g.desenho.tracos|length == 1 %}2{% else %}{{ forloop.counter }}{% endif %}" points="{{ t.caminho }}"/>{% endfor %}</svg>{% for t in g.desenho.tracos %}{% for x, y in t.pontos %}<i class="ponto cor-{% if g.desenho.tracos|length == 1 %}2{% else %}{{ forloop.parentloop.counter }}{% endif %}" style="left:{{ x }}%;bottom:{{ y }}%"></i>{% endfor %}{% endfor %}{% endif %}</div>
+<div class="rotulos">{% for grupo in g.desenho.grupos %}<span>{{ grupo.rotulo }}</span>{% endfor %}</div>
+</div>
+{% endif %}
+</div>
+{% if g.tabela and g.linhas %}<div class="rolagem"><table class="numeros">{% if g.series %}<thead><tr><th scope="col"></th>{% for s in g.series %}<th scope="col">{{ s }}</th>{% endfor %}</tr></thead>{% endif %}<tbody>{% for rotulo, valores in g.linhas %}<tr><th scope="row">{{ rotulo }}</th>{% for v in valores %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if g.nota %}<p class="nota">{{ g.nota|texto }}</p>{% endif %}
+</figure>
+{% endfor %}

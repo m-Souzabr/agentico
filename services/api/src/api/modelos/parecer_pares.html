@@ -1,0 +1,1 @@
+{% load parecer %}{% if itens %}<ul class="pares">{% for rotulo, valor in itens %}<li><span>{{ rotulo|texto }}</span>{% if valor %}<b>{{ valor|texto }}</b>{% endif %}</li>{% endfor %}</ul>{% endif %}

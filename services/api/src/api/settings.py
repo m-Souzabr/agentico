@@ -57,8 +57,10 @@ ASGI_APPLICATION = "api.asgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [Path(__file__).parent / "modelos"],
         "APP_DIRS": True,
         "OPTIONS": {
+            "libraries": {"parecer": "api.parecer_tags"},
             "context_processors": [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",

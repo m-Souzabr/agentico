@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import secrets
 from collections.abc import AsyncIterator
 from datetime import UTC, date
 from typing import Any
@@ -33,6 +34,7 @@ from banco.noticias import estado_da_leitura, listar_noticias
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.middleware.csrf import get_token, rotate_token
+from django.utils.text import slugify
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from rest_framework import serializers
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -47,6 +49,7 @@ from api.importacao import importar
 from api.monitoramento import temas_da_noticia
 from api.noticias import atualizar_noticias
 from api.numeros import atualizar_numeros
+from api.parecer_html import parecer_html
 from api.planilha_de_regras import PlanilhaInvalida, importar_regras, ler_planilha
 from api.rest import Erro, exigir_csrf
 
@@ -480,6 +483,24 @@ def parecer_md(request: Request, parecer_id: UUID) -> HttpResponse:
     p = _parecer(request, parecer_id)
     texto = exportar_md(conexao(request._request), _eu(request), p.artefato)
     return _baixar(texto, "text/markdown; charset=utf-8", f"parecer-{p.artefato.id}.md")
+
+
+@api_view(["GET"])
+def parecer_para_o_cliente(request: Request, parecer_id: UUID) -> HttpResponse:
+    """O documento do cliente final. `?graficos=nao` troca os gráficos por tabelas; `?baixar=sim` baixa."""
+    p = _parecer(request, parecer_id)
+    graficos = request.query_params.get("graficos") != "nao"
+    hoje = configuracao().hoje()
+    if request.query_params.get("baixar") == "sim":
+        nome = slugify(f"parecer {p.cliente_nome} {p.artefato.titulo}")[:100]
+        return _baixar(parecer_html(p, hoje, graficos=graficos), "text/html; charset=utf-8", f"{nome}.html")
+    nonce = secrets.token_urlsafe(16)
+    resposta = HttpResponse(parecer_html(p, hoje, graficos=graficos, nonce=nonce))
+    resposta["Content-Security-Policy"] = (
+        "default-src 'none'; font-src data:; img-src data:; style-src 'unsafe-inline';"
+        f" script-src 'nonce-{nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    )
+    return resposta
 
 
 @api_view(["GET"])
