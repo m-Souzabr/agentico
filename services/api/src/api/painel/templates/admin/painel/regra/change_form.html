@@ -1,0 +1,5 @@
+{% extends "admin/change_form.html" %}
+{% block form_top %}
+{% if pode_revisar %}<p class="help">Confira o valor e a vigência com a norma. Depois use o botão <strong>Salvar e marcar como revisada</strong>, no fim da página. Regra revisada não pode mais ser alterada.</p>{% endif %}
+{% if so_o_contador_revisa %}<p class="help">Falta revisar. Só quem tem o papel de contador responsável pode marcar esta regra como revisada.</p>{% endif %}
+{% endblock %}

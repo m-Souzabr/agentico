@@ -8,6 +8,7 @@ from banco.regras import RegraNaoEncontrada, revisar_regra
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
+from django.db import connection
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 
@@ -90,6 +91,9 @@ class DispositivoAdmin(SoLeitura):
 
 
 class RegraForm(forms.ModelForm):
+    class Meta:
+        widgets = {"norma": forms.Textarea(attrs={"rows": 3, "cols": 80})}
+
     def clean_tributo(self) -> str:
         return str(self.cleaned_data["tributo"]).strip().upper()
 
@@ -105,13 +109,18 @@ class RegraForm(forms.ModelForm):
 class RegraAdmin(admin.ModelAdmin):
     form = RegraForm
     list_display = (
-        "tributo", "chave", "valor", "unidade", "norma", "vigencia_inicio", "vigencia_fim", "revisada",
+        "tributo", "chave", "revisada", "valor_legivel", "vigencia_inicio", "vigencia_fim",
     )  # fmt: skip
     list_filter = ("tributo", ("revisado_por", admin.EmptyFieldListFilter))
     search_fields = ("tributo", "chave", "norma", "descricao")
     readonly_fields = ("revisado_por", "revisado_em")
     ordering = ("tributo", "chave", "-vigencia_inicio")
     actions = ("revisar",)
+
+    @admin.display(description="valor", ordering="valor")
+    def valor_legivel(self, obj: Regra) -> str:
+        numero = f"{obj.valor.normalize():f}".replace(".", ",")
+        return {"percentual": f"{numero}%", "reais": f"R$ {numero}"}.get(obj.unidade, numero)
 
     @admin.display(boolean=True, description="revisada")
     def revisada(self, obj: Regra) -> bool:
@@ -131,26 +140,44 @@ class RegraAdmin(admin.ModelAdmin):
     def has_revisar_permission(self, request: HttpRequest) -> bool:
         return pode(Papel(request.user.papel), Acao.REVISAR_REGRA)  # type: ignore[union-attr]
 
-    @admin.action(description="Marcar como revisada: conferi o valor com a norma", permissions=["revisar"])
-    def revisar(self, request: HttpRequest, regras: QuerySet[Regra]) -> None:
+    def render_change_form(self, request: HttpRequest, context: Any, *args: Any, **kwargs: Any) -> Any:
+        """O botão de revisar fica na própria regra, onde o contador lê a norma."""
+        regra = kwargs.get("obj")
+        pendente = regra is not None and not regra.esta_revisada
+        context["pode_revisar"] = pendente and self.has_revisar_permission(request)
+        context["so_o_contador_revisa"] = pendente and not context["pode_revisar"]
+        return super().render_change_form(request, context, *args, **kwargs)
+
+    def response_change(self, request: HttpRequest, obj: Regra) -> HttpResponse:
+        if "_revisar" in request.POST:
+            if not self.has_revisar_permission(request):
+                raise PermissionDenied("Só o contador responsável revisa regras")
+            if self._revisar_uma(request, obj):
+                self.message_user(request, f"{obj}: revisada. Agora não pode mais ser alterada.")
+            return self.response_post_save_change(request, obj)
+        return super().response_change(request, obj)
+
+    def _revisar_uma(self, request: HttpRequest, regra: Regra) -> bool:
+        """Usa a transação do próprio painel: enxerga o que o formulário acabou de gravar."""
         usuario = usuario_da_sessao(request)
         assert usuario is not None
-        con = conexao(request)
-        feitas = 0
-        for regra in regras:
-            try:
-                revisar_regra(con, usuario, regra.id)
-            except RegraNaoEncontrada:
-                con.rollback()
-                self.message_user(request, f"{regra}: já estava revisada", messages.WARNING)
-            except psycopg.errors.ExclusionViolation:
-                con.rollback()
-                self.message_user(
-                    request, f"{regra}: já existe regra revisada para as mesmas datas", messages.ERROR
-                )
-            else:
-                con.commit()
-                self.log_change(request, regra, "Regra revisada")
-                feitas += 1
+        connection.ensure_connection()
+        con: psycopg.Connection = connection.connection
+        try:
+            revisar_regra(con, usuario, regra.id)
+        except RegraNaoEncontrada:
+            self.message_user(request, f"{regra}: já estava revisada", messages.WARNING)
+        except psycopg.errors.ExclusionViolation:
+            self.message_user(
+                request, f"{regra}: já existe regra revisada para as mesmas datas", messages.ERROR
+            )
+        else:
+            self.log_change(request, regra, "Regra revisada")
+            return True
+        return False
+
+    @admin.action(description="Marcar como revisada: conferi o valor com a norma", permissions=["revisar"])
+    def revisar(self, request: HttpRequest, regras: QuerySet[Regra]) -> None:
+        feitas = sum(self._revisar_uma(request, regra) for regra in regras)
         if feitas:
             self.message_user(request, f"{feitas} regra(s) revisada(s). Agora não podem mais ser alteradas.")
